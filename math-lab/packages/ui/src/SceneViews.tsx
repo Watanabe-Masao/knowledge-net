@@ -62,8 +62,21 @@ const fx = (v: number) => Number(v.toFixed(1));
 
 /** 連続の分布：曲線と、確率にあたる面積の塗り。横軸の目盛りは端と印の値 */
 function Density({ v }: { v: Extract<View, { kind: "density" }> }) {
-  const H = 150,
-    B = H - 22,
+  // 横軸の印の名前は、近くて重なるときは段を下げる（a 53・μ 66 が重なって読めなかった。2026-11-29 の iPhone）
+  const X0 = (x: number) => ((x - v.from) / (v.to - v.from)) * (W - 8) + 4;
+  const placed: { m: { x: number; label: string }; cx: number; row: number }[] = [];
+  const ends: number[] = [];
+  for (const m of [...(v.marks ?? [])].sort((p, q) => p.x - q.x)) {
+    const w = m.label.length * 6.2 + 8,
+      cx = Math.min(W - w / 2, Math.max(w / 2, X0(m.x)));
+    let row = ends.findIndex((e) => cx - w / 2 >= e);
+    if (row < 0) row = ends.length;
+    ends[row] = cx + w / 2;
+    placed.push({ m, cx, row });
+  }
+  const rows = Math.max(1, ends.length);
+  const H = 150 + (rows - 1) * 13,
+    B = 128,
     N = 160;
   const xs = Array.from({ length: N + 1 }, (_, i) => v.from + ((v.to - v.from) * i) / N);
   const ys = xs.map(v.f);
@@ -105,10 +118,10 @@ function Density({ v }: { v: Extract<View, { kind: "density" }> }) {
         </g>
       )}
       <line x1={0} x2={W} y1={B} y2={B} className={s.base} />
-      {(v.marks ?? []).map((m, i) => (
-        <g key={i}>
-          <line x1={X(m.x)} x2={X(m.x)} y1={B} y2={B + 4} className={s.base} />
-          <text x={Math.min(W - 12, Math.max(12, X(m.x)))} y={B + 16} textAnchor="middle" className={s.tick}>
+      {placed.map(({ m, cx, row }, i) => (
+        <g key={i} data-testid="scene-mark">
+          <line x1={X(m.x)} x2={X(m.x)} y1={B} y2={B + 4 + row * 13} className={s.base} />
+          <text x={cx} y={B + 16 + row * 13} textAnchor="middle" className={s.tick}>
             {m.label}
           </text>
         </g>

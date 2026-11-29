@@ -52,3 +52,50 @@ test("触る：帯で N を変えると数がその場で変わり、上限が�
   await expect(stat(panel, "fpc")).toHaveText("0");
   await expect(page.getByTestId("q-chip-K")).toContainText("5");
 });
+
+// 確かめる対象：正規分布の確率の「確かめる」（mode norm）。2026-11-29 の iPhone で、b を a より小さくして「外側」にすると確率が 100% を超え、
+// 「a 以上」に使わない上の端の札が残り、横軸の印の名前（a・μ・b）が重なって読めなかった。
+// 想定する故障：端が入れ替わる・向きで使わない端の札が出る・印の名前の重なり。
+// 見つけ方：外側にして b を a より小さい値に入れても、b は a で止まり、確率は 0〜100%。a 以上では b の札がない。
+//   a と μ を近づけても、同じ段の印の名前の箱が横に重ならない。
+test("正規分布の確かめる：端は入れ替わらず確率は 100% 以下、使わない端の札は出さず、印の名前は重ならない", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./?src=sample/stats2.json&c=stats2%3ATERM-normal");
+  await page
+    .getByTestId("detail")
+    .getByRole("radio", { name: /確かめる/ })
+    .click();
+  const scene = page.getByTestId("scene");
+  await expect(scene).toBeVisible();
+  await expect(page.getByTestId("q-chip-a")).toBeVisible();
+  await expect(page.getByTestId("q-chip-b")).toHaveCount(0);
+  // 向きの切り替えは図と同じ箱の中（式の作業台にも同じ名前の「外側」があるので、図の親に絞る）
+  await scene.locator("xpath=..").getByRole("radio", { name: "外側", exact: true }).click();
+  await page.getByTestId("q-chip-b").click();
+  // b のつまみは a（120）より下に動かない（前は μ−4.5σ まで下げられ、b＜a で外側が 100% を超えた）
+  await expect(page.getByTestId("scene-b")).toHaveAttribute("min", "120");
+  await page.getByTestId("scene-b").fill("120");
+  const p = Number(
+    ((await page.locator("[data-testid=scene-stats] [data-key=p] dd").textContent()) ?? "").replace("%", ""),
+  );
+  expect(p).toBeGreaterThanOrEqual(0);
+  expect(p).toBeLessThanOrEqual(100);
+  await expect(page.getByTestId("q-chip-b")).toContainText("120");
+  expect(p).toBe(100);
+  // a を μ の近く（101）にして、印の名前の箱が同じ段で重ならない
+  await page.getByTestId("q-chip-a").click();
+  await page.getByTestId("scene-a").fill("101");
+  const boxes = await page
+    .locator("[data-testid=scene-density] text")
+    .evaluateAll((ts) => ts.map((t) => ({ ...t.getBoundingClientRect().toJSON(), y: Number(t.getAttribute("y")) })));
+  expect(boxes.length, "a と μ の印の名前").toBeGreaterThanOrEqual(2);
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++)
+      if (boxes[i]!.y === boxes[j]!.y)
+        expect(
+          boxes[i]!.right <= boxes[j]!.left || boxes[j]!.right <= boxes[i]!.left,
+          `印の名前が重なる：${JSON.stringify([boxes[i], boxes[j]])}`,
+        ).toBe(true);
+});

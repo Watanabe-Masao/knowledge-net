@@ -298,30 +298,32 @@ const norm: ModeDef = {
       ],
     },
   ],
-  fields: [
-    { key: "mu", label: "平均 μ", min: 0, max: 1000, step: 1 },
-    { key: "sd", label: "標準偏差 σ", min: 0.5, max: 200, step: 0.5 },
-    {
-      key: "a",
-      label: "下の端 a",
-      min: (st) => num(st, "mu") - 4.5 * num(st, "sd", 1),
-      max: (st) => num(st, "mu") + 4.5 * num(st, "sd", 1),
-      step: 1,
-    },
-    {
-      key: "b",
-      label: "上の端 b",
-      min: (st) => num(st, "mu") - 4.5 * num(st, "sd", 1),
-      max: (st) => num(st, "mu") + 4.5 * num(st, "sd", 1),
-      step: 1,
-    },
-  ],
+  // 区間の向きで使わない端の札は出さない（b 以下に a はない。2026-11-29 の iPhone で「a 以上」に上の端の札が残っていた）。
+  // a は b を越えない・b は a を下回らない（越えると「外側」が 100% を超え、「a〜b」が負になった。同じ日）
+  fields: (st) => {
+    const kind = str(st, "kind", "between"),
+      lo = num(st, "mu") - 4.5 * num(st, "sd", 1),
+      hi = num(st, "mu") + 4.5 * num(st, "sd", 1);
+    const both = kind === "between" || kind === "out";
+    return [
+      { key: "mu", label: "平均 μ", min: 0, max: 1000, step: 1 },
+      { key: "sd", label: "標準偏差 σ", min: 0.5, max: 200, step: 0.5 },
+      ...(kind !== "le"
+        ? [{ key: "a", label: "下の端 a", min: lo, max: both ? Math.min(hi, num(st, "b")) : hi, step: 1 }]
+        : []),
+      ...(kind !== "ge"
+        ? [{ key: "b", label: "上の端 b", min: both ? Math.max(lo, num(st, "a")) : lo, max: hi, step: 1 }]
+        : []),
+    ];
+  },
   draw(st, { dec }) {
     const mu = num(st, "mu"),
       sd = num(st, "sd", 1),
-      a = num(st, "a"),
-      b = num(st, "b"),
       kind = str(st, "kind", "between");
+    let a = num(st, "a"),
+      b = num(st, "b");
+    // 端が入れ替わった状態（古い URL・つまみの外から来た値）でも、確率は 0〜1 にする：間・外側は小さい方を a として読む
+    if ((kind === "between" || kind === "out") && a > b) [a, b] = [b, a];
     const za = (a - mu) / sd,
       zb = (b - mu) / sd,
       lo = mu - 4.5 * sd,

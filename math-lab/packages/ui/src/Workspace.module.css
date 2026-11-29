@@ -891,6 +891,7 @@
 .partVal {
   all: unset;
   box-sizing: border-box;
+  min-width: 0; /* 長いかたまり（開いた密度の積分など）で隣の札に重ねない（2026-11-29 の iPhone） */
   display: grid;
   justify-items: center;
   align-content: start;
@@ -915,6 +916,9 @@
   min-height: 1.6em;
   display: grid;
   place-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 .partNum {
   font-size: 16px;
