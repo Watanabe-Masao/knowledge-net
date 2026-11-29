@@ -100,7 +100,7 @@ export function CurveChart({ w }: { w: WsCtx }) {
   for (let t = Math.ceil(x0 / tick) * tick; t <= x1 + 1e-9; t += tick) ticks.push(Number(t.toPrecision(10)));
   const name = { lo: c.loSym, hi: c.hiSym };
   return (
-    <figure className={s.chart} aria-label="密度の曲線と、塗った面積（確率）">
+    <figure className={s.chart} aria-label="密度の曲線と、塗った面積（確率）" data-testid="ws-chart">
       <figcaption className={s.chartHead}>
         <b>密度の曲線（面積が確率）</b>
         <span className={s.legend}>
