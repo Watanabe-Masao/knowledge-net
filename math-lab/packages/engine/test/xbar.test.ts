@@ -3,11 +3,11 @@
 // 1 母集団の理論の値の誤り（平均・標準偏差・歪度の式）：種つきで 20 万人分を取った値と比べる（標準誤差の5倍。式と別の道）
 // 2 X̄ の理論（σ/√n・歪度÷√n）の誤り、n で割り忘れ：組を 4000 回取り、平均・標準偏差・±2×標準誤差の割合を理論と比べる
 // 3 再現できない（Math.random）：同じ種なら同じ並び
-// 4 反例の仕組み（組の全員に同じずれ）が独立の場合と区別できない：共通のずれを入れると、標準偏差が σ/√n より大きく、n を増やしても縮まない
+// 4 反例の仕組み（組の全員に同じ上乗せ）が独立の場合と区別できない：共通の上乗せは n を増やしても縮まず、1人ずつ別々の上乗せは √((σ²＋τ²)/n) まで縮む
 // 5 範囲の外で黙って数を返す：理由つきで止まる
 // 6 ±c×標準誤差に入る正確な確率（B-02 の照らし）の誤り：手で求めた値（二項の和・指数 n＝1）と、種つきで 20 万組を取った割合の両方と比べる
 // 検出の確かめ（6。2026-11-30）：さいころの目を 0〜5 にする・二山の平均の標準偏差を √n で割り忘れる・二項の p の項を落とすと落ちることを見た
-// 検出の確かめ（2026-11-30）：標準誤差を σ÷n にすると 2 が、共通のずれを入れないと 4 が、ベルヌーイの歪度の分子を (1−p) にすると 1 が落ちることを見た
+// 検出の確かめ（2026-11-30）：標準誤差を σ÷n にすると 2 が、共通の上乗せを入れない・1人ずつの上乗せを入れないと 4 が、ベルヌーイの歪度の分子を (1−p) にすると 1 が落ちることを見た
 import { describe, expect, it } from "vitest";
 import {
   checkPopulation,
@@ -68,19 +68,31 @@ describe("標本平均の実験", () => {
     expect(draw(5)).toEqual(draw(5));
     expect(draw(5)).not.toEqual(draw(6));
   });
-  it("4 組の全員に同じずれがあると、散らばりが σ/√n まで縮まない", () => {
+  it("4 組の全員に同じ上乗せがあると、散らばりが縮まない。1人ずつ別々の上乗せなら √((σ²＋τ²)/n) まで縮む", () => {
     const pop = POPS[0]!,
-      common = (r: ReturnType<typeof createRandom>) => 2 * normal(r); // 混み具合：標準偏差 2分
+      tau = (r: ReturnType<typeof createRandom>) => 2 * normal(r); // 混み具合：標準偏差 2分
     for (const n of [4, 64]) {
-      const r = createRandom(3),
-        K = 4000;
-      const xs = Array.from({ length: K }, () => sampleMean(r, pop, n, common));
-      const s = summarizeMeans(xs, 5, xbarTheory(pop, n).se);
-      // 理論の標準偏差は √(σ²/n＋2²)。n＝64 でも 2 より小さくならない（σ/√n＝0.625 まで縮まない）
-      const sd = Math.sqrt(25 / n + 4);
-      expect(Math.abs(s.sd! / sd - 1), `n${n}`).toBeLessThan(0.06);
-      // n＝64 では独立なら σ/√n＝0.625 まで縮むが、共通のずれ（標準偏差 2）より下には行かない
-      if (n === 64) expect(s.sd!).toBeGreaterThan(Math.max(1.8, xbarTheory(pop, n).se * 1.5));
+      const K = 4000;
+      const c = Array.from(
+        { length: K },
+        (
+          (r) => () =>
+            sampleMean(r, pop, n, tau)
+        )(createRandom(3)),
+      );
+      const e = Array.from(
+        { length: K },
+        (
+          (r) => () =>
+            sampleMean(r, pop, n, undefined, tau)
+        )(createRandom(4)),
+      );
+      const sc = summarizeMeans(c, 5, 1).sd!,
+        se = summarizeMeans(e, 5, 1).sd!;
+      // 理論：同じ時刻 √(σ²/n＋τ²)、ばらばら √((σ²＋τ²)/n)。n＝64 では 2.10 と 0.67
+      expect(Math.abs(sc / Math.sqrt(25 / n + 4) - 1), `common n${n}`).toBeLessThan(0.06);
+      expect(Math.abs(se / Math.sqrt(29 / n) - 1), `each n${n}`).toBeLessThan(0.06);
+      if (n === 64) expect(sc).toBeGreaterThan(Math.max(1.8, se * 1.5));
     }
   });
   it("5 範囲の外は理由を言って止まる、密度は和・積分が1", () => {
