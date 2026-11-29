@@ -225,7 +225,7 @@ function MeanHist({
       {(refs ?? []).map((r, i) => (
         <g key={`r${i}`} className={s.refLine} data-testid="xbar-ref">
           <line x1={X(r.x)} x2={X(r.x)} y1={T - 4} y2={B} />
-          <text x={X(r.x)} y={11} textAnchor={anchor(r.x)}>
+          <text x={X(r.x)} y={11} textAnchor={X(r.x) < 60 ? "start" : X(r.x) > W - 60 ? "end" : "middle"}>
             {r.label}
           </text>
         </g>
@@ -590,11 +590,9 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
           {form === "cover" &&
             tile(
               "xbar-cover",
-              `μ±2×標準誤差に入った組（${nameB}）`,
-              Bm.xs.length
-                ? `100 組あたり ${r1((100 * sumB.within2!) / Bm.xs.length)} 組（${sumB.within2} / ${Bm.xs.length}）`
-                : "—",
-              `100 組あたり ${r1(100 * cov)} 組`,
+              `μ±2×標準誤差に入った組（${nameB}。100 組あたり）`,
+              Bm.xs.length ? `${r1((100 * sumB.within2!) / Bm.xs.length)} 組` : "—",
+              `${r1(100 * cov)} 組`,
             )}
         </div>
         <p className={s.muted} data-testid="xbar-band">
@@ -603,7 +601,7 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
             : form === "center"
               ? `${nameB}を並べた平均は、理論どおりでも、いまの ${Bm.xs.length.toLocaleString()} 組では μ の上下 ±${v((2 * thB.se) / Math.sqrt(Math.max(1, Bm.xs.length)))} に約95% が入る（ずれの目安。おおよそ）`
               : form === "cover"
-                ? `100 組あたりの入った組は、理論どおりでも、いまの ${Bm.xs.length.toLocaleString()} 組では ${r1(100 * cov)} 組の上下 ±${r1(200 * Math.sqrt((cov * (1 - cov)) / Math.max(1, Bm.xs.length)))} 組に約95% が入る（ずれの目安。おおよそ）`
+                ? `入ったのは ${sumB.within2 ?? 0} / ${Bm.xs.length.toLocaleString()} 組。100 組あたりの入った組は、理論どおりでも、いまの ${Bm.xs.length.toLocaleString()} 組では ${r1(100 * cov)} 組の上下 ±${r1(200 * Math.sqrt((cov * (1 - cov)) / Math.max(1, Bm.xs.length)))} 組に約95% が入る（ずれの目安。おおよそ）`
                 : `標準偏差の比は、理論どおりでも、いまの ${k.toLocaleString()} 組では理論の値の上下 ±${r2(2 * Math.sqrt(nA / nB) * Math.sqrt(1 / Math.max(1, k)))} に約95% が入る（ずれの目安。おおよそ。片寄った母集団では、これより少し広い）`}
         </p>
       </>
@@ -951,6 +949,11 @@ export function XbarBreakQ({
     sigma = popMoments(pop).sd;
   const sdI = Math.sqrt((sigma ** 2 + tau ** 2) / n),
     sdC = Math.sqrt(sigma ** 2 / n + tau ** 2);
+  // 中心極限定理（④-6b）で見る量：標準化した値 √n(X̄−μ)/σ₁ の標準偏差（σ₁＝1人分の値の標準偏差＝√(σ²＋τ²)。2つの起き方で同じ）。
+  // 独立なら n によらず 1（N(0,1) に近づく）、同じ時刻では √((σ²＋nτ²)/(σ²＋τ²)) で n とともに広がる
+  const s1 = Math.sqrt(sigma ** 2 + tau ** 2);
+  const zC = Math.sqrt((sigma ** 2 + n * tau ** 2) / (sigma ** 2 + tau ** 2));
+  const zOf = (sd: number | undefined) => (sd === undefined ? "—" : String(r2((sd * Math.sqrt(n)) / s1)));
   const sumI = summarizeMeans(I.xs, th.mean, sdI),
     sumC = summarizeMeans(C.xs, th.mean, sdC);
   const k = Math.min(I.xs.length, C.xs.length);
@@ -1106,7 +1109,21 @@ export function XbarBreakQ({
             <b>{v(sumC.sd)}</b>
             <i>理論 {v(sdC)}</i>
           </div>
+          <div data-testid="xbar-z-indep">
+            標準化した値の標準偏差（独立）
+            <b>{zOf(sumI.sd)}</b>
+            <i>理論 1</i>
+          </div>
+          <div data-testid="xbar-z-common">
+            標準化した値の標準偏差（同じ時刻）
+            <b>{zOf(sumC.sd)}</b>
+            <i>理論 {r2(zC)}</i>
+          </div>
         </div>
+        <p className={s.muted}>
+          標準化した値は √n(X̄−μ)÷σ₁（X̄＝n 人の平均、σ₁＝{v(s1)}{" "}
+          は1人分の値の標準偏差）。中心極限定理は、独立ならこの値の分布が標準正規分布（標準偏差 1）に近づくと言う
+        </p>
         <p className={s.muted} data-testid="xbar-band">
           {`標準偏差は、理論どおりでも、いまの ${k.toLocaleString()} 組では理論の値の上下 約 ±${Math.round(200 / Math.sqrt(2 * Math.max(1, k)))}% に約95% が入る（ずれの目安。おおよそ。片寄った母集団では、これより少し広い）`}
         </p>
@@ -1134,10 +1151,15 @@ export function XbarBreakQ({
             n を増やすと σ²÷n は 0 に近づくが、τ² は残る。だから散らばりは τ＝{v(tau)} より下がらない（n＝100 でも{" "}
             {v(Math.sqrt(sigma ** 2 / 100 + tau ** 2))}）
           </li>
-          <li>独立だと思って σ÷√n で幅を見積もると、幅を狭く見すぎる（μ±2×標準誤差に 95% も入らない）</li>
           <li>
-            題の問いへの答え：同じ時刻に並んだ人を平均すると、人数を増やしても散らばりは σ÷√n
-            まで縮まない。値どうしが独立でないから
+            中心極限定理は「独立に同じ分布から取る」が条件。独立なら標準化した値 √n(X̄−μ)÷σ₁ は標準正規分布（標準偏差
+            1）に近づく。同じ時刻の n 人では標準偏差が √((σ²＋nτ²)÷(σ²＋τ²)) で、n を増やすほど 1
+            から離れて広がり、標準正規分布に近づかない
+          </li>
+          <li>独立だと思って σ₁÷√n で幅を見積もると、幅を狭く見すぎる（μ±2×標準誤差に 95% も入らない）</li>
+          <li>
+            題の問いへの答え：同じ時刻に並んだ人を平均すると、人数を増やしても散らばりは σ₁÷√n
+            まで縮まない。値どうしが独立でないので、中心極限定理の条件が成り立たない
           </li>
         </ol>
       </section>

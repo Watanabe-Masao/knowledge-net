@@ -149,7 +149,8 @@ test("B-02 ±2×標準誤差：線が2本、入った組の割合、理論は約
   await runAndObserve(x);
   await expect(x.getByTestId("exp-verdict")).toContainText("約 95 組");
   await expect(x.getByTestId("xbar-ref")).toHaveCount(2);
-  await expect(x.getByTestId("xbar-cover")).toContainText(/100 組あたり \d+(\.\d)? 組（\d+ \/ 1000）/);
+  await expect(x.getByTestId("xbar-cover")).toContainText(/\d+(\.\d)? 組/);
+  await expect(x.getByTestId("xbar-band")).toContainText(/入ったのは \d+ \/ 1,000 組/);
   expect(errs).toEqual([]);
 });
 
@@ -202,6 +203,9 @@ test("E-01 反例：同じ時刻に並んだ 64 人は、独立の 64 人より�
   await expect(x.getByTestId("exp-verdict")).toContainText("✗ 予測と違った");
   await expect(x.getByTestId("xbar-sd-indep")).toContainText("理論 0.67分");
   await expect(x.getByTestId("xbar-sd-common")).toContainText("理論 2.1分");
+  // 中心極限定理（④-6b）で見る量：標準化した値の標準偏差。独立は 1、同じ時刻は √((25＋64×4)÷29)＝3.11
+  await expect(x.getByTestId("xbar-z-indep")).toContainText("理論 1");
+  await expect(x.getByTestId("xbar-z-common")).toContainText("理論 3.11");
   const got = Number((await x.getByTestId("xbar-sd-common").locator("b").innerText()).replace(/[^\d.]/g, ""));
   expect(got).toBeGreaterThan(1.5);
   expect(errs).toEqual([]);
