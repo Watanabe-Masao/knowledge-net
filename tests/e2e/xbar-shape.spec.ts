@@ -22,7 +22,14 @@ test.beforeEach(async ({ page }) => {
     if (!d.experiments.some((e: { id: string }) => e.id === clt.id)) d.experiments.push(clt);
     // 教材でまだ開いていない問いを、このテストの中だけ開く（教材の次の公開で open を足す）
     const ex = d.experiments.find((e: { id: string }) => e.id === clt.id);
-    const OPEN: Record<string, string> = { "A-02": "center", "B-01": "width", "B-02": "cover", "F-01": "apply" };
+    const OPEN: Record<string, string> = {
+      "A-02": "center",
+      "B-01": "width",
+      "B-02": "cover",
+      "F-01": "apply",
+      "C-01": "pop",
+      "E-01": "break:sametime",
+    };
     for (const g of ex.catalog)
       for (const it of g.items) for (const [k, o] of Object.entries(OPEN)) if (it.id.endsWith(k)) it.open = o;
     await r.fulfill({ json: d });
@@ -158,5 +165,44 @@ test("F-01 応用：選んだ倍率（3倍＝30 人）で起こし、照らし�
   await expect(x.getByTestId("exp-verdict")).toContainText("✗ 予測と違った");
   await expect(x.getByTestId("exp-verdict")).toContainText("「9倍」");
   await expect(x.getByTestId("xbar-ratio")).toContainText("1÷√3＝0.58");
+  expect(errs).toEqual([]);
+});
+
+// 確かめる対象：C-01（母集団の形どうし）と E-01（反例：同じ時刻に並んだ n 人）。
+// 想定する故障：テーマごとの起こし方の組の数がずれる・照らしを実験の歪度で決める（理論では待ち時間 2÷√10＝0.63 がいちばん）・
+//   反例で共通のずれを入れ忘れる（独立と同じになる）・理論の標準偏差を σ÷√n のままにする。
+// 見つけ方：C-01 で全部のテーマの組の数、照らしの名前と理論の歪度。E-01 で2つのタイルの理論（0.63分 と √(25÷64＋4)＝2.1分）と、実験の標準偏差が 1.5 分より大きいこと。
+// 検出の確かめ（2026-11-30）：XbarBreakQ の useMeans に commonSd を渡さないと実験の標準偏差で、照らしを n＝10 でなく n＝1 の歪度で決めても待ち時間のままなので、
+//   照らしの名前ではなく理論の歪度の字（0.63）で落ちることを見た
+test("C-01 母集団の形どうし：全部のテーマで 10 人の平均を同じ組の数。照らしは理論の歪度（待ち時間）", async ({
+  page,
+}) => {
+  const errs = errorsOf(page);
+  const x = await open(page, "C-01");
+  await x.getByTestId("xbar-pred").getByRole("radio", { name: "2つの売場の客" }).click();
+  await x.getByTestId("xbar-to-run").click();
+  await x.getByTestId("xbar-run-1000").click();
+  for (const id of ["wait", "dice", "buy", "shop2"])
+    await expect(x.getByTestId(`xbar-pop-${id}`)).toContainText("1000 組");
+  await x.getByTestId("xbar-to-observe").click();
+  await expect(x.getByTestId("exp-verdict")).toContainText("✗ 予測と違った");
+  await expect(x.getByTestId("exp-verdict")).toContainText("「待ち時間」（理論：歪度0.63）");
+  await expect(x.getByTestId("xbar-pop-skew-buy")).toContainText("理論 0.47");
+  await x.getByRole("button", { name: /理由を考える/ }).click();
+  await expect(x.getByTestId("xbar-reason")).toContainText("n＝2 で3つ");
+  expect(errs).toEqual([]);
+});
+
+test("E-01 反例：同じ時刻に並んだ 64 人は、独立の 64 人より散らばる（σ÷√n まで縮まない）", async ({ page }) => {
+  const errs = errorsOf(page);
+  const x = await open(page, "E-01");
+  await expect(x.getByTestId("xbar-break-text")).toContainText("同じ時刻に並んだ n 人");
+  await x.getByTestId("xbar-pred").getByRole("radio", { name: "ほぼ同じ" }).click();
+  await runAndObserve(x);
+  await expect(x.getByTestId("exp-verdict")).toContainText("✗ 予測と違った");
+  await expect(x.getByTestId("xbar-sd-indep")).toContainText("理論 σ÷√n＝0.63分");
+  await expect(x.getByTestId("xbar-sd-common")).toContainText("理論 2.1分");
+  const got = Number((await x.getByTestId("xbar-sd-common").locator("b").innerText()).replace(/[^\d.]/g, ""));
+  expect(got).toBeGreaterThan(1.5);
   expect(errs).toEqual([]);
 });

@@ -1,9 +1,10 @@
 // 中心極限定理の実験室（model: xbar。stats2-course の issue 609。渡辺さん 2026-11-30）：母集団（テーマの形）から n 人分を取り、
 // その平均を1組として何組も並べる。1回の実験の単位の呼び名は「1人分の値」「n 人の平均」「組」（回・セットと混ぜない。製本 ⑦ の 4）。
-// 問いの形：shape（形）・center（真ん中）・width（4倍で散らばり）・cover（±2×標準誤差に何組）・apply（3分の1にするには何倍）。母集団の形どうしの比べ（pop）と反例はこのあとで足す。
+// 問いの形：shape（形）・center（真ん中）・width（4倍で散らばり）・cover（±2×標準誤差に何組）・apply（3分の1にするには何倍）・pop（母集団の形どうし）・break:<反例>（独立が崩れる）。
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   createRandom,
+  normal,
   popDensity,
   popMoments,
   sampleMean,
@@ -107,7 +108,8 @@ const shapeOf = (pop: Population, n: number) => {
 };
 
 /** n 人の平均を何組も起こす（種つき。100 組以上は 10 回に分けて続けて起こし、山が積み上がるのを見せる） */
-function useMeans(pop: Population, n: number, seed: number) {
+/** commonSd を渡すと、組の全員に同じずれ（標準偏差 commonSd の正規分布）が加わる（反例：同じ時刻に並んだ n 人） */
+function useMeans(pop: Population, n: number, seed: number, commonSd?: number) {
   const rng = useRef(createRandom(seed));
   const [xs, setXs] = useState<number[]>([]);
   const { start, stop } = useRunner();
@@ -115,12 +117,14 @@ function useMeans(pop: Population, n: number, seed: number) {
     stop();
     rng.current = createRandom(seed);
     setXs([]);
-  }, [JSON.stringify(pop), n, seed]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(pop), n, seed, commonSd]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = (count: number) => {
     stop();
     const draw = (m: number, cur: number[]) => [
       ...cur,
-      ...Array.from({ length: m }, () => sampleMean(rng.current, pop, n)),
+      ...Array.from({ length: m }, () =>
+        sampleMean(rng.current, pop, n, commonSd ? (r) => commonSd * normal(r) : undefined),
+      ),
     ];
     if (count <= 10 || reduced()) {
       setXs((cur) => draw(count, cur));
@@ -228,8 +232,8 @@ function MeanHist({
 }
 
 /** 1人分の値の分布（予測の段から見えている）。連続は曲線、離散は点 */
-function PopPic({ pop, label }: { pop: Population; label: string }) {
-  const w = windowOf(pop);
+function PopPic({ pop, label, compact }: { pop: Population; label: string; compact?: boolean }) {
+  const w = { ...windowOf(pop), ...(compact ? { ticks: [] } : {}) }; // 小さく並べるときは目盛りの字を出さない（縮むと 11px を下回る。原則 6）
   const discrete = pop.shape === "die" || pop.shape === "bern";
   const dots = discrete
     ? (pop.shape === "die" ? [1, 2, 3, 4, 5, 6] : [0, 1]).map((x) => ({ x, p: popDensity(pop, x) }))
@@ -666,6 +670,440 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
   );
 }
 
+/** 問い：母集団の形が違うと、近づき方は同じ？（clt-C-01。open: pop）
+ *  予測：10 人の平均で、山がいちばん左右対称から遠いテーマ → 実験：全部のテーマで 10 人の平均を同じ組の数ずつ（#121 の比べる相手は、ほかのテーマ）→
+ *  観察：照らしは理論の歪度（1人分の歪度÷√n）の絶対値がいちばん大きいテーマ。n を動かすと全部が作り直る →
+ *  考察：歪度÷√n。二山は歪度 0 でも n が小さいと山が複数（左右対称でも正規分布の形ではない） */
+export function XbarPopQ({ def, item, seed, onBack }: QProps) {
+  const [stage, setStage] = useState(0);
+  const [reached, setReached] = useState(0);
+  const go = (i: number) => {
+    haptic();
+    setStage(i);
+    setReached((r) => Math.max(r, i));
+  };
+  const [guess, setGuess] = useState<number | undefined>(undefined);
+  const [n, setN] = useState(10);
+  const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
+  // テーマの数は定義で決まり、画面の間は変わらない（フックの数がそろう）
+  const runs = def.themes.map((t, i) => useMeans(t.population, n, seed0 + i)); // eslint-disable-line react-hooks/rules-of-hooks
+  const th = def.themes.map((t) => xbarTheory(t.population, n));
+  const sums = runs.map((r, i) => summarizeMeans(r.xs, th[i]!.mean, th[i]!.se));
+  const k = Math.min(...runs.map((r) => r.xs.length));
+  // 理論の答え：n＝10 の歪度の絶対値がいちばん大きいテーマ
+  const sk10 = def.themes.map((t) => Math.abs(xbarTheory(t.population, 10).skew));
+  const actual = sk10.indexOf(Math.max(...sk10));
+  const runAll = (c: number) => runs.forEach((r) => r.run(c));
+  let body: ReactNode, cta: ReactNode;
+  const grid = (withCurve: boolean) => (
+    <div className={s.tiles}>
+      {def.themes.map((t, i) => {
+        const w = windowOf(t.population, n);
+        const thi = th[i]!;
+        return (
+          <section key={t.id} className={s.card} data-testid={`xbar-pop-${t.id}`}>
+            <p className={s.h}>
+              {t.name}
+              <span>{runs[i]!.xs.length} 組</span>
+            </p>
+            <MeanHist
+              xs={runs[i]!.xs}
+              {...w}
+              ticks={[]}
+              height={90}
+              curve={
+                withCurve
+                  ? (x) => Math.exp(-((x - thi.mean) ** 2) / (2 * thi.se ** 2)) / (thi.se * Math.sqrt(2 * Math.PI))
+                  : undefined
+              }
+              label={`${t.name}の ${n} 人の平均`}
+            />
+            {withCurve && (
+              <p className={s.muted} data-testid={`xbar-pop-skew-${t.id}`}>
+                歪度 {r2(sums[i]!.skew ?? 0)}（理論 {r2(thi.skew)}）
+              </p>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+  if (stage === 0) {
+    body = (
+      <>
+        <div className={s.tiles}>
+          {def.themes.map((t) => (
+            <section key={t.id} className={s.card}>
+              <p className={s.h}>
+                <span aria-hidden="true">{t.icon}</span> {t.name}
+              </p>
+              <PopPic pop={t.population} label={`${t.name}の1人分の値の分布`} compact />
+            </section>
+          ))}
+        </div>
+        <section className={s.card}>
+          <p className={s.h}>
+            それぞれ 10 人分を平均して1組。組をたくさん作って平均を並べたとき、山がいちばん左右対称から遠いのはどれ？
+          </p>
+          <div className={s.choice} role="radiogroup" aria-label="予測" data-testid="xbar-pred">
+            {def.themes.map((t, i) => (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={guess === i}
+                onClick={() => {
+                  haptic();
+                  setGuess(i);
+                }}
+              >
+                {t.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      </>
+    );
+    cta = (
+      <button
+        type="button"
+        className={s.primary}
+        disabled={guess === undefined}
+        onClick={() => go(1)}
+        data-testid="xbar-to-run"
+      >
+        {guess === undefined ? "まず予測を選ぶ" : "この予測で組を作ってみる"}
+      </button>
+    );
+  } else if (stage === 1) {
+    body = (
+      <>
+        {grid(false)}
+        <p className={s.muted}>
+          どのテーマも同じ組の数だけ作る（1組＝{n} 人分の平均）。図は形を見るため、テーマごとに横軸を拡大している
+        </p>
+      </>
+    );
+    cta = (
+      <>
+        <div className={s.two}>
+          <button type="button" className={s.secondary} onClick={() => runAll(10)} data-testid="xbar-run-10">
+            10 組
+          </button>
+          <button type="button" className={s.primary} onClick={() => runAll(1000)} data-testid="xbar-run-1000">
+            ▶ 1000 組
+          </button>
+        </div>
+        <button type="button" className={s.next} disabled={k < 100} onClick={() => go(2)} data-testid="xbar-to-observe">
+          {k < 100 ? `あと ${100 - k} 組で観察できる` : "観察する →"}
+        </button>
+      </>
+    );
+  } else if (stage === 2) {
+    const ok = guess === actual;
+    body = (
+      <>
+        <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　10 人の平均でいちばん左右対称から遠いのは「
+          {def.themes[actual]!.name}」（理論：歪度
+          {r2(xbarTheory(def.themes[actual]!.population, 10).skew)}）。予測は「{def.themes[guess!]!.name}」。
+          <span className={s.shape}>
+            それぞれの山と重ねた曲線（正規分布）のずれと、歪度を見る。n を動かして、どこで左右対称に近くなるかも見る
+          </span>
+        </div>
+        {grid(true)}
+        <section className={s.card}>
+          <label className={s.peak}>
+            <span>何人分を平均する？（n を変えると、全部のテーマを同じ組の数で作り直す）</span>
+            <b data-testid="xbar-n">{n} 人</b>
+            <input
+              type="range"
+              min={1}
+              max={def.vary.n.max}
+              step={1}
+              value={n}
+              onChange={(e) => setN(Number(e.target.value))}
+              onPointerUp={() => runAll(Math.max(100, k))}
+              onKeyUp={() => runAll(Math.max(100, k))}
+              aria-label="何人分を平均するか"
+            />
+          </label>
+        </section>
+      </>
+    );
+    cta = (
+      <button type="button" className={s.primary} onClick={() => go(3)}>
+        なぜそうなる？ 理由を考える
+      </button>
+    );
+  } else {
+    const need = def.themes
+      .map((t) => ({ t, sk: Math.abs(popMoments(t.population).skew) }))
+      .filter((x) => x.sk > 0.5)
+      .map((x) => `${x.t.name}（1人分の歪度 ${r2(x.sk)}）は n＞(${r2(x.sk)}÷0.5)²＝${r2((x.sk / 0.5) ** 2)}`);
+    body = (
+      <section className={s.card} data-testid="xbar-reason">
+        <p className={s.h}>なぜ近づき方が違う？</p>
+        <ol className={s.steps}>
+          <li>n 人の平均の歪度は、1人分の歪度÷√n。元の偏りが強いほど、同じ n でも偏りが残る</li>
+          <li>
+            歪度が 0.5 より小さくなる（左右対称に近いと見る目安）には、{need.join("、") || "どのテーマも n＝1 から"}
+          </li>
+          <li>
+            歪度だけでは形は決まらない。2つの売場の客のような二山は歪度 0 でも、n が小さいと山が2つ以上に見える（n＝2
+            で3つ）。平均すると山の間が埋まって1つになる
+          </li>
+          <li>
+            題の問いへの答え：近づき方は母集団の形で違う。偏りの強い母集団、山がはっきり分かれた母集団ほど、大きな n
+            が要る。「n＝30 なら十分」は目安で、いつも成り立つわけではない
+          </li>
+        </ol>
+      </section>
+    );
+    cta = (
+      <button type="button" className={s.primary} onClick={() => go(0)}>
+        もう一度予測する
+      </button>
+    );
+  }
+  return (
+    <LabShell
+      title={def.title}
+      question={item?.title ?? def.question}
+      stage={stage}
+      reached={reached}
+      go={go}
+      onBack={onBack}
+      stages={XBAR_STAGES}
+      body={body}
+      cta={cta}
+    />
+  );
+}
+
+/** 反例：同じ時刻に並んだ n 人（clt-E-01。open: break:<反例の id>）。独立に取った n 人と、組の全員に同じずれが加わる n 人を同じ組の数ずつ起こす（⑦ の反例：条件どおりと崩した起き方の両方）。
+ *  予測：崩した方の散らばりは独立のときと比べて → 観察：理論の標準偏差 σ÷√n と √(σ²÷n＋τ²)。n を増やしても τ より下がらない → 考察：分散の式と、正規分布で近似したときの幅の見積もり */
+export function XbarBreakQ({
+  def,
+  item,
+  seed,
+  onBack,
+  cx,
+}: QProps & { cx: NonNullable<XbarDef["counterexamples"]>[number] }) {
+  const [stage, setStage] = useState(0);
+  const [reached, setReached] = useState(0);
+  const go = (i: number) => {
+    haptic();
+    setStage(i);
+    setReached((r) => Math.max(r, i));
+  };
+  const theme = def.themes[0]!; // 反例の場面は最初のテーマ（待ち時間）
+  const pop = theme.population,
+    unit = theme.unit ?? "";
+  const tau = cx.mechanism.sd;
+  const [guess, setGuess] = useState<number | undefined>(undefined);
+  const [n, setN] = useState(64);
+  const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
+  const I = useMeans(pop, n, seed0);
+  const C = useMeans(pop, n, seed0 + 1, tau);
+  const th = xbarTheory(pop, n);
+  const sdC = Math.sqrt(th.se ** 2 + tau ** 2);
+  const sumI = summarizeMeans(I.xs, th.mean, th.se),
+    sumC = summarizeMeans(C.xs, th.mean, sdC);
+  const k = Math.min(I.xs.length, C.xs.length);
+  const win: [number, number] = [
+    th.mean - 4.5 * Math.sqrt(th.se ** 2 + tau ** 2),
+    th.mean + 4.5 * Math.sqrt(th.se ** 2 + tau ** 2),
+  ];
+  const CH = ["ほぼ同じ", "独立のときより大きい", "独立のときより小さい"] as const;
+  const v = (x: number | undefined) => (x === undefined ? "—" : `${r2(x)}${unit}`);
+  const runBoth = (c: number) => {
+    I.run(c);
+    C.run(c);
+  };
+  const ws = { win, bins: 30, ticks: [win[0], th.mean, win[1]] };
+  let body: ReactNode, cta: ReactNode;
+  if (stage === 0) {
+    body = (
+      <>
+        <section className={s.card}>
+          <p className={s.h}>
+            1人分の値の分布<span>{theme.name}</span>
+          </p>
+          {theme.story && <p className={s.story}>{theme.story}</p>}
+          <PopPic pop={pop} label="1人分の値の分布" />
+        </section>
+        <section className={s.card} data-testid="xbar-break-text">
+          <p className={s.h}>{cx.name}</p>
+          <p className={s.story}>
+            混んだ時刻は全員の待ちが長く、空いた時刻は全員が短い（組の全員に同じずれ。ずれの標準偏差 {v(tau)}
+            ）。いろいろな時刻からばらばらに選んだ {n} 人（独立）と比べる
+          </p>
+        </section>
+        <section className={s.card}>
+          <p className={s.h}>
+            同じ時刻に並んだ {n} 人の平均を何組も並べると、散らばり（標準偏差）は、独立に選んだ {n}{" "}
+            人の平均と比べてどうなる？
+          </p>
+          <div className={s.choice} role="radiogroup" aria-label="予測" data-testid="xbar-pred">
+            {CH.map((d, i) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={guess === i}
+                onClick={() => {
+                  haptic();
+                  setGuess(i);
+                }}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </section>
+      </>
+    );
+    cta = (
+      <button
+        type="button"
+        className={s.primary}
+        disabled={guess === undefined}
+        onClick={() => go(1)}
+        data-testid="xbar-to-run"
+      >
+        {guess === undefined ? "まず予測を選ぶ" : "この予測で組を作ってみる"}
+      </button>
+    );
+  } else if (stage === 1) {
+    body = (
+      <>
+        <section className={s.card}>
+          <p className={s.h}>
+            独立に選んだ {n} 人の平均<span data-testid="xbar-k1">{I.xs.length} 組</span>
+          </p>
+          <MeanHist xs={I.xs} {...ws} label={`独立に選んだ ${n} 人の平均`} />
+        </section>
+        <section className={s.card}>
+          <p className={s.h}>
+            同じ時刻に並んだ {n} 人の平均<span data-testid="xbar-k2">{C.xs.length} 組</span>
+          </p>
+          <MeanHist xs={C.xs} {...ws} label={`同じ時刻に並んだ ${n} 人の平均`} />
+        </section>
+        <p className={s.muted}>どちらも同じ組の数だけ作り、同じ横軸で比べる</p>
+      </>
+    );
+    cta = (
+      <>
+        <div className={s.two}>
+          <button type="button" className={s.secondary} onClick={() => runBoth(10)} data-testid="xbar-run-10">
+            10 組
+          </button>
+          <button type="button" className={s.primary} onClick={() => runBoth(1000)} data-testid="xbar-run-1000">
+            ▶ 1000 組
+          </button>
+        </div>
+        <button type="button" className={s.next} disabled={k < 100} onClick={() => go(2)} data-testid="xbar-to-observe">
+          {k < 100 ? `あと ${100 - k} 組で観察できる` : "観察する →"}
+        </button>
+      </>
+    );
+  } else if (stage === 2) {
+    const ok = guess === 1;
+    body = (
+      <>
+        <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　同じ時刻に並んだ人の平均の散らばりは「{CH[1]}
+          」（理論：√(σ²÷n＋{r2(tau)}²)）。予測は「{CH[guess!]}」。
+          <span className={s.shape}>
+            2つの山の幅と、下の標準偏差を見る。n を増やすと、どちらの散らばりも縮むかを見る
+          </span>
+        </div>
+        <section className={s.card}>
+          <p className={s.h}>
+            独立に選んだ {n} 人の平均<span>{I.xs.length} 組</span>
+          </p>
+          <MeanHist xs={I.xs} {...ws} label={`独立に選んだ ${n} 人の平均`} />
+        </section>
+        <section className={s.card}>
+          <p className={s.h}>
+            同じ時刻に並んだ {n} 人の平均<span>{C.xs.length} 組</span>
+          </p>
+          <MeanHist xs={C.xs} {...ws} label={`同じ時刻に並んだ ${n} 人の平均`} />
+          <label className={s.peak}>
+            <span>何人分を平均する？（n を変えると、同じ組の数で作り直す）</span>
+            <b data-testid="xbar-n">{n} 人</b>
+            <input
+              type="range"
+              min={2}
+              max={def.vary.n.max}
+              step={1}
+              value={n}
+              onChange={(e) => setN(Number(e.target.value))}
+              onPointerUp={() => runBoth(Math.max(100, k))}
+              onKeyUp={() => runBoth(Math.max(100, k))}
+              aria-label="何人分を平均するか"
+            />
+          </label>
+        </section>
+        <div className={s.tiles}>
+          <div data-testid="xbar-sd-indep">
+            標準偏差（独立）
+            <b>{v(sumI.sd)}</b>
+            <i>理論 σ÷√n＝{v(th.se)}</i>
+          </div>
+          <div data-testid="xbar-sd-common">
+            標準偏差（同じ時刻）
+            <b>{v(sumC.sd)}</b>
+            <i>理論 {v(sdC)}</i>
+          </div>
+        </div>
+      </>
+    );
+    cta = (
+      <button type="button" className={s.primary} onClick={() => go(3)}>
+        なぜ縮まない？ 理由を考える
+      </button>
+    );
+  } else {
+    body = (
+      <section className={s.card} data-testid="xbar-reason">
+        <p className={s.h}>なぜ縮まない？</p>
+        <ol className={s.steps}>
+          <li>σ÷√n は「n 人の値が独立」という条件から出た式（和の分散が n 人の分散の和になる）</li>
+          <li>
+            同じ時刻の n 人は、全員に同じずれ（混み具合）が加わる。平均してもこのずれは消えない。分散は σ²÷n＋{r2(tau)}²
+          </li>
+          <li>
+            n を増やすと σ²÷n は 0 に近づくが、{r2(tau)}² は残る。だから散らばりは {v(tau)} より下がらない（n＝100 でも{" "}
+            {v(Math.sqrt(popMoments(pop).sd ** 2 / 100 + tau ** 2))}）
+          </li>
+          <li>独立だと思って σ÷√n で幅を見積もると、幅を狭く見すぎる（±2×標準誤差に 95% も入らない）</li>
+          <li>{cx.text}</li>
+        </ol>
+      </section>
+    );
+    cta = (
+      <button type="button" className={s.primary} onClick={() => go(0)}>
+        もう一度予測する
+      </button>
+    );
+  }
+  return (
+    <LabShell
+      title={def.title}
+      question={item?.title ?? def.question}
+      stage={stage}
+      reached={reached}
+      go={go}
+      onBack={onBack}
+      stages={XBAR_STAGES}
+      body={body}
+      cta={cta}
+    />
+  );
+}
+
 /** 入口：テーマ体系（まとまり → 問い）。open のない問いは「まだ」 */
 export function XbarEntry(props: {
   def: XbarDef;
@@ -675,6 +1113,8 @@ export function XbarEntry(props: {
   found?: (item?: CatalogItem) => ReactNode;
 }) {
   const { def } = props;
+  const cxOf = (open: string) =>
+    open.startsWith("break:") ? def.counterexamples?.find((c) => c.id === open.slice(6)) : undefined;
   const [pick, setPick] = useState<string | null>(props.open ?? null);
   const [grp, setGrp] = useState<string | null>(null);
   const item = pick ? def.catalog?.flatMap((g) => g.items).find((it) => it.open === pick && !it.retired) : undefined;
@@ -686,7 +1126,7 @@ export function XbarEntry(props: {
       items: g.items
         .filter((it) => !it.retired)
         .map((it) =>
-          it.open && (XBAR_FORMS as readonly string[]).includes(it.open)
+          it.open && ((XBAR_FORMS as readonly string[]).includes(it.open) || it.open === "pop" || cxOf(it.open))
             ? { id: it.open, key: short(it.id), form: "shape" as const, title: it.title }
             : { id: it.id, key: short(it.id), form: "shape" as const, title: it.title, draft: true },
         ),
@@ -704,9 +1144,16 @@ export function XbarEntry(props: {
   }
   const back = props.open ? props.onBack : () => setPick(null);
   const form = (XBAR_FORMS as readonly string[]).includes(pick) ? (pick as XbarForm) : "shape";
+  const cx = cxOf(pick);
   return (
     <FoundContext.Provider value={props.found?.(item)}>
-      <XbarQ key={form} def={def} item={item} seed={props.seed} onBack={back} form={form} />
+      {pick === "pop" ? (
+        <XbarPopQ def={def} item={item} seed={props.seed} onBack={back} />
+      ) : cx ? (
+        <XbarBreakQ def={def} item={item} seed={props.seed} onBack={back} cx={cx} />
+      ) : (
+        <XbarQ key={form} def={def} item={item} seed={props.seed} onBack={back} form={form} />
+      )}
     </FoundContext.Provider>
   );
 }
