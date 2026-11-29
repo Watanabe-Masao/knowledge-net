@@ -1,6 +1,6 @@
 // 中心極限定理の実験室（model: xbar。stats2-course の issue 609。渡辺さん 2026-11-30）：母集団（テーマの形）から n 人分を取り、
 // その平均を1組として何組も並べる。1回の実験の単位の呼び名は「1人分の値」「n 人の平均」「組」（回・セットと混ぜない。製本 ⑦ の 4）。
-// 問いの形：shape（何人分か平均すると、平均の分布の形はどうなる？）。ほかの形（center・width・cover・pop）と反例はこのあとで足す。
+// 問いの形：shape（形）・center（真ん中）・width（4倍で散らばり）・cover（±2×標準誤差に何組）・apply（3分の1にするには何倍）。母集団の形どうしの比べ（pop）と反例はこのあとで足す。
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   createRandom,
@@ -9,6 +9,7 @@ import {
   sampleMean,
   summarizeMeans,
   xbarTheory,
+  xbarWithin,
   type Population,
 } from "@math-lab/engine";
 import { FoundContext, LabShell, r2 } from "./labParts";
@@ -146,6 +147,7 @@ function MeanHist({
   curve,
   dots,
   label,
+  refs,
   height = 120,
 }: {
   xs: number[];
@@ -156,12 +158,14 @@ function MeanHist({
   curve?: (x: number) => number;
   dots?: { x: number; p: number }[];
   label: string;
+  /** 縦の点線の目印（μ・μ±2×標準誤差）。字は線の上の端 */
+  refs?: { x: number; label: string }[];
   height?: number;
 }) {
   const W = 320,
     H = height,
     B = H - 18,
-    T = 6,
+    T = refs?.length ? 18 : 6,
     BINS = bins;
   const [lo, hi] = win,
     bw = (hi - lo) / BINS;
@@ -205,6 +209,14 @@ function MeanHist({
       {(dots ?? []).map((d, i) => (
         <circle key={i} cx={X(d.x)} cy={Y(dd[i]!)} r={4} className={s.dot} />
       ))}
+      {(refs ?? []).map((r, i) => (
+        <g key={`r${i}`} className={s.refLine} data-testid="xbar-ref">
+          <line x1={X(r.x)} x2={X(r.x)} y1={T - 4} y2={B} />
+          <text x={X(r.x)} y={11} textAnchor={anchor(r.x)}>
+            {r.label}
+          </text>
+        </g>
+      ))}
       <line x1={0} x2={W} y1={B} y2={B} className={s.base} />
       {marks.map((t, i) => (
         <text key={i} x={X(t)} y={B + 14} textAnchor={anchor(t)} className={s.tick}>
@@ -241,11 +253,37 @@ type QProps = {
   onBack?: () => void;
 };
 
-/** 問い：何人分か平均すると、平均の分布の形はどうなる？（clt-A-01。open: shape）
- *  予測：30 人の平均を何組も並べた山の形（1人分の形は図で見えている）→ 実験：1人分（n＝1）と 30 人の平均を同じ組数ずつ起こす（#121）→
- *  観察：照らすのは予測だけ。重ねる正規分布の曲線と、歪度の理論・実験を見る所として出す（名前は観察の段で付ける。⑦ の 2）→
- *  考察：なぜ左右対称に近づくか（打ち消し合い・歪度÷√n）。1人分の分布の形は変わらない（誤解） */
-export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
+/** 問いの形（catalog の open）。どれも「2つの n で同じ組の数ずつ起こして比べる」（#121）。照らしはいつも理論から（予測や実験の値で決めない） */
+export type XbarForm = "shape" | "center" | "width" | "cover" | "apply";
+export const XBAR_FORMS: readonly XbarForm[] = ["shape", "center", "width", "cover", "apply"];
+const CENTER3 = [
+  "人数を増やすと小さい方へ動く",
+  "μ（1人分の平均）のまま動かない",
+  "人数を増やすと大きい方へ動く",
+] as const;
+const WIDTH3 = ["4分の1になる", "半分になる", "変わらない"] as const;
+const COVER3 = ["約 68 組", "約 95 組", "約 99 組"] as const;
+const APPLY_M = [3, 6, 9] as const;
+/** 割合を % の字に（小数1桁） */
+const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
+
+/** 形ごとの2つの n（A＝比べる元、B＝変えた方）。apply は B を予測で選んだ倍率で決める */
+function pairOf(form: XbarForm, guess: number | undefined, nB: number): [number, number] {
+  switch (form) {
+    case "width":
+      return [25, 100];
+    case "apply":
+      return [10, 10 * APPLY_M[guess ?? 0]!];
+    default:
+      return [1, nB];
+  }
+}
+
+/** 問い（clt-A-01 shape・A-02 center・B-01 width・B-02 cover・F-01 apply）。
+ *  予測：1人分の分布の図を見て選ぶ → 実験：2つの n を同じ組の数ずつ → 観察：照らしは理論、実験の数は理論と並べて見る所 → 考察：なぜそうなるか。
+ *  shape：30 人の平均の山の形（歪度÷√n）。center：真ん中は μ のまま（E(X̄)＝μ）。width：4倍で散らばりは半分（σ÷√n）。
+ *  cover：μ±2×標準誤差に約95%（山が正規分布に近いから）。apply：散らばりを3分の1にするには 9倍（√9＝3）。学習者の選んだ倍率で起こして確かめる */
+export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarForm }) {
   const [stage, setStage] = useState(0);
   const [reached, setReached] = useState(0);
   const go = (i: number) => {
@@ -256,29 +294,58 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
   const [theme, setTheme] = useState(def.themes[0]!);
   const pop = theme.population;
   const unit = theme.unit ?? "";
-  const w1 = windowOf(pop);
   const [guess, setGuess] = useState<number | undefined>(undefined);
-  const [n2, setN2] = useState(30);
+  const [nSlide, setNSlide] = useState(30);
+  const [nA, nB] = pairOf(form, guess, nSlide);
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
-  const one = useMeans(pop, 1, seed0);
-  const many = useMeans(pop, n2, seed0 + 1);
+  const A = useMeans(pop, nA, seed0);
+  const Bm = useMeans(pop, nB, seed0 + 1);
   useEffect(() => setGuess(undefined), [theme]);
-  const wn = windowOf(pop, n2);
-  const th = xbarTheory(pop, n2),
-    th1 = popMoments(pop);
-  const sum1 = summarizeMeans(one.xs, th1.mean, th1.sd),
-    sum2 = summarizeMeans(many.xs, th.mean, th.se);
-  const k = Math.min(one.xs.length, many.xs.length);
-  const normal = (x: number) => Math.exp(-((x - th.mean) ** 2) / (2 * th.se ** 2)) / (th.se * Math.sqrt(2 * Math.PI));
+  const thA = xbarTheory(pop, nA),
+    thB = xbarTheory(pop, nB),
+    pm = popMoments(pop);
+  // 図の窓：形・真ん中・割合は形を見るため n ごとに拡大。散らばり（width・apply）は2つを同じ窓で比べる（A の窓）
+  const same = form === "width" || form === "apply";
+  const wA = windowOf(pop, nA),
+    wB = same ? wA : windowOf(pop, nB);
+  const sumA = summarizeMeans(A.xs, thA.mean, thA.se),
+    sumB = summarizeMeans(Bm.xs, thB.mean, thB.se);
+  const k = Math.min(A.xs.length, Bm.xs.length);
+  const normal = (x: number) =>
+    Math.exp(-((x - thB.mean) ** 2) / (2 * thB.se ** 2)) / (thB.se * Math.sqrt(2 * Math.PI));
   const runBoth = (c: number) => {
-    one.run(c);
-    many.run(c);
+    A.run(c);
+    Bm.run(c);
   };
   const pick = (t: XbarTheme) => {
     haptic();
     setTheme(t);
-    setN2(30);
+    setNSlide(30);
   };
+  const v = (x: number | undefined) => (x === undefined ? "—" : `${r2(x)}${unit}`);
+  const nameA = nA === 1 ? "1人分の値（n＝1）" : `${nA} 人の平均`;
+  const nameB = `${nB} 人の平均`;
+  const choices: readonly string[] =
+    form === "shape"
+      ? SHAPE3
+      : form === "center"
+        ? CENTER3
+        : form === "width"
+          ? WIDTH3
+          : form === "cover"
+            ? COVER3
+            : APPLY_M.map((m) => `${m}倍（${10 * m} 人）`);
+  const actual = form === "shape" ? shapeOf(pop, 30) : form === "apply" ? 2 : 1; // center・width・cover の答えは真ん中の選び肢（理論：μ・半分・約95%）
+  const ask =
+    form === "shape"
+      ? "30 人分を平均して1組。組をたくさん作って平均を並べると、山はどんな形になる？"
+      : form === "center"
+        ? `1人分の平均は μ＝${v(pm.mean)}。30 人分を平均して1組。組をたくさん作って平均を並べると、山の真ん中はどこに来る？`
+        : form === "width"
+          ? "25 人の平均を何組も並べた山と、4倍の 100 人の平均を並べた山。散らばり（標準偏差）はどうなる？"
+          : form === "cover"
+            ? `30 人の平均の散らばりの目安（標準誤差）は σ÷√30＝${v(thB.se)}。30 人の平均を 100 組作ると、μ±2×標準誤差（${v(thB.mean - 2 * thB.se)}〜${v(thB.mean + 2 * thB.se)}）に入るのは何組くらい？`
+            : "10 人の平均の散らばり（標準偏差）を3分の1にしたい。人数を何倍にする？";
   let body: ReactNode, cta: ReactNode;
   if (stage === 0) {
     body = (
@@ -299,9 +366,9 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
           <PopPic pop={pop} label="1人分の値の分布" />
         </section>
         <section className={s.card}>
-          <p className={s.h}>30 人分を平均して1組。組をたくさん作って平均を並べると、山はどんな形になる？</p>
-          <div className={s.choice} role="radiogroup" aria-label="30 人の平均の山の形の予測">
-            {SHAPE3.map((d, i) => (
+          <p className={s.h}>{ask}</p>
+          <div className={s.choice} role="radiogroup" aria-label="予測" data-testid="xbar-pred">
+            {choices.map((d, i) => (
               <button
                 key={d}
                 type="button"
@@ -335,17 +402,21 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
       <>
         <section className={s.card}>
           <p className={s.h}>
-            1人分の値（n＝1）<span data-testid="xbar-k1">{one.xs.length} 組</span>
+            {nameA}
+            <span data-testid="xbar-k1">{A.xs.length} 組</span>
           </p>
-          <MeanHist xs={one.xs} {...w1} label="1人分の値を並べたヒストグラム" />
+          <MeanHist xs={A.xs} {...wA} label={`${nameA}を並べたヒストグラム`} />
         </section>
         <section className={s.card}>
           <p className={s.h}>
-            {n2} 人の平均<span data-testid="xbar-k2">{many.xs.length} 組</span>
+            {nameB}
+            <span data-testid="xbar-k2">{Bm.xs.length} 組</span>
           </p>
-          <MeanHist xs={many.xs} {...wn} label={`${n2} 人の平均を並べたヒストグラム`} />
+          <MeanHist xs={Bm.xs} {...wB} label={`${nameB}を並べたヒストグラム`} />
         </section>
-        <p className={s.muted}>どちらも同じ組の数だけ作る（1組＝1人分、または {n2} 人分の平均）</p>
+        <p className={s.muted}>
+          どちらも同じ組の数だけ作る（1組＝{nA === 1 ? "1人分" : `${nA} 人分の平均`}、または {nB} 人分の平均）
+        </p>
       </>
     );
     cta = (
@@ -364,115 +435,213 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
       </>
     );
   } else if (stage === 2) {
-    const actual = shapeOf(pop, 30);
     const ok = guess === actual;
-    // 実験の歪度のずれの目安：理論どおりでも ±2×√(6÷組の数) に約95%（正規分布での近似。⑦ の 2）
-    const band = (m: number) => 2 * Math.sqrt(6 / Math.max(1, m));
+    const said = form === "apply" ? `${APPLY_M[actual]}倍` : choices[actual];
+    const fact =
+      form === "shape"
+        ? `30 人の平均の山は「${said}」（理論）`
+        : form === "center"
+          ? `平均の山の真ん中は「${said}」（理論：E(X̄)＝μ）`
+          : form === "width"
+            ? `散らばりは「${said}」（理論：σ÷√n。√4＝2 で割る）`
+            : form === "cover"
+              ? `入るのは「${said}」（理論：この母集団で ${pct(xbarWithin(pop, nB, 2))}。正規分布の近似では 95.4%）`
+              : `3分の1にするには「${said}」（理論：σ÷√n。√9＝3 で割る）`;
+    const cov = xbarWithin(pop, nB, 2);
+    // 実験の数のずれの目安（理論どおりでも約95% が入る幅。おおよそ）
+    const band = (m: number) => 2 * Math.sqrt(6 / Math.max(1, m)); // 歪度
+    const tile = (id: string, name: string, got: string, theory: string) => (
+      <div data-testid={id}>
+        {name}
+        <b>{got}</b>
+        <i>理論 {theory}</i>
+      </div>
+    );
+    const curveA =
+      nA === 1 && !(pop.shape === "die" || pop.shape === "bern") ? (x: number) => popDensity(pop, x) : undefined;
+    const refsOf = (th: { mean: number; se: number }) =>
+      form === "center"
+        ? [{ x: pm.mean, label: "μ" }]
+        : form === "cover"
+          ? [
+              { x: th.mean - 2 * th.se, label: "−2SE" },
+              { x: th.mean + 2 * th.se, label: "+2SE" },
+            ]
+          : undefined;
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
-          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　30 人の平均の山は「{SHAPE3[actual]}」（理論）。予測は「
-          {SHAPE3[guess!]}」。
+          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　{fact}。予測は「{choices[guess!]}」。
           <span className={s.shape}>
-            下の2つのヒストグラムの形と、30
-            人の平均に重ねた曲線（正規分布）を見比べる。1人分の値の山の形が変わったかも見る
+            {form === "shape"
+              ? "下の2つのヒストグラムの形と、重ねた曲線（正規分布）を見比べる。1人分の値の山の形が変わったかも見る"
+              : form === "center"
+                ? "下の2つのヒストグラムの真ん中と、点線の μ を見比べる。山の形が変わっても、真ん中は動いたか"
+                : form === "cover"
+                  ? "下のヒストグラムで、点線の間に入った組を数える"
+                  : "2つのヒストグラムは同じ横軸。山の幅と、下の標準偏差の比を見る"}
           </span>
         </div>
         <section className={s.card}>
           <p className={s.h}>
-            1人分の値（n＝1）<span>{one.xs.length} 組</span>
+            {nameA}
+            <span>{A.xs.length} 組</span>
           </p>
-          <MeanHist
-            xs={one.xs}
-            {...w1}
-            curve={pop.shape === "die" || pop.shape === "bern" ? undefined : (x) => popDensity(pop, x)}
-            label="1人分の値と1人分の分布"
-          />
+          <MeanHist xs={A.xs} {...wA} curve={curveA} refs={form === "center" ? refsOf(thA) : undefined} label={nameA} />
         </section>
         <section className={s.card}>
-          <div className={s.legend}>
-            <span>
-              <i className={s.kBar} />
-              並べた平均
-            </span>
-            <span>
-              <i className={s.kDot} />
-              正規分布（平均 {r2(th.mean)}
-              {unit}・標準偏差 {r2(th.se)}
-              {unit}）
-            </span>
-          </div>
+          {form !== "center" && (
+            <div className={s.legend}>
+              <span>
+                <i className={s.kBar} />
+                並べた平均
+              </span>
+              <span>
+                <i className={s.kDot} />
+                正規分布（平均 {v(thB.mean)}・標準偏差 {v(thB.se)}）
+              </span>
+            </div>
+          )}
           <p className={s.h}>
-            {n2} 人の平均<span>{many.xs.length} 組</span>
+            {nameB}
+            <span>{Bm.xs.length} 組</span>
           </p>
-          <MeanHist xs={many.xs} {...wn} curve={normal} label={`${n2} 人の平均と正規分布`} />
-          <p className={s.muted} data-testid="xbar-zoom">
-            形を見るため、横軸は上の図より拡大している（{r2(wn.win[0])}〜{r2(wn.win[1])}）。散らばりの比べ方は別の問いで
-          </p>
-          <label className={s.peak}>
-            <span>何人分を平均する？（n を変えると、同じ組の数で作り直す）</span>
-            <b data-testid="xbar-n">{n2} 人</b>
-            <input
-              type="range"
-              min={2}
-              max={def.vary.n.max}
-              step={1}
-              value={n2}
-              onChange={(e) => setN2(Number(e.target.value))}
-              onPointerUp={() => many.run(Math.max(100, one.xs.length))}
-              onKeyUp={() => many.run(Math.max(100, one.xs.length))}
-              aria-label="何人分を平均するか"
-            />
-          </label>
+          <MeanHist
+            xs={Bm.xs}
+            {...wB}
+            curve={form === "center" ? undefined : normal}
+            refs={refsOf(thB)}
+            label={`${nameB}${form === "center" ? "" : "と正規分布"}`}
+          />
+          {!same && (
+            <p className={s.muted} data-testid="xbar-zoom">
+              形を見るため、横軸は上の図より拡大している（{r2(wB.win[0])}〜{r2(wB.win[1])}）
+            </p>
+          )}
+          {(form === "shape" || form === "center") && (
+            <label className={s.peak}>
+              <span>何人分を平均する？（n を変えると、同じ組の数で作り直す）</span>
+              <b data-testid="xbar-n">{nB} 人</b>
+              <input
+                type="range"
+                min={2}
+                max={def.vary.n.max}
+                step={1}
+                value={nB}
+                onChange={(e) => setNSlide(Number(e.target.value))}
+                onPointerUp={() => Bm.run(Math.max(100, A.xs.length))}
+                onKeyUp={() => Bm.run(Math.max(100, A.xs.length))}
+                aria-label="何人分を平均するか"
+              />
+            </label>
+          )}
         </section>
         <div className={s.tiles}>
-          <div data-testid="xbar-skew-1">
-            歪度（1人分）
-            <b>{r2(sum1.skew)}</b>
-            <i>理論 {r2(th1.skew)}</i>
-          </div>
-          <div data-testid="xbar-skew-n">
-            歪度（{n2} 人の平均）
-            <b>{r2(sum2.skew)}</b>
-            <i>理論 {r2(th.skew)}</i>
-          </div>
+          {form === "shape" && (
+            <>
+              {tile("xbar-skew-1", `歪度（${nameA}）`, String(r2(sumA.skew ?? 0)), String(r2(thA.skew)))}
+              {tile("xbar-skew-n", `歪度（${nameB}）`, String(r2(sumB.skew ?? 0)), String(r2(thB.skew)))}
+            </>
+          )}
+          {form === "center" && (
+            <>
+              {tile("xbar-mean-1", `並べた値の平均（${nA === 1 ? "1人分" : nameA}）`, v(sumA.mean), v(thA.mean))}
+              {tile("xbar-mean-n", `並べた平均の平均（${nameB}）`, v(sumB.mean), v(thB.mean))}
+            </>
+          )}
+          {(form === "width" || form === "apply") && (
+            <>
+              {tile("xbar-sd-1", `標準偏差（${nameA}）`, v(sumA.sd), v(thA.se))}
+              {tile("xbar-sd-n", `標準偏差（${nameB}）`, v(sumB.sd), v(thB.se))}
+              {tile(
+                "xbar-ratio",
+                "比（後÷前）",
+                sumA.sd && sumB.sd ? String(r2(sumB.sd / sumA.sd)) : "—",
+                `1÷√${nB / nA}＝${r2(Math.sqrt(nA / nB))}`,
+              )}
+            </>
+          )}
+          {form === "cover" &&
+            tile(
+              "xbar-cover",
+              `±2×標準誤差に入った組（${nameB}）`,
+              Bm.xs.length
+                ? `${sumB.within2} / ${Bm.xs.length}（${Math.round((1000 * sumB.within2!) / Bm.xs.length) / 10}%）`
+                : "—",
+              pct(xbarWithin(pop, nB, 2)),
+            )}
         </div>
-        <p className={s.muted} data-testid="xbar-skew-band">
-          歪度は山の左右の偏り（0 なら左右対称、正なら右に長い）。いまの {many.xs.length.toLocaleString()}{" "}
-          組では、理論どおりでも実験の歪度は理論の値の上下 ±{r2(band(many.xs.length))} に約95%
-          が入る（ずれの目安。おおよそ）。組の数が少ないと、左右対称の山でも偏って見えることがある
+        <p className={s.muted} data-testid="xbar-band">
+          {form === "shape"
+            ? `歪度は山の左右の偏り（0 なら左右対称、正なら右に長い）。いまの ${Bm.xs.length.toLocaleString()} 組では、理論どおりでも実験の歪度は理論の値の上下 ±${r2(band(Bm.xs.length))} に約95% が入る（ずれの目安。おおよそ）。組の数が少ないと、左右対称の山でも偏って見えることがある`
+            : form === "center"
+              ? `並べた平均の平均は、理論どおりでも μ の上下 ±${v((2 * thB.se) / Math.sqrt(Math.max(1, Bm.xs.length)))} くらいずれる（${Bm.xs.length.toLocaleString()} 組のときの目安。おおよそ）`
+              : form === "cover"
+                ? `理論どおりでも、${Bm.xs.length.toLocaleString()} 組のうち入る割合は ${pct(cov)} の上下 ±${r2(200 * Math.sqrt((cov * (1 - cov)) / Math.max(1, Bm.xs.length)))}% くらいずれる（目安。おおよそ）。理論の値が正規分布の 95.4% と少し違うのは、30 人ではまだ山が正規分布とぴったりは同じでないから（さいころ・0か1は値がとびとびなことも）`
+                : `標準偏差の比は、理論どおりでも ${k.toLocaleString()} 組ではおよそ ±${r2(2 * Math.sqrt(nA / nB) * Math.sqrt(1 / Math.max(1, k)))} ずれる（目安。母集団が山が2つや片寄った形だと、もう少しずれる）`}
         </p>
       </>
     );
     cta = (
       <button type="button" className={s.primary} onClick={() => go(3)}>
-        なぜ山の形が変わる？ 理由を考える
+        なぜそうなる？ 理由を考える
       </button>
     );
   } else {
-    const sk1 = popMoments(pop).skew;
+    const sk1 = pm.skew;
+    const steps: ReactNode[] =
+      form === "shape"
+        ? [
+            "n 人の平均は、n 人分の値を足して n で割った数。1人1人は独立に取るので、大きい値の人と小さい値の人が1組の中で混ざり、片側の偏りが打ち消し合う",
+            `山の左右の偏り（歪度）は、平均すると 1÷√n に小さくなる。1人分の歪度が ${r2(sk1)} なら、30 人の平均では ${r2(sk1)}÷√30＝${r2(sk1 / Math.sqrt(30))}`,
+            "だから、1人分の値の分布の形によらず、n を大きくすると平均の分布は左右対称の山（正規分布）に近づく。これが中心極限定理",
+            "変わるのは平均の分布だけ。1人分の値の分布（図の上の山）は、何人調べても元の形のまま",
+            "題の問いへの答え：何人分か平均すると、平均の分布の山は左右対称の山（正規分布）に近づく。偏りの強い母集団ほど、近づくのに大きな n が要る",
+          ]
+        : form === "center"
+          ? [
+              "n 人分の値の和の期待値は、1人分の期待値 μ を n 個足した nμ。平均は和を n で割るので、期待値は nμ÷n＝μ（E(X̄)＝μ）",
+              "これは n によらない。山の形が左右対称に近づいても、横に縮んでも、真ん中はいつも μ",
+              `1人分の山のいちばん高い所（最も多い値）とは限らない。待ち時間のように右に長い分布では、いちばん多いのは短い待ちでも、平均 μ＝${v(pm.mean)} は右に寄る`,
+              "題の問いへの答え：何人分を平均しても、平均の分布の真ん中は母集団の平均 μ のまま動かない。だから標本平均で母集団の平均を推定できる",
+            ]
+          : form === "cover"
+            ? [
+                "30 人の平均の分布は、中心極限定理で正規分布に近い（形の問い）",
+                "正規分布では、平均±2×標準偏差の中に約 95.4% が入る（標準正規分布で P(−2≦Z≦2)＝0.954）",
+                `30 人の平均の分布の標準偏差は標準誤差 σ÷√30＝${v(thB.se)}。だから μ±2×標準誤差に、100 組のうち約 95 組が入る`,
+                "母集団が正規分布でなくても、n が大きければこれが使える。これが、標本平均から母集団の平均の幅を見積もる（区間推定）の土台",
+              ]
+            : form === "width"
+              ? [
+                  "n 人の値の和の分散は、独立なので1人分の分散 σ² を n 個足した nσ²",
+                  "平均は和を n で割るので、分散は n² で割って σ²÷n。標準偏差（標準誤差）は σ÷√n",
+                  "人数を4倍にすると √4＝2 で割るので、散らばりは半分。4分の1ではない",
+                  "題の問いへの答え：人数を4倍にすると、平均の散らばりは半分になる。人数を増やすほど散らばりは小さくなるが、減り方は √n でゆっくり",
+                ]
+              : [
+                  "平均の散らばり（標準誤差）は σ÷√n。人数を m 倍にすると √m で割る",
+                  "3分の1にしたいなら √m＝3、つまり m＝9。10 人なら 90 人にする",
+                  "3倍の人数では 1÷√3≒0.58 倍、6倍では 1÷√6≒0.41 倍までしか小さくならない",
+                  "題の問いへの答え：散らばりを3分の1にするには、人数を9倍にする。精度を上げるには、人数を2乗で増やす必要がある",
+                ];
+    const title =
+      form === "shape"
+        ? "平均すると、なぜ左右対称の山に近づく？"
+        : form === "center"
+          ? "なぜ真ん中は動かない？"
+          : form === "cover"
+            ? "なぜ約95組？"
+            : form === "width"
+              ? "なぜ半分？"
+              : "なぜ9倍？";
     body = (
       <section className={s.card} data-testid="xbar-reason">
-        <p className={s.h}>平均すると、なぜ左右対称の山に近づく？</p>
+        <p className={s.h}>{title}</p>
         <ol className={s.steps}>
-          <li>
-            n 人の平均は、n 人分の値を足して n
-            で割った数。1人1人は独立に取るので、大きい値の人と小さい値の人が1組の中で混ざり、片側の偏りが打ち消し合う
-          </li>
-          <li>
-            山の左右の偏り（歪度）は、平均すると 1÷√n に小さくなる。1人分の歪度が {r2(sk1)} なら、30 人の平均では{" "}
-            {r2(sk1)}÷√30＝
-            {r2(sk1 / Math.sqrt(30))}
-          </li>
-          <li>
-            だから、1人分の値の分布の形によらず、n
-            を大きくすると平均の分布は左右対称の山（正規分布）に近づく。これが中心極限定理
-          </li>
-          <li>変わるのは平均の分布だけ。1人分の値の分布（図の上の山）は、何人調べても元の形のまま</li>
-          <li>
-            題の問いへの答え：何人分か平均すると、平均の分布の山は左右対称の山（正規分布）に近づく。偏りの強い母集団ほど、近づくのに大きな
-            n が要る
-          </li>
+          {steps.map((t, i) => (
+            <li key={i}>{t}</li>
+          ))}
         </ol>
       </section>
     );
@@ -517,7 +686,7 @@ export function XbarEntry(props: {
       items: g.items
         .filter((it) => !it.retired)
         .map((it) =>
-          it.open
+          it.open && (XBAR_FORMS as readonly string[]).includes(it.open)
             ? { id: it.open, key: short(it.id), form: "shape" as const, title: it.title }
             : { id: it.id, key: short(it.id), form: "shape" as const, title: it.title, draft: true },
         ),
@@ -534,9 +703,10 @@ export function XbarEntry(props: {
     );
   }
   const back = props.open ? props.onBack : () => setPick(null);
+  const form = (XBAR_FORMS as readonly string[]).includes(pick) ? (pick as XbarForm) : "shape";
   return (
     <FoundContext.Provider value={props.found?.(item)}>
-      <XbarShapeQ def={def} item={item} seed={props.seed} onBack={back} />
+      <XbarQ key={form} def={def} item={item} seed={props.seed} onBack={back} form={form} />
     </FoundContext.Provider>
   );
 }

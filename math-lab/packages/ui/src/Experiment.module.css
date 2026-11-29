@@ -2236,3 +2236,13 @@
   stroke: var(--ink);
   stroke-width: 1.8;
 }
+/* 標本平均の実験室の縦の目印（μ・μ±2×標準誤差）。色は中立（意味のある色は棒と曲線。原則 18） */
+.refLine line {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.refLine text {
+  font-size: 11px;
+  fill: var(--ink-2);
+}
