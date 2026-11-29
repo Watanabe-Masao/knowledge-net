@@ -189,9 +189,12 @@ test("連続の作業台：標準化すると N(0, 1) になり、境目が ±1 
 //   Φ の差のかたまりで折り返しを押すと、2つの選び肢の文が違う。
 test("連続の作業台：計算の札が重ならず面積の値が確率と同じ、Φ の2つの形を見分けられる", async ({ page }) => {
   const ws = await open(page, "stats2:TERM-normal");
+  // 開く前の面積の札は「—」でなく、開くと値が出ると言う（渡辺さん 2026-11-29）
+  await ws.getByRole("radio", { name: "計算", exact: true }).click();
+  await expect(ws.getByTestId("ws-read-hint-0")).toHaveText("f(x) を開くと値が出る");
   await ws.getByTestId("ws-formula").locator('[data-part="0"]').first().click();
   await ws.getByTestId("ws-break-f").click();
-  await ws.getByRole("radio", { name: "計算", exact: true }).click();
+  await expect(ws.getByTestId("ws-read-hint-0")).toHaveCount(0);
   const cards = ws.locator("[data-testid^=ws-read-val-]");
   await expect(cards).toHaveCount(2);
   const [b0, b1] = [(await cards.nth(0).boundingBox())!, (await cards.nth(1).boundingBox())!];
