@@ -25,6 +25,8 @@
 }
 .reset {
   all: unset;
+  flex: none; /* 長い式の名前でも「初期値に戻す」を細い列に押し込まない（2026-11-29 の iPhone） */
+  white-space: nowrap;
   margin-left: auto;
   font-size: var(--fs-small);
   color: var(--ink-3);
