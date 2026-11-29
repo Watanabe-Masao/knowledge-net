@@ -1,7 +1,7 @@
 {
  "schema": "kn-schema",
  "version": 2,
- "schema_revision": 12,
+ "schema_revision": 19,
  "experiment_revision": 14,
  "course": {
   "id": "stats2",
@@ -6607,6 +6607,39 @@
    ],
    "gist": "来店客にアンケートで好きな弁当のおかずを1つ選んでもらった。おかずの名前は平均できないが、来月いちばん多く作る1品を決めたい。",
    "question": "いちばんよく出る値はどれか？",
+   "chart": {
+    "kind": "centers",
+    "data": [
+     24,
+     24,
+     24,
+     24.5,
+     24.5,
+     24.5,
+     24.5,
+     24.5,
+     24.5,
+     24.5,
+     25,
+     25,
+     25,
+     25,
+     25,
+     26,
+     26
+    ],
+    "lo": 23.5,
+    "hi": 26.5,
+    "ticks": [
+     24,
+     24.5,
+     25,
+     25.5,
+     26
+    ],
+    "axis_label": "靴のサイズ（cm）",
+    "note": "いちばん多く売れたのは7足の24.5。この例では中央値も24.5で、平均は約24.7。"
+   },
    "conditions_detail": [
     {
      "text": "度数分布表から読むときは、階級の分け方を決めてある",
@@ -6707,6 +6740,30 @@
    ],
    "gist": "7人の待ち時間 2, 3, 3, 4, 5, 6, 45 分の平均は約9.7分で、7人のうち6人はそれより短い。平均とは別の「真ん中」の決め方を考える。",
    "question": "大きく外れた値に引っぱられにくい「真ん中」は、どの値か？",
+   "chart": {
+    "kind": "centers",
+    "data": [
+     2,
+     3,
+     3,
+     4,
+     5,
+     6,
+     45
+    ],
+    "lo": 0,
+    "hi": 50,
+    "ticks": [
+     0,
+     10,
+     20,
+     30,
+     40,
+     50
+    ],
+    "axis_label": "待ち時間（分）",
+    "note": "平均は約9.7分で、7人中6人はそれより短い。真ん中の4番目の人の4分が中央値。"
+   },
    "conditions_detail": [
     {
      "text": "値に順序がある（順序尺度以上）",
@@ -6789,6 +6846,36 @@
    ],
    "gist": "20日分の売上の数字を並べても、どのあたりの日が多いかは見えにくい。10万円ごとに区切って見るなら、区切りごとに何を残し何が消えるかを考え、30万円ちょうどの日をどちらに入れるかも先に決めておく。",
    "question": "たくさんの数値を、どのあたりに多いか分かるようにまとめるには？",
+   "chart": {
+    "kind": "hist",
+    "data": [
+     12,
+     15,
+     18,
+     19,
+     21,
+     22,
+     22,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     33,
+     35,
+     38,
+     42,
+     55
+    ],
+    "start": 10,
+    "width": 10,
+    "cumulative": true,
+    "axis_label": "売上（万円）",
+    "note": "20日の売上を10万円ごと（以上・未満）に数えると 4・9・5・1・1日。30万円ちょうどの日は30〜40に入る。"
+   },
    "conditions_detail": [
     {
      "text": "値が量的（数直線の上に並ぶ数）で、n≧1",
@@ -6871,6 +6958,36 @@
    ],
    "gist": "度数分布表の階級を横に並べ、その上に柱を立てる。最後の階級だけ幅が2倍のとき、柱の高さを度数のままにすると、その階級が大きく見えてしまう。",
    "question": "度数分布表の形を、一目で見るには？",
+   "chart": {
+    "kind": "hist",
+    "data": [
+     12,
+     15,
+     18,
+     19,
+     21,
+     22,
+     22,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     33,
+     35,
+     38,
+     42,
+     55
+    ],
+    "start": 10,
+    "width": 10,
+    "mark": 1,
+    "axis_label": "売上（万円）",
+    "note": "20〜30 の柱がいちばん高く（9日）、大きい側へ低い柱が続く。右に裾が伸びた形。"
+   },
    "conditions_detail": [
     {
      "text": "どの階級も、両端の決まった区間である（幅が有限）",
@@ -6947,6 +7064,38 @@
    ],
    "gist": "2つの店の30日分の来店客数を、1本ずつの数直線の上で比べたい。全部の値を打つと重なって見にくいので、どの位置の値だけを残せば、真ん中・広がり・端を比べられるかを考える。",
    "question": "真ん中・半分の広がり・端を、1本の図で比べるには？",
+   "chart": {
+    "kind": "boxplot",
+    "rows": [
+     {
+      "label": "20日の売上（万円）",
+      "data": [
+       12,
+       15,
+       18,
+       19,
+       21,
+       22,
+       22,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29,
+       30,
+       31,
+       33,
+       35,
+       38,
+       42,
+       55
+      ]
+     }
+    ],
+    "step": 10,
+    "note": "箱は Q₁ 21.5〜Q₃ 32、中の線が中央値 26.5。ひげは 42 まで伸び、55 は点で描く。"
+   },
    "conditions_detail": [
     {
      "text": "値が量的で、四分位数が決まる（n≧2）",
@@ -7101,6 +7250,63 @@
    ],
    "gist": "12日分の売上で、大雨の日と大売り出しの日の2日だけが飛び抜けている。範囲はこの2日で大きく変わるので、端の数日に左右されない幅の測り方を考える。",
    "question": "外れ値に左右されにくい散らばりの物差しは、どう作る？",
+   "chart": {
+    "kind": "boxplot",
+    "rows": [
+     {
+      "label": "20日の売上（万円）",
+      "data": [
+       12,
+       15,
+       18,
+       19,
+       21,
+       22,
+       22,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29,
+       30,
+       31,
+       33,
+       35,
+       38,
+       42,
+       55
+      ]
+     },
+     {
+      "label": "最大の55を65に直したもの",
+      "data": [
+       12,
+       15,
+       18,
+       19,
+       21,
+       22,
+       22,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29,
+       30,
+       31,
+       33,
+       35,
+       38,
+       42,
+       65
+      ]
+     }
+    ],
+    "step": 10,
+    "note": "上の段の最大の55を65に直すと、範囲は43から53に伸びる。箱の長さ（IQR）はどちらも 32−21.5＝10.5 で動かない。"
+   },
    "conditions_detail": [
     {
      "text": "外れ値に左右されにくいと言うには、n≧6 で、飛び抜けた値が片側で全体の4分の1より少ない",
@@ -7179,6 +7385,39 @@
    ],
    "gist": "12日分の青果の廃棄数で、1日だけ極端に多い日がある。どこからを「ほかから大きく離れた」とするかを、目で見て決めるのではなく、どの日数のデータにも同じように使える決まりで決めたい。",
    "question": "ほかから大きく離れた値は、どこからを外れ値とみなす？",
+   "chart": {
+    "kind": "boxplot",
+    "rows": [
+     {
+      "label": "20日の売上（万円）",
+      "data": [
+       12,
+       15,
+       18,
+       19,
+       21,
+       22,
+       22,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29,
+       30,
+       31,
+       33,
+       35,
+       38,
+       42,
+       55
+      ]
+     }
+    ],
+    "fence": true,
+    "step": 10,
+    "note": "柵（点線）は 21.5−1.5×10.5＝5.75 と 32＋1.5×10.5＝47.75。その外の 55 が外れ値候補。"
+   },
    "conditions_detail": [
     {
      "text": "飛び抜けた値が、片側で全体の4分の1より少ない",
@@ -8615,6 +8854,20 @@
    ],
    "gist": "2つの店で、客ごとの購入額の平均からのずれを調べた。大きく外れた客が平均の上側に多いのか下側に多いのかを、ずれを使った1つの数の符号で見分けたい。",
    "question": "分布は、左右のどちらに裾を長く引いている？",
+   "chart": {
+    "kind": "hist",
+    "data": [
+     2,
+     3,
+     3,
+     4,
+     13
+    ],
+    "start": 2,
+    "width": 2,
+    "axis_label": "販売数（個）",
+    "note": "2〜6個に4日が集まり、13個の日だけが右に飛び出す。この日が正の歪度（約1.41）を作る。"
+   },
    "conditions_detail": [
     {
      "text": "データの標準偏差が正（値がすべて同じではない）",
@@ -8955,6 +9208,277 @@
      },
      "tex": "f(x)=\\dfrac{1}{\\sqrt{2\\pi}\\sigma}\\exp\\left(-\\dfrac{(x-\\mu)^{2}}{2\\sigma^{2}}\\right)",
      "unverified": true
+    },
+    {
+     "id": "F-normal-interval",
+     "label": "区間に入る確率（標準化して Φ の差で求める）",
+     "symbols": [
+      {
+       "symbol": "P( )",
+       "meaning": "X の値で決まる事象（X＝k、X＞x など）の確率。P(A) と同じ確率 P で、別の記号ではない",
+       "key": "P",
+       "concept": "stats2:TERM-dist"
+      },
+      {
+       "symbol": "X",
+       "meaning": "この密度に従う確率変数（μ・σ は X の期待値・標準偏差）",
+       "key": "X",
+       "kind": "rv"
+      },
+      {
+       "symbol": "f(x)",
+       "meaning": "正規分布の確率密度（高さ。面積が確率）",
+       "key": "f",
+       "concept": "stats2:TERM-normal"
+      },
+      {
+       "symbol": "x",
+       "meaning": "積分で動かす値",
+       "key": "x",
+       "kind": "index"
+      },
+      {
+       "symbol": "a",
+       "meaning": "区間の左端（−∞ なら「b 以下」）",
+       "key": "a",
+       "kind": "value"
+      },
+      {
+       "symbol": "b",
+       "meaning": "区間の右端（∞ なら「a 以上」）",
+       "key": "b",
+       "kind": "value"
+      },
+      {
+       "symbol": "μ",
+       "meaning": "平均（山の中心）",
+       "key": "mu",
+       "concept": "stats2:TERM-expect",
+       "kind": "param",
+       "of": "X"
+      },
+      {
+       "symbol": "σ",
+       "meaning": "標準偏差（山の広がり）",
+       "range": "0より大きい",
+       "key": "sigma",
+       "concept": "stats2:TERM-sd",
+       "kind": "param",
+       "of": "X",
+       "domain": {
+        "min": 0,
+        "minOpen": true
+       }
+      },
+      {
+       "symbol": "Φ( )",
+       "meaning": "標準正規分布の累積分布関数 Φ(z)＝P(Z≦z)（下側の累積。上側確率の表なら 1−表の値）",
+       "key": "Phi",
+       "concept": "stats2:TERM-std-normal"
+      }
+     ],
+     "tree": {
+      "op": "eq",
+      "args": [
+       {
+        "op": "fn",
+        "name": "P",
+        "args": [
+         {
+          "op": "le",
+          "args": [
+           {
+            "sym": "a"
+           },
+           {
+            "sym": "X"
+           },
+           {
+            "sym": "b"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "int",
+        "args": [
+         {
+          "op": "fn",
+          "name": "f",
+          "args": [
+           {
+            "sym": "x"
+           }
+          ]
+         }
+        ],
+        "var": "x",
+        "lower": {
+         "sym": "a"
+        },
+        "upper": {
+         "sym": "b"
+        }
+       },
+       {
+        "op": "sub",
+        "args": [
+         {
+          "op": "fn",
+          "name": "Phi",
+          "args": [
+           {
+            "op": "div",
+            "args": [
+             {
+              "op": "sub",
+              "args": [
+               {
+                "sym": "b"
+               },
+               {
+                "sym": "mu"
+               }
+              ]
+             },
+             {
+              "sym": "sigma"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "op": "fn",
+          "name": "Phi",
+          "args": [
+           {
+            "op": "div",
+            "args": [
+             {
+              "op": "sub",
+              "args": [
+               {
+                "sym": "a"
+               },
+               {
+                "sym": "mu"
+               }
+              ]
+             },
+             {
+              "sym": "sigma"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "parts": [
+      {
+       "path": [
+        1
+       ],
+       "name": "面積",
+       "meaning": "密度の曲線の下の、a から b までの面積"
+      },
+      {
+       "path": [
+        2
+       ],
+       "name": "標準化して表で読む",
+       "meaning": "a・b を標準化し、標準正規分布の累積 Φ の差にした形"
+      }
+     ],
+     "tex": "P(a\\le X\\le b)=\\int_{a}^{b}f(x)\\,dx=\\Phi\\left(\\dfrac{b-\\mu}{\\sigma}\\right)-\\Phi\\left(\\dfrac{a-\\mu}{\\sigma}\\right)",
+     "conditions": [
+      {
+       "text": "a ≦ b",
+       "tree": {
+        "op": "le",
+        "args": [
+         {
+          "sym": "a"
+         },
+         {
+          "sym": "b"
+         }
+        ]
+       }
+      }
+     ],
+     "unverified": true
+    },
+    {
+     "id": "F-std-def",
+     "symbols": [
+      {
+       "symbol": "Z",
+       "meaning": "標準化した値（期待値から標準偏差いくつ分か）",
+       "key": "Z",
+       "kind": "rv"
+      },
+      {
+       "symbol": "X",
+       "meaning": "確率変数",
+       "key": "X",
+       "kind": "rv"
+      },
+      {
+       "symbol": "μ",
+       "meaning": "X の期待値 E(X)",
+       "key": "mu",
+       "concept": "stats2:TERM-expect",
+       "kind": "param",
+       "of": "X"
+      },
+      {
+       "symbol": "σ",
+       "meaning": "X の標準偏差",
+       "range": "0より大きい",
+       "key": "sigma",
+       "concept": "stats2:TERM-sd",
+       "kind": "param",
+       "of": "X",
+       "domain": {
+        "min": 0,
+        "minOpen": true
+       }
+      }
+     ],
+     "tree": {
+      "op": "eq",
+      "args": [
+       {
+        "sym": "Z"
+       },
+       {
+        "op": "div",
+        "args": [
+         {
+          "op": "sub",
+          "args": [
+           {
+            "sym": "X"
+           },
+           {
+            "sym": "mu"
+           }
+          ]
+         },
+         {
+          "sym": "sigma"
+         }
+        ]
+       }
+      ]
+     },
+     "defined_in": "stats2:TERM-std",
+     "tex": "Z=\\dfrac{X-\\mu}{\\sigma}"
     }
    ],
    "conditions": {
@@ -8978,8 +9502,44 @@
      "correction": "正規分布に近づくのは、独立な要因が足し合わさるときなど。売上・所得など右に裾の長いデータは多い"
     }
    ],
+   "curve_workspace": {
+    "formula": 1,
+    "family": "normal",
+    "vary": [
+     "mu",
+     "sigma"
+    ],
+    "lo": "a",
+    "hi": "b",
+    "dir": "between",
+    "initial": {
+     "mu": 500,
+     "sigma": 4,
+     "a": 496,
+     "b": 504
+    }
+   },
    "gist": "工場の2つのラインで袋の重さを何千袋も量ると、どちらも平均と標準偏差が同じで左右対称の山になったが、片方は山がとがって裾が長い。標準偏差1つ分・2つ分の範囲に入る袋の割合が、2つのラインで同じになるかを考える。",
    "question": "平均を中心に左右対称に散らばる量は、平均と散らばりだけで、どこに何%入るかが決まる？",
+   "chart": {
+    "kind": "normal",
+    "mu": 500,
+    "sigma": 4,
+    "ticks": [
+     488,
+     512,
+     4
+    ],
+    "unit": "g",
+    "shade": [
+     {
+      "from": 496,
+      "to": 504,
+      "label": "約68%"
+     }
+    ],
+    "note": "平均500g・標準偏差4g の袋の重さ。平均±標準偏差（496〜504g）に約68%が入る。"
+   },
    "conditions_detail": [
     {
      "text": "σ＞0（μ は実数）",
@@ -9020,7 +9580,8 @@
    "figures": [
     {
      "id": "FIG-U16-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.svg?v=5d4e41843e",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.dark.svg?v=9f6161c51f",
      "caption": "平均100・標準偏差10 の正規分布（例題A）。90〜110 に約68%、80〜120 の外側に合わせて約5%。確率は高さではなく面積。"
     }
    ],
@@ -9433,7 +9994,8 @@
    "figures": [
     {
      "id": "FIG-U13-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.svg?v=e4b7e4b1cd",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.dark.svg?v=929d2244db",
      "caption": "1人が買う個数 X の確率分布（例題A）。▲が期待値1.1（分布の重心）、薄い帯が期待値±標準偏差（0.4〜1.8）。"
     }
    ],
@@ -9495,6 +10057,28 @@
    ],
    "gist": "売上が1年目に＋50%、2年目に−50% 動いた。2つの率を足して2で割ると0% だが、実際の売上が2年でどうなったかと比べる。",
    "question": "年ごとの伸び率がばらばらなとき、平均の伸び率はどう求める？",
+   "chart": {
+    "kind": "line",
+    "series": [
+     {
+      "label": "実際の値",
+      "values": [
+       100,
+       110,
+       143,
+       114.4
+      ]
+     }
+    ],
+    "labels": [
+     "始め",
+     "1期後",
+     "2期後",
+     "3期後"
+    ],
+    "geom": true,
+    "note": "＋10%・＋30%・−20% の3期で 114.4。毎期同じ倍率（約1.046倍）で結ぶと、同じ 114.4 に届く。"
+   },
    "conditions_detail": [
     {
      "text": "どの値も正（倍率なら、どの期も伸び率が −100% より大きい）",
@@ -9571,6 +10155,30 @@
    ],
    "gist": "毎月の売上を何年分か並べると、季節で上がり下がりして流れがつかみにくい。3か月分と12か月分の平均を1か月ずつずらして並べ、窓の長さで何がならされ何が残るかを比べる。",
    "question": "細かい上下をならすと、どんな流れが見える？",
+   "chart": {
+    "kind": "line",
+    "series": [
+     {
+      "label": "来店客数（百人）",
+      "values": [
+       30,
+       36,
+       33,
+       39,
+       42
+      ]
+     }
+    ],
+    "labels": [
+     "1週目",
+     "2週目",
+     "3週目",
+     "4週目",
+     "5週目"
+    ],
+    "ma": 3,
+    "note": "中央3点移動平均は2〜4週目に33・36・38。上下がならされて、増えている傾向が見える。1週目と5週目は前後の値が足りず、求めない。"
+   },
    "conditions_detail": [
     {
      "text": "時点が等間隔",
@@ -9751,6 +10359,50 @@
    ],
    "gist": "気温と傘の販売本数、気温と売上金額（千円）を、それぞれ点に打つ。単位も大きさも違う2つの組の、そろって動く強さを同じ物差しで比べたい。",
    "question": "2つの量は、どれくらい直線的に一緒に動く？",
+   "chart": {
+    "kind": "scatter",
+    "show": "fit",
+    "sets": [
+     {
+      "label": "気温とアイス",
+      "points": [
+       [
+        20,
+        30
+       ],
+       [
+        22,
+        34
+       ],
+       [
+        24,
+        35
+       ],
+       [
+        26,
+        40
+       ],
+       [
+        28,
+        41
+       ]
+      ]
+     }
+    ],
+    "x": {
+     "label": "気温（℃）",
+     "lo": 20,
+     "hi": 28,
+     "step": 2
+    },
+    "y": {
+     "label": "販売数（個）",
+     "lo": 30,
+     "hi": 42,
+     "step": 3
+    },
+    "note": "点が右上がりの直線のまわりに集まる。相関係数は 56÷√(40×82)≒0.98。"
+   },
    "conditions_detail": [
     {
      "text": "n≧2 で、x と y のどちらも、値がすべて同じではない（標準偏差が正）",
@@ -11002,7 +11654,8 @@
    "figures": [
     {
      "id": "FIG-U13-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.svg?v=e4b7e4b1cd",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.dark.svg?v=929d2244db",
      "caption": "1人が買う個数 X の確率分布（例題A）。▲が期待値1.1（分布の重心）、薄い帯が期待値±標準偏差（0.4〜1.8）。"
     }
    ],
@@ -11899,7 +12552,7 @@
       "steps": [
        {
         "title": "1回だけ試す",
-        "text": "成功（🛒）の確率は **p**、失敗（❌）は **1−p**。p＝0.3 で1回だけ試す。",
+        "text": "成功（塗った丸）の確率は **p**、失敗（白抜きの丸）は **1−p**。p＝0.3 で1回だけ試す。",
         "states": [
          {
           "n": 1,
@@ -11983,22 +12636,26 @@
    "figures": [
     {
      "id": "FIG-U14-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg?v=14fb072f31",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.dark.svg?v=5a7edc658b",
      "caption": "二項分布 B(4, 0.25)。購入率25%の売場に4人。ちょうど1人がいちばん起きやすく、▲の平均 np＝1人。"
     },
     {
      "id": "FIG-LAB-binom-def-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-1.svg",
-     "caption": "成功（🛒）の確率は p、失敗（❌）は 1−p。p＝0.3 で1回だけ試す。"
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-1.svg?v=0e69de0555",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-1.dark.svg?v=5f5c385b35",
+     "caption": "成功（塗った丸）の確率は p、失敗（白抜きの丸）は 1−p。p＝0.3 で1回だけ試す。"
     },
     {
      "id": "FIG-LAB-binom-def-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-2.svg?v=bab9172259",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-2.dark.svg?v=e88066a682",
      "caption": "n 回くり返すと、成功1回の並びは n 通りに増える。"
     },
     {
      "id": "FIG-LAB-binom-def-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-3.svg?v=62b89f6b66",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-3.dark.svg?v=e33397eaa5",
      "caption": "成功を2回にする。どの並びも確率は同じ pᵏ(1−p)ⁿ⁻ᵏ（独立なので掛け算）。"
     }
    ],
@@ -12267,6 +12924,13 @@
    },
    "gist": "問い合わせは、時間帯によらず平均して1時間に3件、互いに関係なく来る。1時間ごとに件数を数えることを何日分もくり返し、0件・1件・2件…の時間がそれぞれ何回あったかを並べる。",
    "question": "一定の割合でばらばらに起きる出来事は、決まった時間の中で何回起きる？",
+   "chart": {
+    "kind": "poisson",
+    "lam": 3,
+    "kmax": 10,
+    "unit": "件",
+    "note": "λ＝3 では 2件と3件がいちばん起こりやすい（どちらも約0.22）。平均は λ＝3件で、右へ裾を引く。"
+   },
    "conditions_detail": [
     {
      "text": "λ＞0",
@@ -12302,7 +12966,8 @@
    "figures": [
     {
      "id": "FIG-U15-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U15-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U15-concept.svg?v=9ef3396353",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U15-concept.dark.svg?v=6c9b8c2b1a",
      "caption": "ポアソン分布（λ＝2）。1時間に平均2件。1件と2件がいちばん高く、右に裾が伸びる。▲の平均と分散はどちらも2。"
     }
    ],
@@ -12600,6 +13265,13 @@
    },
    "gist": "1割が当たるくじを、初めて当たるまで引く人を何人も記録し、止まった回数ごとに人数を数える。",
    "question": "初めて成功するまでに、何回かかる？",
+   "chart": {
+    "kind": "geom",
+    "p": 0.1,
+    "kmax": 30,
+    "unit": "回目",
+    "note": "いちばん起こりやすいのは1回目（0.1）。1回ごとに0.9倍ずつ減るが、裾が長く、平均は 1/p＝10回目。"
+   },
    "conditions_detail": [
     {
      "text": "0＜p≦1",
@@ -12861,6 +13533,14 @@
    },
    "gist": "当たりの出る確率が毎回同じで、前の結果に左右されないくじを引き続け、当たりが3回出たところで止める。止めるまでに引いた回数を、何度も記録して並べる。",
    "question": "r 回目の成功までに、何回かかる？",
+   "chart": {
+    "kind": "geom",
+    "p": 0.3,
+    "r": 3,
+    "kmax": 25,
+    "unit": "回目",
+    "note": "いちばん起こりやすいのは7回目（約0.097）。平均は r/p＝3÷0.3＝10回目。"
+   },
    "conditions_detail": [
     {
      "text": "r は1以上の整数・0＜p≦1",
@@ -13238,6 +13918,14 @@
    },
    "gist": "10個のうち3個が当たりの箱から、4個を1個ずつ戻さずに取る。1個目が当たりだったら、2個目を取るときの箱の中身がどう変わるかを考える。",
    "question": "箱から戻さずにいくつか取り出すと、その中に当たりはいくつある？",
+   "chart": {
+    "kind": "hyper",
+    "N": 10,
+    "K": 3,
+    "n": 4,
+    "unit": "個",
+    "note": "いちばん起こりやすいのは1個（0.5）。当たりは3個しかないので、4個とも当たりは起こらない。平均は 4×3/10＝1.2個。"
+   },
    "conditions_detail": [
     {
      "text": "N・M・n は整数で、0≦M≦N・1≦n≦N",
@@ -13487,6 +14175,204 @@
      "unverified": true
     },
     {
+     "id": "F-expo-interval",
+     "label": "待ち時間が a〜b に入る確率",
+     "symbols": [
+      {
+       "symbol": "P( )",
+       "meaning": "X の値で決まる事象（X＝k、X＞x など）の確率。P(A) と同じ確率 P で、別の記号ではない",
+       "key": "P",
+       "concept": "stats2:TERM-dist"
+      },
+      {
+       "symbol": "X",
+       "meaning": "指数分布に従う待ち時間",
+       "key": "X",
+       "kind": "rv"
+      },
+      {
+       "symbol": "f(x)",
+       "meaning": "指数分布の確率密度（高さ。面積が確率）",
+       "key": "f",
+       "concept": "stats2:TERM-expo"
+      },
+      {
+       "symbol": "x",
+       "meaning": "積分で動かす値",
+       "key": "x",
+       "kind": "index"
+      },
+      {
+       "symbol": "a",
+       "meaning": "区間の左端（0 なら「b 以下」）",
+       "key": "a",
+       "kind": "value",
+       "domain": {
+        "min": 0
+       }
+      },
+      {
+       "symbol": "b",
+       "meaning": "区間の右端（∞ なら「a 以上」）",
+       "key": "b",
+       "kind": "value",
+       "domain": {
+        "min": 0
+       }
+      },
+      {
+       "symbol": "λ",
+       "meaning": "単位時間あたりに起きる平均の回数（a・b と同じ時間の単位で数える）",
+       "range": "0より大きい",
+       "key": "lambda",
+       "kind": "param",
+       "domain": {
+        "min": 0,
+        "minOpen": true
+       }
+      },
+      {
+       "symbol": "e",
+       "meaning": "自然対数の底（約2.718）",
+       "key": "e",
+       "kind": "const"
+      }
+     ],
+     "tree": {
+      "op": "eq",
+      "args": [
+       {
+        "op": "fn",
+        "name": "P",
+        "args": [
+         {
+          "op": "le",
+          "args": [
+           {
+            "sym": "a"
+           },
+           {
+            "sym": "X"
+           },
+           {
+            "sym": "b"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "int",
+        "args": [
+         {
+          "op": "fn",
+          "name": "f",
+          "args": [
+           {
+            "sym": "x"
+           }
+          ]
+         }
+        ],
+        "var": "x",
+        "lower": {
+         "sym": "a"
+        },
+        "upper": {
+         "sym": "b"
+        }
+       },
+       {
+        "op": "sub",
+        "args": [
+         {
+          "op": "pow",
+          "args": [
+           {
+            "sym": "e"
+           },
+           {
+            "op": "neg",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "sym": "lambda"
+               },
+               {
+                "sym": "a"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "op": "pow",
+          "args": [
+           {
+            "sym": "e"
+           },
+           {
+            "op": "neg",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "sym": "lambda"
+               },
+               {
+                "sym": "b"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "parts": [
+      {
+       "path": [
+        1
+       ],
+       "name": "面積",
+       "meaning": "密度の曲線の下の、a から b までの面積"
+      },
+      {
+       "path": [
+        2
+       ],
+       "name": "閉じた形",
+       "meaning": "a を超えて待つ確率 e^(−λa) から、b を超えて待つ確率 e^(−λb) を引いた形"
+      }
+     ],
+     "tex": "P(a\\le X\\le b)=\\int_{a}^{b}f(x)\\,dx=e^{-\\lambda a}-e^{-\\lambda b}",
+     "conditions": [
+      {
+       "text": "a ≦ b",
+       "tree": {
+        "op": "le",
+        "args": [
+         {
+          "sym": "a"
+         },
+         {
+          "sym": "b"
+         }
+        ]
+       }
+      }
+     ],
+     "unverified": true
+    },
+    {
      "id": "F-expo-mean",
      "label": "期待値",
      "symbols": [
@@ -13623,8 +14509,34 @@
      "correction": "密度は0分がいちばん高く、待つほど下がる。平均より早く来る確率は 1−e^(−1)≒63%"
     }
    ],
+   "curve_workspace": {
+    "formula": 2,
+    "family": "expo",
+    "vary": [
+     "lambda"
+    ],
+    "lo": "a",
+    "hi": "b",
+    "dir": "le",
+    "initial": {
+     "lambda": 0.1,
+     "a": 0,
+     "b": 10
+    }
+   },
    "gist": "平日の午後2〜4時は、客が1時間に6人の割合で、互いに関係なく来る。この時間帯だけ、客が来るたびに次の客までの時間を何日分も記録して並べる。",
    "question": "次の出来事が起きるまで、どれくらい待つ？",
+   "chart": {
+    "kind": "expo",
+    "lam": 0.1,
+    "ticks": [
+     0,
+     40,
+     10
+    ],
+    "unit": "分",
+    "note": "1時間に6人なので、1分あたり λ＝0.1人。次の客までの時間は0分の近くがいちばん多く、右へ長く裾を引く。平均は 1/λ＝10分。"
+   },
    "conditions_detail": [
     {
      "text": "λ＞0",
@@ -14005,6 +14917,178 @@
      "unverified": true
     },
     {
+     "id": "F-uniform-interval",
+     "label": "区間に入る確率（幅の比）",
+     "symbols": [
+      {
+       "symbol": "P( )",
+       "meaning": "X の値で決まる事象（X＝k、X＞x など）の確率。P(A) と同じ確率 P で、別の記号ではない",
+       "key": "P",
+       "concept": "stats2:TERM-dist"
+      },
+      {
+       "symbol": "X",
+       "meaning": "確率変数",
+       "key": "X",
+       "kind": "rv"
+      },
+      {
+       "symbol": "f(x)",
+       "meaning": "一様分布の確率密度（a〜b で同じ高さ）",
+       "key": "f",
+       "concept": "stats2:TERM-uniform"
+      },
+      {
+       "symbol": "x",
+       "meaning": "積分で動かす値",
+       "key": "x",
+       "kind": "index"
+      },
+      {
+       "symbol": "c",
+       "meaning": "区間の左端（a 以上）",
+       "key": "c",
+       "kind": "value"
+      },
+      {
+       "symbol": "d",
+       "meaning": "区間の右端（b 以下）",
+       "key": "d",
+       "kind": "value"
+      },
+      {
+       "symbol": "a",
+       "meaning": "値のとる範囲の左端",
+       "key": "a",
+       "kind": "param"
+      },
+      {
+       "symbol": "b",
+       "meaning": "値のとる範囲の右端",
+       "range": "a より大きい",
+       "key": "b",
+       "domain": {
+        "min": "a",
+        "minOpen": true
+       },
+       "kind": "param"
+      }
+     ],
+     "tree": {
+      "op": "eq",
+      "args": [
+       {
+        "op": "fn",
+        "name": "P",
+        "args": [
+         {
+          "op": "le",
+          "args": [
+           {
+            "sym": "c"
+           },
+           {
+            "sym": "X"
+           },
+           {
+            "sym": "d"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "int",
+        "args": [
+         {
+          "op": "fn",
+          "name": "f",
+          "args": [
+           {
+            "sym": "x"
+           }
+          ]
+         }
+        ],
+        "var": "x",
+        "lower": {
+         "sym": "c"
+        },
+        "upper": {
+         "sym": "d"
+        }
+       },
+       {
+        "op": "div",
+        "args": [
+         {
+          "op": "sub",
+          "args": [
+           {
+            "sym": "d"
+           },
+           {
+            "sym": "c"
+           }
+          ]
+         },
+         {
+          "op": "sub",
+          "args": [
+           {
+            "sym": "b"
+           },
+           {
+            "sym": "a"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "parts": [
+      {
+       "path": [
+        1
+       ],
+       "name": "面積",
+       "meaning": "密度の曲線（平らな線）の下の、c から d までの面積"
+      },
+      {
+       "path": [
+        2
+       ],
+       "name": "幅の比",
+       "meaning": "区間の幅 d−c を、とりうる範囲の幅 b−a で割った形"
+      }
+     ],
+     "tex": "P(c\\le X\\le d)=\\int_{c}^{d}f(x)\\,dx=\\dfrac{d-c}{b-a}",
+     "conditions": [
+      {
+       "text": "a ≦ c ≦ d ≦ b",
+       "tree": {
+        "op": "le",
+        "args": [
+         {
+          "sym": "a"
+         },
+         {
+          "sym": "c"
+         },
+         {
+          "sym": "d"
+         },
+         {
+          "sym": "b"
+         }
+        ]
+       }
+      }
+     ],
+     "unverified": true
+    },
+    {
      "id": "F-uniform-mean",
      "label": "期待値",
      "symbols": [
@@ -14170,8 +15254,44 @@
      "correction": "連続なので1点の確率は0。同じなのは「同じ長さの区間に入る確率」"
     }
    ],
+   "curve_workspace": {
+    "formula": 1,
+    "family": "uniform",
+    "vary": [
+     "a",
+     "b"
+    ],
+    "lo": "c",
+    "hi": "d",
+    "dir": "between",
+    "initial": {
+     "a": 0,
+     "b": 12,
+     "c": 0,
+     "d": 4
+    }
+   },
    "gist": "バスは12分おきに来て、時刻表を見ずにバス停に着く。待ち時間が0〜12分のどこも同じように出るとき、4分以内に乗れる確率を考える。",
    "question": "ある範囲のどこも同じように出るとき、確率はどう決まる？",
+   "chart": {
+    "kind": "uniform",
+    "a": 0,
+    "b": 12,
+    "ticks": [
+     -2,
+     14,
+     2
+    ],
+    "unit": "分",
+    "shade": [
+     {
+      "from": 0,
+      "to": 4,
+      "label": "1/3"
+     }
+    ],
+    "note": "0〜12分のどこも同じ高さ。4分以内に乗れる確率は、その幅の分の面積で 4÷12＝1/3。平均は真ん中の6分。"
+   },
    "conditions_detail": [
     {
      "text": "a＜b",
@@ -14859,6 +15979,21 @@
    ],
    "gist": "正規分布に従う量から6個ずつ取り、標本平均を本当の σ で標準化した値と、毎回の s で標準化した値を、何度も作って並べる。2つの並び方を、裾の広がりに注目して比べる。",
    "question": "σ が分からず s で置き換えて標本平均を標準化すると、どんな分布になる？",
+   "chart": {
+    "kind": "t",
+    "df": 5,
+    "ticks": [
+     -4,
+     4,
+     1
+    ],
+    "overlay": {
+     "mu": 0,
+     "sigma": 1,
+     "label": "標準正規分布"
+    },
+    "note": "6個から s を出すと自由度は5。標準正規分布（点線）より山が低く、裾が厚い。"
+   },
    "conditions_detail": [
     {
      "text": "Z と V は独立",
@@ -14962,6 +16097,16 @@
    ],
    "gist": "標準正規分布に従う値を独立に3つ取り、2乗して足すことを何度もくり返す。足した値が0より小さくなることがあるか、どちらに長く広がるかを見る。",
    "question": "標準正規分布の値を2乗して足すと、どんな分布になる？",
+   "chart": {
+    "kind": "chi2",
+    "df": 3,
+    "ticks": [
+     0,
+     12,
+     2
+    ],
+    "note": "標準正規の値3つの2乗の和。0より小さくならず、右へ長く裾を引く。平均は自由度の3。"
+   },
    "conditions_detail": [
     {
      "text": "Z₁, …, Z_k は独立で、どれも標準正規分布に従う",
@@ -15059,6 +16204,17 @@
    ],
    "gist": "重さが正規分布に従う2台の機械で詰めた袋から、それぞれ無作為に袋を選んで不偏分散を出し、比をとる。2台の散らばりが本当に同じでも、比を取り直すたびにどんな値がどれくらい出るかを考える。",
    "question": "2つの標本の分散の比は、どんな分布に従う？",
+   "chart": {
+    "kind": "f",
+    "d1": 9,
+    "d2": 9,
+    "ticks": [
+     0,
+     5,
+     1
+    ],
+    "note": "10袋ずつなら自由度は 9 と 9。比は1の近くに多いが、0より小さくならず右へ裾を引く。平均は 9÷7≒1.29。"
+   },
    "conditions_detail": [
     {
      "text": "分子と分母のカイ二乗の確率変数は独立",
@@ -17430,6 +18586,46 @@
    ],
    "gist": "20日分の最高気温と麦茶の販売本数を、日ごとに組にして記録した。表の数字を眺めるだけでは、気温が高い日ほど売れるのかが見えにくい。",
    "question": "2つの量の関係を、点の並び方で見るには？",
+   "chart": {
+    "kind": "scatter",
+    "show": "cov",
+    "unbiased": true,
+    "points": [
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      4,
+      6
+     ],
+     [
+      5,
+      7
+     ]
+    ],
+    "x": {
+     "label": "広告回数 x",
+     "lo": 1,
+     "hi": 5,
+     "step": 1
+    },
+    "y": {
+     "label": "来店者数 y（百人）",
+     "lo": 3,
+     "hi": 7,
+     "step": 1
+    },
+    "note": "平均の十字（3, 5）で4つに分けると、右上と左下に点が多く、左上・右下には点がない。右上がりの関係。"
+   },
    "conditions_detail": [
     {
      "text": "2つの値が、同じ個体の組になっている",
@@ -17729,6 +18925,45 @@
    ],
    "gist": "6週間の気温と麦茶の販売本数の点に、直線を何本も引いてみる。どの直線でも週ごとの見込みと実際の本数のずれが出るので、そのずれをまとめて1つの数で比べる。",
    "question": "散らばった点に、どの直線を引けばいちばん当てはまる？",
+   "chart": {
+    "kind": "scatter",
+    "show": "resid",
+    "points": [
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      4,
+      6
+     ],
+     [
+      5,
+      7
+     ]
+    ],
+    "x": {
+     "label": "広告回数 x",
+     "lo": 1,
+     "hi": 5,
+     "step": 1
+    },
+    "y": {
+     "label": "来店者数 y（百人）",
+     "lo": 3,
+     "hi": 7,
+     "step": 1
+    },
+    "note": "ŷ＝2.3＋0.9x は、各点の残差（右の実線）の2乗の和がいちばん小さい直線。その和は1.9。"
+   },
    "conditions_detail": [
     {
      "text": "説明変数の値が全部同じではない（重回帰では、切片の列と説明変数の値の列が1次独立）",
@@ -17852,6 +19087,75 @@
    ],
    "gist": "12日分の最高気温と麦茶の販売本数に直線を当てはめた。25℃の日と26℃の日で、販売本数の見込みがどれだけ違うかを読みたい。",
    "question": "説明変数が1大きいところでは、目的変数はどれだけ違うと見込む？",
+   "chart": {
+    "kind": "scatter",
+    "show": "fit",
+    "sets": [
+     {
+      "label": "例題A",
+      "points": [
+       [
+        1,
+        3
+       ],
+       [
+        2,
+        5
+       ],
+       [
+        3,
+        4
+       ],
+       [
+        4,
+        6
+       ],
+       [
+        5,
+        7
+       ]
+      ]
+     },
+     {
+      "label": "店P",
+      "points": [
+       [
+        1,
+        1
+       ],
+       [
+        2,
+        5
+       ],
+       [
+        3,
+        3
+       ],
+       [
+        4,
+        7
+       ],
+       [
+        5,
+        9
+       ]
+      ]
+     }
+    ],
+    "x": {
+     "label": "広告回数 x",
+     "lo": 1,
+     "hi": 5,
+     "step": 1
+    },
+    "y": {
+     "label": "来店者数 y（百人）",
+     "lo": 1,
+     "hi": 9,
+     "step": 2
+    },
+    "note": "相関係数はどちらも0.9。y のばらつきが2倍の店P は、傾きも2倍の1.8。"
+   },
    "conditions_detail": [
     {
      "text": "最小二乗法で係数が1組に決まっている（最小二乗法の要件）",
@@ -18071,6 +19375,46 @@
    ],
    "gist": "麦茶の販売本数は日によって大きく違い、気温で見込む直線を点にいちばん合うように（切片も含めて）引いても、まだ散らばりが残る。もとの散らばりのうち、どれだけが直線で消えたかを1つの数で言いたい。",
    "question": "回帰式は、目的変数のばらつきのどれだけを説明している？",
+   "chart": {
+    "kind": "scatter",
+    "show": "resid",
+    "r2": true,
+    "points": [
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      4,
+      6
+     ],
+     [
+      5,
+      7
+     ]
+    ],
+    "x": {
+     "label": "広告回数 x",
+     "lo": 1,
+     "hi": 5,
+     "step": 1
+    },
+    "y": {
+     "label": "来店者数 y（百人）",
+     "lo": 3,
+     "hi": 7,
+     "step": 1
+    },
+    "note": "もとの散らばり SST＝10 のうち、直線で消えずに残ったのが SSE＝1.9。R²＝1−1.9÷10＝0.81。"
+   },
    "conditions_detail": [
     {
      "text": "目的変数の値が全部同じではない（SST＞0）",
@@ -18214,6 +19558,109 @@
    ],
    "gist": "10日の麦茶の販売本数を、気温だけで見込む式と、気温と来店客数の2つで見込む式を作る。暑い日ほど来店客数も多い。",
    "question": "目的変数を、いくつかの説明変数でまとめて見込むには？",
+   "chart": {
+    "kind": "scatter",
+    "show": "fit",
+    "slope_only": true,
+    "sets": [
+     {
+      "label": "売価と販売数",
+      "points": [
+       [
+        8,
+        39
+       ],
+       [
+        9,
+        43
+       ],
+       [
+        10,
+        44
+       ],
+       [
+        10,
+        49
+       ],
+       [
+        11,
+        45
+       ],
+       [
+        12,
+        45
+       ],
+       [
+        12,
+        49
+       ],
+       [
+        13,
+        47
+       ]
+      ]
+     },
+     {
+      "label": "売価と（販売数−3×客数）",
+      "adjust": 3,
+      "points": [
+       [
+        8,
+        3,
+        39
+       ],
+       [
+        9,
+        4,
+        43
+       ],
+       [
+        10,
+        4,
+        44
+       ],
+       [
+        10,
+        6,
+        49
+       ],
+       [
+        11,
+        5,
+        45
+       ],
+       [
+        12,
+        6,
+        45
+       ],
+       [
+        12,
+        7,
+        49
+       ],
+       [
+        13,
+        7,
+        47
+       ]
+      ]
+     }
+    ],
+    "x": {
+     "label": "売価 x₁",
+     "lo": 8,
+     "hi": 13,
+     "step": 1
+    },
+    "y": {
+     "label": "販売数・販売数−3×客数",
+     "lo": 26,
+     "hi": 49,
+     "step": 23
+    },
+    "note": "売価だけの傾きは＋1.38。客数の分（3×客数）を除くと、傾きは −1 と逆向きになる。"
+   },
    "conditions_detail": [
     {
      "text": "観察データの係数は、式に入れていない要因と一緒に動く分も含みうる。式に何を入れたかを書き添える",
@@ -19448,6 +20895,26 @@
    ],
    "gist": "4日の売上 10・10・10・30（万円）を1つの箱に集めて、4日に同じだけ配り直す。配り直したあとの1日分と、もとの4日の値を比べる。",
    "question": "全部を同じだけに分けるとしたら、1つあたりいくつになる？",
+   "chart": {
+    "kind": "centers",
+    "data": [
+     10,
+     10,
+     10,
+     30
+    ],
+    "lo": 0,
+    "hi": 40,
+    "ticks": [
+     0,
+     10,
+     20,
+     30,
+     40
+    ],
+    "axis_label": "売上（万円）",
+    "note": "4日に同じだけ配り直すと 60÷4＝15。平均15は、3日の10と30の間に来る。中央値と最頻値は10。"
+   },
    "conditions_detail": [
     {
      "text": "値が量的（足すことに意味がある）",
@@ -20302,6 +21769,11 @@
    },
    "gist": "1人の客に試食を出し、買えば1、買わなければ0と記録する。この1人が買う見込みを、記録する前に確率で表したい。",
    "question": "1回だけ試すとき、成功するかどうかを確率でどう表す？",
+   "chart": {
+    "kind": "bernoulli",
+    "p": 0.3,
+    "note": "1（買う）の確率 0.3、0（買わない）の確率 0.7。期待値は p＝0.3 で、0 と 1 の間の値になる。"
+   },
    "conditions_detail": [
     {
      "text": "0≦p≦1",
@@ -20979,6 +22451,50 @@
    ],
    "gist": "5週間の広告回数と来店者数を点に打つと、右上がりに散らばる。来店者数を広告回数から見込む直線は何本でも引けるので、各週の見込みと実際の来店者数の差を見て1本を選ぶ。",
    "question": "1つの量から、もう1つの量を直線でどう見込む？",
+   "chart": {
+    "kind": "scatter",
+    "show": "fit",
+    "sets": [
+     {
+      "label": "広告回数と来店者数",
+      "points": [
+       [
+        1,
+        3
+       ],
+       [
+        2,
+        5
+       ],
+       [
+        3,
+        4
+       ],
+       [
+        4,
+        6
+       ],
+       [
+        5,
+        7
+       ]
+      ]
+     }
+    ],
+    "x": {
+     "label": "広告回数 x",
+     "lo": 1,
+     "hi": 5,
+     "step": 1
+    },
+    "y": {
+     "label": "来店者数 y（百人）",
+     "lo": 3,
+     "hi": 7,
+     "step": 1
+    },
+    "note": "ŷ＝2.3＋0.9x。広告が1回多い週は、来店者数が平均して90人多いと見込む。"
+   },
    "conditions_detail": [
     {
      "text": "当てはめたあと、残差を x に対して打ち、曲がりが残っていないかを見る",
@@ -21274,6 +22790,352 @@
    "icon": "https://watanabe-masao.github.io/stats2-labs/icons/TERM-std-normal.svg",
    "definition": "平均0・標準偏差1の正規分布 N(0, 1)。正規分布に従う確率変数を標準化した Z はこの分布に従うので、1つの表でどの正規分布の確率も読める。",
    "principle": "0を中心に左右対称な釣鐘の形で、−1〜1 に約68.3%、−1.96〜1.96 に95%が入る。P(Z≦z) を1つの表（標準正規分布表）にしておけば、標準化 (X−μ)÷σ を通して、どの N(μ, σ²) の確率もこの表で読める。二項分布の正規近似・中心極限定理・自由度を大きくした t 分布が近づく先もこの分布で、カイ二乗分布・t 分布はこの分布から作る。",
+   "formulas": [
+    {
+     "id": "F-stdnorm-pdf",
+     "symbols": [
+      {
+       "symbol": "φ( )",
+       "meaning": "標準正規分布の確率密度（高さ。面積が確率）",
+       "key": "phi",
+       "concept": "stats2:TERM-std-normal"
+      },
+      {
+       "symbol": "z",
+       "meaning": "値",
+       "key": "z",
+       "kind": "value",
+       "range": "実数全体"
+      },
+      {
+       "symbol": "π",
+       "meaning": "円周率",
+       "key": "pi",
+       "kind": "const"
+      }
+     ],
+     "tree": {
+      "op": "eq",
+      "args": [
+       {
+        "op": "fn",
+        "name": "phi",
+        "args": [
+         {
+          "sym": "z"
+         }
+        ]
+       },
+       {
+        "op": "mul",
+        "args": [
+         {
+          "op": "div",
+          "args": [
+           {
+            "num": 1
+           },
+           {
+            "op": "sqrt",
+            "args": [
+             {
+              "op": "mul",
+              "args": [
+               {
+                "num": 2
+               },
+               {
+                "sym": "pi"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "op": "fn",
+          "name": "exp",
+          "args": [
+           {
+            "op": "neg",
+            "args": [
+             {
+              "op": "div",
+              "args": [
+               {
+                "op": "pow",
+                "args": [
+                 {
+                  "sym": "z"
+                 },
+                 {
+                  "num": 2
+                 }
+                ]
+               },
+               {
+                "num": 2
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "tex": "\\varphi(z)=\\dfrac{1}{\\sqrt{2\\pi}}\\exp\\left(-\\dfrac{z^{2}}{2}\\right)",
+     "unverified": true
+    },
+    {
+     "id": "F-stdnorm-cdf",
+     "label": "累積分布関数（z 以下になる確率）",
+     "symbols": [
+      {
+       "symbol": "Φ( )",
+       "meaning": "標準正規分布の累積分布関数 Φ(z)＝P(Z≦z)（下側の累積。上側確率の表なら 1−表の値）",
+       "key": "Phi",
+       "concept": "stats2:TERM-std-normal"
+      },
+      {
+       "symbol": "P( )",
+       "meaning": "Z の値で決まる事象（Z≦z など）の確率。P(A) と同じ確率 P で、別の記号ではない",
+       "key": "P",
+       "concept": "stats2:TERM-dist"
+      },
+      {
+       "symbol": "Z",
+       "meaning": "標準正規分布に従う確率変数",
+       "key": "Z",
+       "kind": "rv"
+      },
+      {
+       "symbol": "z",
+       "meaning": "値（標準正規分布表の見出し）",
+       "key": "z",
+       "kind": "value",
+       "range": "実数全体"
+      },
+      {
+       "symbol": "φ( )",
+       "meaning": "標準正規分布の確率密度（高さ。面積が確率）",
+       "key": "phi",
+       "concept": "stats2:TERM-std-normal"
+      },
+      {
+       "symbol": "t",
+       "meaning": "積分で動かす値",
+       "key": "t",
+       "kind": "index"
+      }
+     ],
+     "tree": {
+      "op": "eq",
+      "args": [
+       {
+        "op": "fn",
+        "name": "Phi",
+        "args": [
+         {
+          "sym": "z"
+         }
+        ]
+       },
+       {
+        "op": "fn",
+        "name": "P",
+        "args": [
+         {
+          "op": "le",
+          "args": [
+           {
+            "sym": "Z"
+           },
+           {
+            "sym": "z"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "int",
+        "args": [
+         {
+          "op": "fn",
+          "name": "phi",
+          "args": [
+           {
+            "sym": "t"
+           }
+          ]
+         }
+        ],
+        "var": "t",
+        "upper": {
+         "sym": "z"
+        }
+       }
+      ]
+     },
+     "tex": "\\Phi(z)=P(Z\\le z)=\\int_{-\\infty}^{z}\\varphi(t)\\,dt",
+     "unverified": true
+    },
+    {
+     "id": "F-stdnorm-interval",
+     "label": "区間に入る確率（Φ の差）",
+     "symbols": [
+      {
+       "symbol": "P( )",
+       "meaning": "Z の値で決まる事象（Z≦z など）の確率。P(A) と同じ確率 P で、別の記号ではない",
+       "key": "P",
+       "concept": "stats2:TERM-dist"
+      },
+      {
+       "symbol": "Z",
+       "meaning": "標準正規分布に従う確率変数",
+       "key": "Z",
+       "kind": "rv"
+      },
+      {
+       "symbol": "φ( )",
+       "meaning": "標準正規分布の確率密度（高さ。面積が確率）",
+       "key": "phi",
+       "concept": "stats2:TERM-std-normal"
+      },
+      {
+       "symbol": "z",
+       "meaning": "積分で動かす値",
+       "key": "z",
+       "kind": "index"
+      },
+      {
+       "symbol": "a",
+       "meaning": "区間の左端（−∞ なら「b 以下」）",
+       "key": "a",
+       "kind": "value"
+      },
+      {
+       "symbol": "b",
+       "meaning": "区間の右端（∞ なら「a 以上」）",
+       "key": "b",
+       "kind": "value"
+      },
+      {
+       "symbol": "Φ( )",
+       "meaning": "標準正規分布の累積分布関数 Φ(z)＝P(Z≦z)（下側の累積。上側確率の表なら 1−表の値）",
+       "key": "Phi",
+       "concept": "stats2:TERM-std-normal"
+      }
+     ],
+     "tree": {
+      "op": "eq",
+      "args": [
+       {
+        "op": "fn",
+        "name": "P",
+        "args": [
+         {
+          "op": "le",
+          "args": [
+           {
+            "sym": "a"
+           },
+           {
+            "sym": "Z"
+           },
+           {
+            "sym": "b"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "op": "int",
+        "args": [
+         {
+          "op": "fn",
+          "name": "phi",
+          "args": [
+           {
+            "sym": "z"
+           }
+          ]
+         }
+        ],
+        "var": "z",
+        "lower": {
+         "sym": "a"
+        },
+        "upper": {
+         "sym": "b"
+        }
+       },
+       {
+        "op": "sub",
+        "args": [
+         {
+          "op": "fn",
+          "name": "Phi",
+          "args": [
+           {
+            "sym": "b"
+           }
+          ]
+         },
+         {
+          "op": "fn",
+          "name": "Phi",
+          "args": [
+           {
+            "sym": "a"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "parts": [
+      {
+       "path": [
+        1
+       ],
+       "name": "面積",
+       "meaning": "密度の曲線の下の、a から b までの面積"
+      },
+      {
+       "path": [
+        2
+       ],
+       "name": "表で読む",
+       "meaning": "標準正規分布表の Φ(b) と Φ(a) の差"
+      }
+     ],
+     "tex": "P(a\\le Z\\le b)=\\int_{a}^{b}\\varphi(z)\\,dz=\\Phi(b)-\\Phi(a)",
+     "conditions": [
+      {
+       "text": "a ≦ b",
+       "tree": {
+        "op": "le",
+        "args": [
+         {
+          "sym": "a"
+         },
+         {
+          "sym": "b"
+         }
+        ]
+       }
+      }
+     ],
+     "unverified": true
+    }
+   ],
    "conditions": {
     "math": [],
     "data": [
@@ -21288,8 +23150,37 @@
      "correction": "N(μ, σ²) の2つ目は分散 σ²。割るのは標準偏差 σ＝√100＝10 で、Z＝(X−60)÷10。100 で割ると、Z の標準偏差は 0.1 になり、標準正規分布表で読めない"
     }
    ],
+   "curve_workspace": {
+    "formula": 2,
+    "family": "std-normal",
+    "lo": "a",
+    "hi": "b",
+    "dir": "between",
+    "initial": {
+     "a": -1.96,
+     "b": 1.96
+    }
+   },
    "gist": "袋の重さは平均500g・標準偏差4g、箱の重さは平均2kg・標準偏差50gの正規分布に従う。手元には、平均0・標準偏差1の正規分布の表が1枚しかない。",
    "question": "平均も散らばりも違う正規分布の確率を、1つの表で読むには？",
+   "chart": {
+    "kind": "normal",
+    "mu": 0,
+    "sigma": 1,
+    "ticks": [
+     -3,
+     3,
+     1
+    ],
+    "shade": [
+     {
+      "from": -1.96,
+      "to": 1.96,
+      "label": "約95%"
+     }
+    ],
+    "note": "平均0・標準偏差1。−1.96〜1.96 に約95%が入る。袋の重さ 500g±4g も、(x−500)÷4 でこの物差しに直せる。"
+   },
    "conditions_detail": [
     {
      "text": "標準正規分布表で確率を読むのは、標準化した量がこの分布に従う（元が正規分布）か、近づく（中心極限定理・正規近似の目安を満たす）と言えるときだけ",
@@ -21299,7 +23190,8 @@
    "figures": [
     {
      "id": "FIG-U16-stdnormal",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=9100a2628c",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=5f4b2e3978",
      "caption": "標準正規分布 N(0, 1)。どの正規分布も、平均を引いて標準偏差で割ると、この形になる。−1〜1 に約68%。"
     }
    ],
@@ -21609,6 +23501,45 @@
    ],
    "gist": "5日間の気温と売上を組にして、それぞれの平均からのずれを日ごとに並べる。気温と売上が平均から同じ向きにずれた日と、逆の向きにずれた日が、どれだけの大きさで混ざっているかを見る。",
    "question": "2つの量のデータは、平均に対して同じ向きにずれるか、逆向きか？",
+   "chart": {
+    "kind": "scatter",
+    "show": "cov",
+    "points": [
+     [
+      8,
+      19
+     ],
+     [
+      9,
+      21
+     ],
+     [
+      10,
+      20
+     ],
+     [
+      11,
+      18
+     ],
+     [
+      12,
+      22
+     ]
+    ],
+    "x": {
+     "label": "売場A（個）",
+     "lo": 8,
+     "hi": 12,
+     "step": 2
+    },
+    "y": {
+     "label": "売場C（個）",
+     "lo": 18,
+     "hi": 22,
+     "step": 2
+    },
+    "note": "偏差の積は 2, −1, 0, −2, 4。同じ向き（右上・左下）の正の積と、逆向き（左上・右下）の負の積が打ち消し合い、足して5で割ると 3÷5＝0.6（個²）。"
+   },
    "conditions_detail": [
     {
      "text": "2つの値が、同じ個体の組になっている",
@@ -21798,7 +23729,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 めったに起きない事をたくさんの機会で数えると、回数の上限が効かなくなる。平均 λ だけで確率をおよそ出せる。",
+        "text": "めったに起きない事をたくさんの機会で数えると、回数の上限が効かなくなる。平均 λ だけで確率をおよそ出せる。",
         "states": [],
         "gist": true
        }
@@ -21826,17 +23757,20 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-approx-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-1.svg?v=989472ec31",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-1.dark.svg?v=4e1f76b2e7",
      "caption": "平均 n×p＝3 を保つ（形の違いは「比べる」で見た）。まず n＝10・p＝0.3。"
     },
     {
      "id": "FIG-LAB-pois-rel-approx-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-2.svg?v=ed541a8a7d",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-2.dark.svg?v=f658085592",
      "caption": "n を大きく、p＝λ÷n を小さくする。棒が点線に寄っていく。"
     },
     {
      "id": "FIG-LAB-pois-rel-approx-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-3.svg?v=66014cc7d6",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-3.dark.svg?v=7d5f9733db",
      "caption": "n＝1000（p＝0.003）まで。(1−p) が1に近づき、分散も λ に近づく。"
     }
    ]
@@ -21961,7 +23895,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 試行回数が多く、成功も失敗もある程度起きるなら、成功回数の分布はなめらかな山（正規分布）でよく近似できる。平均と標準偏差だけで、範囲の確率をおよそ出せる。",
+        "text": "試行回数が多く、成功も失敗もある程度起きるなら、成功回数の分布はなめらかな山（正規分布）でよく近似できる。平均と標準偏差だけで、範囲の確率をおよそ出せる。",
         "states": [],
         "gist": true
        }
@@ -21995,17 +23929,20 @@
    "figures": [
     {
      "id": "FIG-LAB-binom-rel-norm-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-1.svg?v=ac10465c0f",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-1.dark.svg?v=e1ca050e98",
      "caption": "B(10, 0.3) の棒に、平均 np・分散 np(1−p) の正規分布の曲線を重ねる。"
     },
     {
      "id": "FIG-LAB-binom-rel-norm-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-2.svg?v=829bcdc568",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-2.dark.svg?v=589e803999",
      "caption": "n を大きくすると、棒の山がなめらかになり、曲線との差が小さくなる。"
     },
     {
      "id": "FIG-LAB-binom-rel-norm-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-3.svg?v=26c2393bcf",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-3.dark.svg?v=bbcf22d0da",
      "caption": "p＝0.02 だと np＝2。山が端に寄り曲線とずれる（np・n(1−p)≧5 が目安）。"
     }
    ]
@@ -22116,7 +24053,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 平均が同じなら、回数に上限がある数え方（二項）は、上限のない数え方（ポアソン）よりばらつきが小さく、外れ方が違う。",
+        "text": "平均が同じなら、回数に上限がある数え方（二項）は、上限のない数え方（ポアソン）よりばらつきが小さく、外れ方が違う。",
         "states": [],
         "gist": true
        }
@@ -22144,12 +24081,14 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-contrast-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-1.svg?v=989472ec31",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-1.dark.svg?v=4e1f76b2e7",
      "caption": "二項 B(10, 0.3) とポアソン λ＝3。平均はどちらも3で、山の位置もほぼ同じ。"
     },
     {
      "id": "FIG-LAB-pois-rel-contrast-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-2.svg?v=38072a348a",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-2.dark.svg?v=71b78fe0ed",
      "caption": "回数を 5回 に減らす（p＝0.6）。二項は5より大きくならない。ポアソンに上限はない。"
     }
    ]
@@ -22190,12 +24129,14 @@
    "figures": [
     {
      "id": "FIG-U16-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.svg?v=5d4e41843e",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.dark.svg?v=9f6161c51f",
      "caption": "平均100・標準偏差10 の正規分布（例題A）。90〜110 に約68%、80〜120 の外側に合わせて約5%。確率は高さではなく面積。"
     },
     {
      "id": "FIG-U16-stdnormal",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=9100a2628c",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=5f4b2e3978",
      "caption": "標準正規分布 N(0, 1)。どの正規分布も、平均を引いて標準偏差で割ると、この形になる。−1〜1 に約68%。"
     }
    ]
@@ -22306,7 +24247,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 分散は「1つの量が平均からどれだけずれるか」。共分散は「2つの量が一緒にずれるか」。同じものどうしの共分散が分散。",
+        "text": "分散は「1つの量が平均からどれだけずれるか」。共分散は「2つの量が一緒にずれるか」。同じものどうしの共分散が分散。",
         "states": [],
         "gist": true
        }
@@ -22334,12 +24275,14 @@
    "figures": [
     {
      "id": "FIG-LAB-expect-rel-varcov-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-1.svg?v=fc429e7933",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-1.dark.svg?v=c53ed55190",
      "caption": "共分散は X と Y のずれの積の平均。弁当とお茶なら Cov＝0.1。"
     },
     {
      "id": "FIG-LAB-expect-rel-varcov-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-2.svg?v=bf94c037f9",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-2.dark.svg?v=011983a981",
      "caption": "Y＝X にすると Cov(X, X)＝V(X)＝0.25。分散は共分散の特別な場合。"
     }
    ]
@@ -22424,7 +24367,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 お互いに影響しない2つの量は、一緒にずれる傾向がないので共分散は0。ただし共分散が0でも、影響し合っていることはある。",
+        "text": "お互いに影響しない2つの量は、一緒にずれる傾向がないので共分散は0。ただし共分散が0でも、影響し合っていることはある。",
         "states": [],
         "gist": true
        }
@@ -22452,17 +24395,20 @@
    "figures": [
     {
      "id": "FIG-LAB-expect-rel-indep-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-1.svg?v=6319815352",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-1.dark.svg?v=0045ca4889",
      "caption": "両方＝20%＝50%×40%。独立なら E(XY)＝E(X)E(Y) で 共分散は0。"
     },
     {
      "id": "FIG-LAB-expect-rel-indep-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-2.svg?v=fc429e7933",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-2.dark.svg?v=c53ed55190",
      "caption": "両方を30%にする（XとYの割合は同じ）。一緒に起きやすいと共分散は正。"
     },
     {
      "id": "FIG-LAB-expect-rel-indep-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-3.svg?v=676651bf6b",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-3.dark.svg?v=64251bab22",
      "caption": "両方を10%にすると共分散は負。0でないので独立ではない。"
     }
    ]
@@ -22536,7 +24482,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 二項は「回数を決めて、当たりの数を数える」。幾何は「当たり1回を決めて、そこまでの回数を数える」。決める物と数える物が逆。",
+        "text": "二項は「回数を決めて、当たりの数を数える」。幾何は「当たり1回を決めて、そこまでの回数を数える」。決める物と数える物が逆。",
         "states": [],
         "gist": true
        }
@@ -22568,12 +24514,14 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-geom-contrast-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-1.svg?v=78ac2beeba",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-1.dark.svg?v=0427312faa",
      "caption": "二項：回数を10回に決めて、当たり（p＝0.3）の数 0〜10 を数える。"
     },
     {
      "id": "FIG-LAB-pois-rel-geom-contrast-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-2.svg?v=1c4d238b1b",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-2.dark.svg?v=aed7467e88",
      "caption": "幾何：当たり1回に決めて、そこまでの回数 1, 2, 3, … を数える。上限はない。"
     }
    ]
@@ -22651,7 +24599,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 箱がとても大きければ、取り出して戻さなくても中身の割合はほとんど変わらない。戻しても戻さなくても同じとみなせる。",
+        "text": "箱がとても大きければ、取り出して戻さなくても中身の割合はほとんど変わらない。戻しても戻さなくても同じとみなせる。",
         "states": [],
         "gist": true
        }
@@ -22680,12 +24628,14 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-hyper-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.svg?v=432758e5d0",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.dark.svg?v=4247feaea9",
      "caption": "20個中6個（割合0.3）の箱から5個取る。戻さない方の分散は、戻す二項の ×0.789。"
     },
     {
      "id": "FIG-LAB-pois-rel-hyper-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.svg?v=39cf41d2ca",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.dark.svg?v=e89f63ed77",
      "caption": "割合0.3のまま箱を大きくすると、補正 (N−n)/(N−1) が 1に近づく。"
     }
    ]
@@ -22798,7 +24748,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 戻さずに取り出すと、取った結果によって残りの割合が変わり、結果のばらつきが小さくなる。小さな箱から多く取るほど差が大きい。",
+        "text": "戻さずに取り出すと、取った結果によって残りの割合が変わり、結果のばらつきが小さくなる。小さな箱から多く取るほど差が大きい。",
         "states": [],
         "gist": true
        }
@@ -22827,17 +24777,20 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-hyper-contrast-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.svg?v=432758e5d0",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.dark.svg?v=4247feaea9",
      "caption": "20個中6個が当たりの箱から5個取る。戻さない（超幾何）と戻す（二項）で、平均はどちらも1.5。"
     },
     {
      "id": "FIG-LAB-pois-rel-hyper-contrast-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.svg?v=4409fdc7ed",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.dark.svg?v=93b0a393de",
      "caption": "取る数を増やすと、戻さない方の分散は (N−n)/(N−1) 倍に小さくなる。"
     },
     {
      "id": "FIG-LAB-pois-rel-hyper-contrast-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.svg?v=c2459c9b92",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.dark.svg?v=c6a4555bff",
      "caption": "全部取る（n＝N）と、当たりは必ず6個。戻さない方のばらつきは0。"
     }
    ]
@@ -22960,7 +24913,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 幾何は「最初の当たりまで」待つ。負の二項は「r 回目の当たりまで」待つ。r＝1 にすると幾何に戻る。",
+        "text": "幾何は「最初の当たりまで」待つ。負の二項は「r 回目の当たりまで」待つ。r＝1 にすると幾何に戻る。",
         "states": [],
         "gist": true
        }
@@ -22988,12 +24941,14 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-negbinom-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-1.svg?v=4e5b075291",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-1.dark.svg?v=9c7a7c1609",
      "caption": "幾何分布：当たり（p＝0.3）の 1回目が何回目に来るか。平均 1/p≒3.3回。"
     },
     {
      "id": "FIG-LAB-pois-rel-negbinom-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-2.svg?v=3cb05bde99",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-2.dark.svg?v=fe6ec1e71e",
      "caption": "待つ当たりを r 回に広げると負の二項分布。平均 r/p も r 倍に。"
     }
    ]
@@ -23063,7 +25018,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 順番が意味を持つ（1位・2位）なら順列、持たない（選ぶだけ）なら組合せ。場面に役割や順位があるかで決める。",
+        "text": "順番が意味を持つ（1位・2位）なら順列、持たない（選ぶだけ）なら組合せ。場面に役割や順位があるかで決める。",
         "states": [],
         "gist": true
        }
@@ -23091,12 +25046,14 @@
    "figures": [
     {
      "id": "FIG-LAB-count-rel-perm-comb-contrast-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-1.svg?v=60cd9a82d1",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-1.dark.svg?v=98bd5aa57c",
      "caption": "どちらも 6人から3人を取り出す数で、取り出す3人の組は同じ 20 組。"
     },
     {
      "id": "FIG-LAB-count-rel-perm-comb-contrast-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-2.svg?v=f1b690bfbb",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-2.dark.svg?v=7319c7594a",
      "caption": "役割（1番・2番・3番）を区別すると、1つの組の中の並べ方 3!＝6 通りを別々に数えるので、20×6＝120 通り。"
     }
    ]
@@ -23223,7 +25180,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 「同時に起きない」と「影響しない」は別のこと。むしろ排反なら、一方が起きたと分かれば他方は起きないと分かるので、強く影響し合っている。",
+        "text": "「同時に起きない」と「影響しない」は別のこと。むしろ排反なら、一方が起きたと分かれば他方は起きないと分かるので、強く影響し合っている。",
         "states": [],
         "gist": true
        }
@@ -23254,12 +25211,14 @@
    "figures": [
     {
      "id": "FIG-LAB-expect-rel-excl-indep-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-1.svg?v=d364d87db9",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-1.dark.svg?v=c69f4a1d4a",
      "caption": "P(A)＝30%・P(B)＝20%。両方 6%＝30%×20% で独立。"
     },
     {
      "id": "FIG-LAB-expect-rel-excl-indep-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-2.svg?v=ef45d9c295",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-2.dark.svg?v=82b57b6084",
      "caption": "両方を 0% に。A∩B が空で排反。積 6% と違うので独立でない。"
     }
    ]
@@ -23325,7 +25284,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 起こり方を重ならない場合に分け、「その場合になる確率×その場合で起こる確率」を全部足すと、全体の確率になる。各項が乗法定理の形。",
+        "text": "起こり方を重ならない場合に分け、「その場合になる確率×その場合で起こる確率」を全部足すと、全体の確率になる。各項が乗法定理の形。",
         "states": [],
         "gist": true
        }
@@ -23354,7 +25313,8 @@
    "figures": [
     {
      "id": "FIG-LAB-prob-rel-mult-total-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-mult-total-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-mult-total-tour-1.svg?v=495d9e6101",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-mult-total-tour-1.dark.svg?v=a0259da9cd",
      "caption": "1000 個のうち不良 20 個 × 検出 90% ＝ 18 個（乗法定理：P(不良)×P(検出｜不良)）。"
     }
    ]
@@ -23462,7 +25422,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 データを見る前の見込みを、データの起こりやすさで重み付けし直したのが、データを見たあとの見込み。",
+        "text": "データを見る前の見込みを、データの起こりやすさで重み付けし直したのが、データを見たあとの見込み。",
         "states": [],
         "gist": true
        }
@@ -23491,17 +25451,20 @@
    "figures": [
     {
      "id": "FIG-LAB-prob-rel-prior-post-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-1.svg?v=495d9e6101",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-1.dark.svg?v=a0259da9cd",
      "caption": "元の不良率 2%（事前確率）。検出の道すじは、不良で 18 個・良品で 49 個。"
     },
     {
      "id": "FIG-LAB-prob-rel-prior-post-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-3.svg?v=8da181a846",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-3.dark.svg?v=1046b2a4b4",
      "caption": "誤りが独立な同じ検品をもう1回。2回とも検出なら約 87%。"
     },
     {
      "id": "FIG-LAB-prob-rel-prior-post-tour-4",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-4.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-4.svg?v=c6283cd2bc",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-4.dark.svg?v=915360eb91",
      "caption": "1回の検品で、元の不良率を 0.5% と 10% にすると、事後確率は約 8% と約 67%。"
     }
    ]
@@ -23704,7 +25667,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 データが多いと、σ を s で置き換えたことで加わるばらつきが小さくなる。だから t 分布の裾は細くなり、正規分布に近づく（等しくはならない）。",
+        "text": "データが多いと、σ を s で置き換えたことで加わるばらつきが小さくなる。だから t 分布の裾は細くなり、正規分布に近づく（等しくはならない）。",
         "states": [],
         "gist": true
        }
@@ -23733,12 +25696,14 @@
    "figures": [
     {
      "id": "FIG-LAB-tcf-rel-t-normal-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.svg?v=c041182e6d",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.dark.svg?v=c4c67627f8",
      "caption": "自由度5の t 分布（実線）は、標準正規分布（点線）より山が低く、裾が厚い。両側5%の点は 2.571 で、正規の 1.96 より外。"
     },
     {
      "id": "FIG-LAB-tcf-rel-t-normal-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.svg?v=0ea225f2c9",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.dark.svg?v=1c29bc5685",
      "caption": "自由度120では 1.98 で、正規の 1.96 との差は 0.02 ほど。図では見分けにくいが、等しくはならない（自由度を限りなく大きくした極限で標準正規分布になる）。"
     }
    ]
@@ -23872,7 +25837,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 「たぶん50」と1つの値で言うのが点推定、「45〜55（95%信頼区間）」と幅で言うのが区間推定。幅があると、推定がどれだけ確かかまで伝わる。",
+        "text": "「たぶん50」と1つの値で言うのが点推定、「45〜55（95%信頼区間）」と幅で言うのが区間推定。幅があると、推定がどれだけ確かかまで伝わる。",
         "states": [],
         "gist": true
        }
@@ -23902,12 +25867,14 @@
    "figures": [
     {
      "id": "FIG-LAB-ci-rel-point-interval-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-2.svg?v=93385ca3a5",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-2.dark.svg?v=ed837e5533",
      "caption": "点推定は 120 のまま変わらないが、区間は信頼係数で幅が変わる。99%にすると確率点が 2.576 になり、誤差幅は 10.304、区間は 109.696〜130.304 に広がる。"
     },
     {
      "id": "FIG-LAB-ci-rel-point-interval-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-3.svg?v=3fd408eb5d",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-3.dark.svg?v=7a119c6e63",
      "caption": "95%に戻して n を 100 にすると、標準誤差は 2 に半減し、区間は 116.08〜123.92 に狭まる。点推定の 120 は同じでも、区間の幅が「どれだけ確かか」を伝える。"
     }
    ]
@@ -24000,7 +25967,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 同じ人の前と後なら、差を1人ずつ取って比べる（対応あり）。別の人たちの2群なら、群ごとのばらつきも込みで比べる（ウェルチ）。取り方で方法が決まる。",
+        "text": "同じ人の前と後なら、差を1人ずつ取って比べる（対応あり）。別の人たちの2群なら、群ごとのばらつきも込みで比べる（ウェルチ）。取り方で方法が決まる。",
         "states": [],
         "gist": true
        }
@@ -24032,12 +25999,14 @@
    "figures": [
     {
      "id": "FIG-LAB-two-rel-paired-welch-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.svg?v=5fc6770597",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.dark.svg?v=b45ece856a",
      "caption": "同じ数を、前と後が別々の10店ずつの2群（どちらも標準偏差10）とみてウェルチで区間を作ると、標準誤差は 4.47、区間は −6.40〜12.40 と広がり、0を含む。店ごとの違いが2群のばらつきに残ったまま。"
     },
     {
      "id": "FIG-LAB-two-rel-paired-welch-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.svg?v=df345ac47c",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.dark.svg?v=9c50c9fe36",
      "caption": "前と後に相関がなければ、差の標準偏差は √(10²＋10²)≒14.1。区間は −7.09〜13.09 で、自由度が9に減る分、ウェルチより少し広い。10店なら、相関が0.14ほどを超えると対応ありの方が狭い。"
     }
    ]
@@ -24166,7 +26135,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 有意水準は前もって引いておく線、p値はデータが出した数。線より小さければ「偶然とは考えにくい」と判断する。",
+        "text": "有意水準は前もって引いておく線、p値はデータが出した数。線より小さければ「偶然とは考えにくい」と判断する。",
         "states": [],
         "gist": true
        }
@@ -24197,12 +26166,14 @@
    "figures": [
     {
      "id": "FIG-LAB-test-rel-pvalue-alpha-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.svg?v=71c12c4fe4",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.dark.svg?v=aa53886d28",
      "caption": "同じデータで、有意水準を1%（境目2.576）にすると、p 値 0.036 は1%より大きく、棄却しない。有意水準は判断の線で、データを見る前に決める数。"
     },
     {
      "id": "FIG-LAB-test-rel-pvalue-alpha-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.svg?v=03c4ab82c1",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.dark.svg?v=a3af140606",
      "caption": "有意水準を5%に戻し、別の36人で平均が102.6 だったとする。z＝1.3、p 値は 0.194 に変わり、棄却しない。p 値は標本ごとに変わる数。"
     }
    ]
@@ -24295,7 +26266,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 「無実の人を有罪にする」のが第1種、「犯人を見逃す」のが第2種。片方を厳しくすると、もう片方が起こりやすくなる。",
+        "text": "「無実の人を有罪にする」のが第1種、「犯人を見逃す」のが第2種。片方を厳しくすると、もう片方が起こりやすくなる。",
         "states": [],
         "gist": true
        }
@@ -24326,12 +26297,14 @@
    "figures": [
     {
      "id": "FIG-LAB-test-rel-type1-type2-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-2.svg?v=67c2ba5845",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-2.dark.svg?v=0058e98484",
      "caption": "有意水準を1%にすると、第1種の過誤は0.01 に減るが、境目が外へ動き、β は 0.78 に増える。"
     },
     {
      "id": "FIG-LAB-test-rel-type1-type2-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-3.svg?v=7427b3dc18",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-3.dark.svg?v=37df42a6ef",
      "caption": "人数を4倍の144人にすると標準誤差が半分になる。有意水準を1%にしたままでも、β は 0.15 まで下がる。段1（有意水準0.05・β 0.56）と比べて、2つの誤りがどちらも減った。"
     }
    ]
@@ -24516,7 +26489,7 @@
    "figures": [
     {
      "id": "FIG-U04-scale",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U04-scale.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U04-scale.svg?v=6f5e94c976",
      "caption": "名義→順序→間隔→比例と上がるほど、意味のある計算が増える。何倍と言えるのは0が「無い」を表す比例尺度だけ"
     }
    ]
@@ -24538,7 +26511,8 @@
    "figures": [
     {
      "id": "FIG-U06-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg?v=49137e480a",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.dark.svg?v=f0809c7cdf",
      "caption": "10人の購入額（千円）を数直線に積み、平均・中央値・最頻値の位置に線を引いた。17千円の1人が平均を右へ引っ張る"
     }
    ]
@@ -24560,7 +26534,8 @@
    "figures": [
     {
      "id": "FIG-U06-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg?v=49137e480a",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.dark.svg?v=f0809c7cdf",
      "caption": "10人の購入額（千円）を数直線に積み、平均・中央値・最頻値の位置に線を引いた。17千円の1人が平均を右へ引っ張る"
     }
    ]
@@ -24604,7 +26579,8 @@
    "figures": [
     {
      "id": "FIG-U05-exA",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=0f8a63847b",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.dark.svg?v=8628a35135",
      "caption": "上：20日の売上のヒストグラム（10万円ごと）。下：箱ひげ図（ひげは柵の内側の最大値42まで、55は外れ値候補）"
     }
    ]
@@ -24627,7 +26603,8 @@
    "figures": [
     {
      "id": "FIG-U05-exA",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=0f8a63847b",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.dark.svg?v=8628a35135",
      "caption": "上：20日の売上のヒストグラム（10万円ごと）。下：箱ひげ図（ひげは柵の内側の最大値42まで、55は外れ値候補）"
     }
    ]
@@ -24684,7 +26661,8 @@
    "figures": [
     {
      "id": "FIG-U05-exA",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=0f8a63847b",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.dark.svg?v=8628a35135",
      "caption": "上：20日の売上のヒストグラム（10万円ごと）。下：箱ひげ図（ひげは柵の内側の最大値42まで、55は外れ値候補）"
     }
    ]
@@ -24752,7 +26730,8 @@
    "figures": [
     {
      "id": "FIG-U05T-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05T-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05T-concept.svg?v=668d5b0626",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05T-concept.dark.svg?v=69197d9e06",
      "caption": "実際の 100→150→81 と、毎期同じ倍率で100から81に届く線（幾何平均）、率の算術平均（＋2%）で増やした線"
     }
    ]
@@ -24785,7 +26764,8 @@
    "figures": [
     {
      "id": "FIG-U14-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg?v=14fb072f31",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.dark.svg?v=5a7edc658b",
      "caption": "二項分布 B(4, 0.25)。購入率25%の売場に4人。ちょうど1人がいちばん起きやすく、▲の平均 np＝1人。"
     }
    ]
@@ -24852,7 +26832,8 @@
    "figures": [
     {
      "id": "FIG-U29-r2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.svg?v=d39f4cfb39",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.dark.svg?v=f8712c0e58",
      "caption": "例題Aの5週。平均からの偏差の2乗の和 SST＝10 のうち、回帰直線の残差として残ったのが SSE＝1.9。R²＝1−1.9÷10＝0.81 は、相関係数0.9 の2乗と同じ"
     }
    ]
@@ -24885,7 +26866,8 @@
    "figures": [
     {
      "id": "FIG-U29-resid",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-resid.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-resid.svg?v=6d826717fa",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-resid.dark.svg?v=908b70e47e",
      "caption": "例題A の5週。点線は平均 ȳ からの偏差（y のばらつき SST のもと）、実線は回帰直線からの残差（SSE のもと）。直線で見込むと、平均で見込むより縦のずれが小さくなる"
     }
    ]
@@ -25029,7 +27011,8 @@
    "figures": [
     {
      "id": "FIG-U31-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-concept.svg?v=dfa80465c1",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-concept.dark.svg?v=24e22b866d",
      "caption": "10地域×10店（1行が1地域）から10店を選ぶ。層化はどの地域からも1店ずつ、集落は1つの地域の10店を全部選ぶ"
     }
    ]
@@ -25051,7 +27034,8 @@
    "figures": [
     {
      "id": "FIG-U31-error",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-error.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-error.svg?v=808ad3e0c6",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-error.dark.svg?v=ae3d2ffb27",
      "caption": "偏りが10ポイントの調べ方で、回答数を100人から1万人まで増やしたときの標準誤差と総合誤差（割合が0.5 前後、単位はポイント）"
     }
    ]
@@ -25085,7 +27069,8 @@
    "figures": [
     {
      "id": "FIG-U32-randomize",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U32-randomize.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U32-randomize.svg?v=e17c2c191b",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U32-randomize.dark.svg?v=d2608bcc4e",
      "caption": "同じ100店。無作為抽出は、調べる店をくじで選ぶ。無作為化は、全部の店をくじで2つの群に分ける"
     }
    ]
@@ -25176,7 +27161,8 @@
    "figures": [
     {
      "id": "FIG-U14-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg?v=14fb072f31",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.dark.svg?v=5a7edc658b",
      "caption": "二項分布 B(4, 0.25)。購入率25%の売場に4人。ちょうど1人がいちばん起きやすく、▲の平均 np＝1人。"
     }
    ]
@@ -25197,7 +27183,8 @@
    "figures": [
     {
      "id": "FIG-U16-stdnormal",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=9100a2628c",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=5f4b2e3978",
      "caption": "標準正規分布 N(0, 1)。どの正規分布も、平均を引いて標準偏差で割ると、この形になる。−1〜1 に約68%。"
     }
    ]
@@ -25421,7 +27408,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 t 分布に従う量を2乗すると、F 分布（分子の自由度1）に従う。だから、F 統計量が t 統計量の2乗になる場面（2群の一元配置分散分析とプールした t 検定など）では、両側の t 検定と F 検定は同じ判定になる。",
+        "text": "t 分布に従う量を2乗すると、F 分布（分子の自由度1）に従う。だから、F 統計量が t 統計量の2乗になる場面（2群の一元配置分散分析とプールした t 検定など）では、両側の t 検定と F 検定は同じ判定になる。",
         "states": [],
         "gist": true
        }
@@ -25454,12 +27441,14 @@
    "figures": [
     {
      "id": "FIG-LAB-tcf-rel-t-f-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.svg?v=707029cf01",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.dark.svg?v=b91d8eb5cd",
      "caption": "自由度9の t 分布で、両側5%の点は 2.262。|T| が 2.262 を超える確率が 5%。"
     },
     {
      "id": "FIG-LAB-tcf-rel-t-f-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-2.svg?v=eb76c30a22",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-2.dark.svg?v=3c366650e7",
      "caption": "T＝Z÷√(V÷9) を2乗すると T²＝(Z²÷1)÷(V÷9)。Z² は χ²(1) なので、T² は F(1, 9)（分子の自由度1：n₁＝2、分母の自由度9：n₂＝10）に従う。"
     }
    ]
@@ -25526,7 +27515,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 n を大きくすると、標本平均は平均に近づき（大数の法則）、近づくときのずれ方は釣鐘の形になる（中心極限定理）。",
+        "text": "n を大きくすると、標本平均は平均に近づき（大数の法則）、近づくときのずれ方は釣鐘の形になる（中心極限定理）。",
         "states": [],
         "gist": true
        }
@@ -25553,12 +27542,14 @@
    "figures": [
     {
      "id": "FIG-LAB-clt-rel-lln-clt-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-2.svg?v=18b2f1ffd4",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-2.dark.svg?v=2c7b97e4bf",
      "caption": "5人分の平均。X̄ は 5分のまわりに寄り、X̄ の標準偏差は 5÷√5≒2.24分。n を増やすほど幅は縮み、5分から1分以上離れる確率は 0 に近づく。"
     },
     {
      "id": "FIG-LAB-clt-rel-lln-clt-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-3.svg?v=6c61af674d",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-3.dark.svg?v=488be1946a",
      "caption": "20人分の平均。幅は 1.12分まで縮み、形は同じ平均・幅の正規分布（点線）とかなり重なる。歪み（歪度）は 2÷√20≒0.45。"
     }
    ]
@@ -25820,7 +27811,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 「平均すれば当たる」と「たくさん取れば近づく」は別の性質。片方だけを満たす推定量がある。",
+        "text": "「平均すれば当たる」と「たくさん取れば近づく」は別の性質。片方だけを満たす推定量がある。",
         "states": [],
         "gist": true
        }
@@ -25852,12 +27843,14 @@
    "figures": [
     {
      "id": "FIG-LAB-est-rel-unb-cons-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.svg?v=a7722ab95f",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.dark.svg?v=738116c198",
      "caption": "n を 50 にすると、標本平均の標準誤差は 1.41 まで縮むが、最初の1個は 10 のまま。最初の1個は不偏だが、n を増やしても母平均に近づかない（一致しない）。"
     },
     {
      "id": "FIG-LAB-est-rel-unb-cons-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.svg?v=604d81e282",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.dark.svg?v=8924e30853",
      "caption": "分散 σ²＝4 を n で割る v で推し量ると、n＝5 で偏りは −0.8。不偏ではない。"
     }
    ]
@@ -26146,7 +28139,8 @@
    "figures": [
     {
      "id": "FIG-U29-r2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.svg?v=d39f4cfb39",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.dark.svg?v=f8712c0e58",
      "caption": "例題Aの5週。平均からの偏差の2乗の和 SST＝10 のうち、回帰直線の残差として残ったのが SSE＝1.9。R²＝1−1.9÷10＝0.81 は、相関係数0.9 の2乗と同じ"
     }
    ]
@@ -26169,7 +28163,8 @@
    "figures": [
     {
      "id": "FIG-U29-slope",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.svg?v=80ad40e878",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.dark.svg?v=bef6bf24e6",
      "caption": "例題Aの5週（丸）と店Pの5週（四角）。どちらも相関係数は0.9 だが、店Pは y の標準偏差が x の2倍で、回帰直線の傾きも2倍"
     }
    ]
@@ -26192,7 +28187,8 @@
    "figures": [
     {
      "id": "FIG-U29-slope",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.svg?v=80ad40e878",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.dark.svg?v=bef6bf24e6",
      "caption": "例題Aの5週（丸）と店Pの5週（四角）。どちらも相関係数は0.9 だが、店Pは y の標準偏差が x の2倍で、回帰直線の傾きも2倍"
     }
    ]
@@ -26214,7 +28210,8 @@
    "figures": [
     {
      "id": "FIG-U30-adjr2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U30-adjr2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U30-adjr2.svg?v=53733c4d6c",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U30-adjr2.dark.svg?v=1ad86a997e",
      "caption": "20日のデータで、説明変数2つのモデル A と、A に3つを足した5つのモデル B。R² は B の方が高いが、自由度調整済み R² は A の方が高い"
     }
    ]
@@ -26236,7 +28233,8 @@
    "figures": [
     {
      "id": "FIG-U07-cov",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U07-cov.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U07-cov.svg?v=72fc0e659f",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U07-cov.dark.svg?v=374ac4a2ec",
      "caption": "売場A（横）と売場C（縦）の同じ日の販売数。平均の点からの偏差の積を長方形にした。同じ向きに動く5日では、長方形がみな正の側に来る"
     }
    ]
@@ -26515,7 +28513,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 順列は並べ方まで数え、組合せは選ぶだけ。同じ r 個の組が順列では r! 通りに数えられるので、r! で割ると組合せになる。",
+        "text": "順列は並べ方まで数え、組合せは選ぶだけ。同じ r 個の組が順列では r! 通りに数えられるので、r! で割ると組合せになる。",
         "states": [],
         "gist": true
        }
@@ -26543,17 +28541,20 @@
    "figures": [
     {
      "id": "FIG-LAB-count-rel-perm-comb-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-1.svg?v=0c18f444c9",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-1.dark.svg?v=ea94528cac",
      "caption": "6人から2人を、役割を区別して並べる。1人目は6通り、2人目は残りの5通りで、6×5＝30 通り。"
     },
     {
      "id": "FIG-LAB-count-rel-perm-comb-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-2.svg?v=9c866fa586",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-2.dark.svg?v=3de4cadce2",
      "caption": "区別したときの帯1本（A→B と B→A）が、役割を区別しないと 1つの組 {A,B} になる。どの組も 2!＝2 回ずつ数えていたので、30÷2＝15 通り。"
     },
     {
      "id": "FIG-LAB-count-rel-perm-comb-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-3.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-3.svg?v=60cd9a82d1",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-3.dark.svg?v=98bd5aa57c",
      "caption": "3人を選ぶと、1つの組の中の並べ方は 3!＝6 通り。順列 120 通りを 6 で割ると、組合せは 20 通り。"
     }
    ]
@@ -26627,7 +28628,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 n 個を全部1列に並べる並べ方は、先頭が n 通り、次が n−1 通り……と掛けていくので n!。全部を並べる順列が階乗。",
+        "text": "n 個を全部1列に並べる並べ方は、先頭が n 通り、次が n−1 通り……と掛けていくので n!。全部を並べる順列が階乗。",
         "states": [],
         "gist": true
        }
@@ -26655,12 +28656,14 @@
    "figures": [
     {
      "id": "FIG-LAB-count-rel-perm-fact-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-1.svg?v=1036d06565",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-1.dark.svg?v=bb73f19e87",
      "caption": "4人から何人かを役割を区別して並べる。1人なら 4 通り、2人なら 4×3＝12 通り。"
     },
     {
      "id": "FIG-LAB-count-rel-perm-fact-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-2.svg?v=93eb62c219",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-2.dark.svg?v=3f672d1576",
      "caption": "選ぶ人数を増やす。3人で 4×3×2＝24 通り。4人目は残った1人に決まり、選ぶ余地がない（×1）ので、全員を並べても 24 通りのまま。全員を並べる ₄P₄ は 4!。"
     }
    ]
@@ -32181,7 +34184,7 @@
    "label": "④-4",
    "kind": "極限",
    "statement": {
-    "text": "取り出す数 n を固定し、M/N → p を保って N→∞ とすると、超幾何分布の確率関数は B(n, p) の確率関数に近づく"
+    "text": "当たり M 個を含む N 個（0≦M≦N）から n 個を戻さずに取り出したときの当たりの個数の分布（超幾何分布）について、取り出す数 n を固定し、M/N → p（0≦p≦1）を保って N→∞ とすると、その確率関数は B(n, p) の確率関数に近づく"
    },
    "verification": {
     "math": [
@@ -32190,11 +34193,17 @@
       "by": "C",
       "date": "2026-11-08",
       "version": "dc2b65a"
+     },
+     {
+      "method": "独立な確かめ",
+      "by": "AI3",
+      "date": "2026-11-26",
+      "version": "62e8998"
      }
     ],
     "external": "なし"
    },
-   "version": 1,
+   "version": 2,
    "premises": {
     "subjects": [
      "stats2:TERM-hyper"
@@ -32218,7 +34227,7 @@
    "label": "④-5a",
    "kind": "極限",
    "statement": {
-    "text": "X が B(n, p) に従うとき、下の条件のもとで、n→∞ で (X−np)/√(np(1−p)) の分布は N(0, 1) に近づく"
+    "text": "Xₙ が B(n, p) に従うとき、下の条件のもとで、n→∞ で (Xₙ−np)/√(np(1−p)) の分布は N(0, 1) に近づく"
    },
    "verification": {
     "math": [
@@ -32233,11 +34242,17 @@
       "by": "#307 の確かめ",
       "date": "2026-11-18",
       "version": "de6bd04"
+     },
+     {
+      "method": "独立な確かめ",
+      "by": "AI3",
+      "date": "2026-11-26",
+      "version": "62e8998"
      }
     ],
     "external": "2次資料"
    },
-   "version": 1,
+   "version": 2,
    "premises": {
     "subjects": [
      "stats2:TERM-binom"
@@ -32764,7 +34779,7 @@
    "label": "④-17",
    "kind": "同値",
    "statement": {
-    "text": "同じデータ（n≧2、s＞0）と同じ α で、1標本の両側 t 検定が H₀：μ＝μ₀ を棄却しない（|X̄−μ₀|/(s/√n)≦t_{α/2}(n−1)）ことと、μ₀ が区間 X̄ ± t_{α/2}(n−1)·s/√n に入ることは同値"
+    "text": "同じデータ（n≧2、s＞0）と同じ α（0＜α＜1）で、1標本の両側 t 検定が H₀：μ＝μ₀ を棄却しない（|X̄−μ₀|/(s/√n)≦t_{α/2}(n−1)）ことと、μ₀ が区間 X̄ ± t_{α/2}(n−1)·s/√n に入ることは同値"
    },
    "verification": {
     "math": [
@@ -32779,11 +34794,17 @@
       "by": "N",
       "date": "2026-11-09",
       "version": "60d6f01"
+     },
+     {
+      "method": "独立な確かめ",
+      "by": "AI3",
+      "date": "2026-11-26",
+      "version": "62e8998"
      }
     ],
     "external": "なし"
    },
-   "version": 1,
+   "version": 2,
    "premises": {
     "subjects": [
      "stats2:TERM-sides"
@@ -32850,7 +34871,7 @@
    "label": "④-18b",
    "kind": "等しい",
    "statement": {
-    "text": "F(1, ν) の上側 α 点は t(ν) の上側 α/2 点の2乗に等しいので、水準 α の F 検定と両側 t 検定の判定は一致する（ν＝n₁＋n₂−2）"
+    "text": "2群（n₁, n₂≧1、n₁＋n₂≧3）のデータで群内平方和が正のとき、2群の平均の差を水準 α（0＜α＜1）で調べるなら、一元配置分散分析の F 検定（F(1, ν) の上側 α 点で判定）と、プールした分散を使う2標本の両側 t 検定（t(ν) の上側 α/2 点で判定）は、F 統計量が t 統計量の2乗に等しく、F(1, ν) の上側 α 点が t(ν) の上側 α/2 点の2乗に等しいので、判定が一致する（ν＝n₁＋n₂−2）"
    },
    "verification": {
     "math": [
@@ -32865,11 +34886,17 @@
       "by": "N",
       "date": "2026-11-09",
       "version": "60d6f01"
+     },
+     {
+      "method": "独立な確かめ",
+      "by": "AI3",
+      "date": "2026-11-26",
+      "version": "62e8998"
      }
     ],
     "external": "なし"
    },
-   "version": 1,
+   "version": 2,
    "premises": {
     "subjects": [
      "stats2:TERM-anova"
@@ -32900,7 +34927,7 @@
    "label": "④-19",
    "kind": "極限",
    "statement": {
-    "text": "X₁, …, Xₙ の標本比率 p̂ について、下の条件のもとで、n→∞ で (p̂−p)/√(p̂(1−p̂)/n) の分布は N(0, 1) に近づく。だから、各 p（固定）での p̂ ± z_{α/2}·√(p̂(1−p̂)/n) の被覆確率は、n→∞ で 1−α に近づく（有限の n では近似）。信頼係数（p についての被覆確率の下限）は、どの n でも 0 で、1−α には近づかない（X＝0 のとき区間は {0} なので、被覆確率は 1−(1−p)ⁿ 以下）"
+    "text": "X₁, …, Xₙ の標本比率 p̂ について、下の条件のもとで、n→∞ で (p̂−p)/√(p̂(1−p̂)/n) の分布は N(0, 1) に近づく。だから、0＜α＜1 と標準正規分布の上側 α/2 の点 z_{α/2} について、各 p（固定）での p̂ ± z_{α/2}·√(p̂(1−p̂)/n) の被覆確率は、n→∞ で 1−α に近づく（有限の n では近似）。信頼係数（p についての被覆確率の下限）は、どの n でも 0 で、1−α には近づかない（X＝0 のとき区間は {0} なので、被覆確率は 1−(1−p)ⁿ 以下）"
    },
    "teaching": {
     "conclusion": true,
@@ -32925,11 +34952,17 @@
       "by": "#307 の確かめ",
       "date": "2026-11-18",
       "version": "de6bd04"
+     },
+     {
+      "method": "独立な確かめ",
+      "by": "AI3",
+      "date": "2026-11-26",
+      "version": "62e8998"
      }
     ],
     "external": "2次資料"
    },
-   "version": 1,
+   "version": 2,
    "premises": {
     "subjects": [
      "stats2:TERM-sample-prop"
@@ -33291,7 +35324,7 @@
        },
        {
         "title": "つまり",
-        "text": "💡 同じ出来事を「一定時間に何件来るか」で見るとポアソン、「次の1件まで何分待つか」で見ると指数分布。見方が違うだけ。",
+        "text": "同じ出来事を「一定時間に何件来るか」で見るとポアソン、「次の1件まで何分待つか」で見ると指数分布。見方が違うだけ。",
         "states": [],
         "gist": true
        }
@@ -33319,12 +35352,14 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-expo-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-1.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-1.svg?v=9e0810dcb1",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-1.dark.svg?v=fb14be7544",
      "caption": "1時間に平均2件（λ＝2）。1時間に0件の確率は e⁻²≒0.135。"
     },
     {
      "id": "FIG-LAB-pois-rel-expo-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-2.svg",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-2.svg?v=2fe0674b99",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-2.dark.svg?v=dc763b9596",
      "caption": "時間 t を延ばすと λ＝2t が増え、0件の確率 e^(−2t) は小さくなる。"
     }
    ],
@@ -33500,7 +35535,7 @@
    "label": "④-28b",
    "kind": "極限",
    "statement": {
-    "text": "下の条件のもとで、Σ(O−E)²/E の分布は n→∞ で χ²(k−1−m) に近づく（教材では k−1−m≧1 の場合だけを扱う。適用の目安「期待度数が5以上」は、主張ではなく適合度検定（手続き）の条件。③ の 2。#278）"
+    "text": "下の条件のもとで、Σ(O−E)²/E（O は区分ごとの観測度数、E は H₀ の割合〔母数を推定するなら推定した値を入れた割合〕を n に掛けた期待度数）の分布は n→∞ で χ²(k−1−m) に近づく（教材では k−1−m≧1 の場合だけを扱う。適用の目安「期待度数が5以上」は、主張ではなく適合度検定（手続き）の条件。③ の 2。#278）"
    },
    "teaching": {
     "conclusion": true,
@@ -33555,11 +35590,17 @@
       "date": "2026-11-22",
       "method": "独立な確かめ",
       "version": "401712f"
+     },
+     {
+      "method": "独立な確かめ",
+      "by": "AI3",
+      "date": "2026-11-26",
+      "version": "62e8998"
      }
     ],
     "external": "2次資料"
    },
-   "version": 1,
+   "version": 2,
    "premises": {
     "subjects": [
      "stats2:TERM-expected"
@@ -33633,7 +35674,7 @@
    "label": "④-28c",
    "kind": "極限",
    "statement": {
-    "text": "行の合計 n₁, …, nᵣ（r≧2）をデータを取る前に決めた r 個の独立な多項の標本（列の区分は c≧2 個）で、H₀：どの行でも列の区分の確率が等しい（p₁ⱼ＝…＝pᵣⱼ、j＝1, …, c）が正しいとき、どの nᵢ も→∞ で、共通の確率を列の合計の割合 n・ⱼ÷n（H₀ のもとでの最尤推定）で推定した期待度数 Eᵢⱼ＝nᵢ×n・ⱼ÷n による Σ(O−E)²/E の分布は、自由度 (r−1)(c−1) のカイ二乗分布 χ²((r−1)(c−1)) に近づく（同質性の検定。1つの集団から総数を取る適合度の χ² の主張と同じ統計量・同じ自由度だが、取り方と H₀ が違う）"
+    "text": "行の合計 n₁, …, nᵣ（r≧2）をデータを取る前に決めた r 個の独立な多項の標本（列の区分は c≧2 個）で、H₀：どの行でも列の区分の確率が等しい（p₁ⱼ＝…＝pᵣⱼ、j＝1, …, c）が正しいとき、どの nᵢ も→∞ で、共通の確率を列の合計の割合 n・ⱼ÷n（H₀ のもとでの最尤推定）で推定した期待度数 Eᵢⱼ＝nᵢ×n・ⱼ÷n による Σ(O−E)²/E の分布は、自由度 (r−1)(c−1) のカイ二乗分布 χ²((r−1)(c−1)) に近づく（同質性の検定。1つの集団から総数を取る適合度の χ² の主張と同じ統計量・同じ自由度だが、取り方と H₀ が違う。列の合計が0 の列があると Eᵢⱼ＝0 で統計量が定まらないが、どの列の確率も正なので、その確率は0に近づき、極限は変わらない）"
    },
    "teaching": {
     "conclusion": true,
@@ -33652,11 +35693,17 @@
       "date": "2026-11-22",
       "method": "独立な確かめ",
       "version": "401712f"
+     },
+     {
+      "method": "独立な確かめ",
+      "by": "AI3",
+      "date": "2026-11-26",
+      "version": "62e8998"
      }
     ],
     "external": "2次資料"
    },
-   "version": 1,
+   "version": 2,
    "premises": {
     "subjects": [
      "stats2:TERM-expected"
@@ -34203,7 +36250,7 @@
    "label": "④-37",
    "kind": "等しい",
    "statement": {
-    "text": "単回帰 ŷ＝a＋bx の傾き b は、S_xx＞0 かつ S_yy＞0 のとき、相関係数 r に x・y の標準偏差の比 s_y/s_x を掛けたものに等しい"
+    "text": "手元のデータに最小二乗法で当てはめた単回帰 ŷ＝a＋bx の傾き b は、S_xx＞0 かつ S_yy＞0 のとき、そのデータの相関係数 r に x・y の標準偏差の比 s_y/s_x を掛けたものに等しい（データの値についての恒等式。母集団の傾き β＝ρσ_y/σ_x とは別のもの）"
    },
    "verification": {
     "math": [
@@ -34212,11 +36259,17 @@
       "by": "Q",
       "date": "2026-11-10",
       "version": "c69a6d9"
+     },
+     {
+      "method": "独立な確かめ",
+      "by": "AI3",
+      "date": "2026-11-26",
+      "version": "62e8998"
      }
     ],
     "external": "なし"
    },
-   "version": 1,
+   "version": 2,
    "premises": {
     "subjects": [
      "stats2:TERM-slr"
@@ -35489,7 +37542,7 @@
    "label": "④-57",
    "kind": "手続きの保証",
    "statement": {
-    "text": "X₁, …, Xₙ（n≧1）が独立に同じ N(μ, σ²) に従い、σ（＞0）が分かっているとき、0＜α＜1 と標準正規分布の上側 α÷2 の点 z_{α/2} について、区間 X̄±z_{α/2}·σ÷√n が μ を含む確率は、μ のどの値でも 1−α（σ が分かっている平均の信頼区間）"
+    "text": "X₁, …, Xₙ（n≧1）が独立に同じ N(μ, σ²) に従い、σ（＞0）が分かっているとき、0＜α＜1 と標準正規分布の上側 α/2 の点 z_{α/2} について、区間 X̄±z_{α/2}·σ/√n が μ を含む確率は、μ のどの値でも 1−α（σ が分かっている平均の信頼区間）"
    },
    "teaching": {
     "conclusion": true,
@@ -35540,7 +37593,7 @@
     },
     {
      "source": {
-      "title": "X̄ が N(μ, σ²/n) に従う主張から Z＝(X̄−μ)÷(σ÷√n) は N(0, 1) に従い、P(−z_{α/2}≦Z≦z_{α/2})＝1−α。この事象は X̄−z_{α/2}σ÷√n≦μ≦X̄＋z_{α/2}σ÷√n と同じ",
+      "title": "X̄ が N(μ, σ²/n) に従う主張から Z＝(X̄−μ)/(σ/√n) は N(0, 1) に従い、P(−z_{α/2}≦Z≦z_{α/2})＝1−α。この事象は X̄−z_{α/2}σ/√n≦μ≦X̄＋z_{α/2}σ/√n と同じ",
       "uses": [
        "stats2:CLM-6a"
       ]
@@ -35553,7 +37606,7 @@
    "label": "④-58",
    "kind": "手続きの保証",
    "statement": {
-    "text": "X₁, …, Xₙ（n≧2）が独立に同じ N(μ, σ²)（σ＞0）に従うとき、s を不偏分散の平方根（n−1 で割る）とし、0＜α＜1 と自由度 n−1 の t 分布の上側 α÷2 の点 t_{α/2}(n−1) について、区間 X̄±t_{α/2}(n−1)·s÷√n が μ を含む確率は、μ・σ のどの値でも 1−α（σ が分からない平均の信頼区間）"
+    "text": "X₁, …, Xₙ（n≧2）が独立に同じ N(μ, σ²)（σ＞0）に従うとき、s を不偏分散の平方根（n−1 で割る）とし、0＜α＜1 と自由度 n−1 の t 分布の上側 α/2 の点 t_{α/2}(n−1) について、区間 X̄±t_{α/2}(n−1)·s/√n が μ を含む確率は、μ・σ のどの値でも 1−α（σ が分からない平均の信頼区間）"
    },
    "teaching": {
     "conclusion": true,
@@ -35598,7 +37651,7 @@
     },
     {
      "source": {
-      "title": "t 統計量の主張を本当の μ に当てると、T＝(X̄−μ)÷(s÷√n) は t(n−1) に従い、P(−t_{α/2}(n−1)≦T≦t_{α/2}(n−1))＝1−α。この事象は μ が区間に入ることと同じ",
+      "title": "t 統計量の主張を本当の μ に当てると、T＝(X̄−μ)/(s/√n) は t(n−1) に従い、P(−t_{α/2}(n−1)≦T≦t_{α/2}(n−1))＝1−α。この事象は μ が区間に入ることと同じ",
       "uses": [
        "stats2:CLM-28a"
       ]

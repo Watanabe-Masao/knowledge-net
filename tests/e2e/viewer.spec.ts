@@ -244,11 +244,11 @@ test("概念の図：詳細に出て、押すと図を別の画面で大きく�
   await tab(page, /概要/); // 概念を選ぶと関係図が画面いっぱいになり、詳しくは下からの面（stats2-course #588）
   await page.getByTestId("media-concept").getByRole("radio", { name: /図/ }).click(); // 作業台のある概念では図は閉じておく
   const figs = page.getByTestId("figures-concept");
-  await expect(figs.locator("img")).toHaveAttribute("src", /\/fig\/FIG-U14-concept\.svg$/);
+  await expect(figs.locator("img")).toHaveAttribute("src", /\/fig\/FIG-U14-concept\.svg(\?v=[0-9a-f]+)?$/);
   // 図を押すと、その場で拡大して大きく見る（別の画面に出さない）。押すと縮んで戻る
   await figs.getByRole("button", { name: /図を大きく見る/ }).click();
   const box = page.getByTestId("lightbox");
-  await expect(box.locator("img")).toHaveAttribute("src", /\/fig\/FIG-U14-concept\.svg$/);
+  await expect(box.locator("img")).toHaveAttribute("src", /\/fig\/FIG-U14-concept\.svg(\?v=[0-9a-f]+)?$/);
   await expect(box.getByRole("link", { name: "別の画面で開く ↗" })).toHaveAttribute("target", "_blank");
   await box.getByRole("button", { name: "閉じる" }).click();
   await expect(box).toHaveCount(0);
@@ -276,7 +276,7 @@ test("図／解説／触る は切り替えて1つだけ出す。最初は図で
   await expect(figs).toContainText("1／2");
   await figs.getByRole("button", { name: "次の図" }).click();
   await expect(figs).toContainText("2／2");
-  await expect(figs.locator("img")).toHaveAttribute("src", /tour-2\.svg$/);
+  await expect(figs.locator("img")).toHaveAttribute("src", /tour-2\.svg(\?v=[0-9a-f]+)?$/);
   // 解説・触るは旧版のラボの iframe ではなく JS の部品（#192）
   await sw.getByRole("radio", { name: /解説/ }).click();
   await expect(figs).toHaveCount(0);

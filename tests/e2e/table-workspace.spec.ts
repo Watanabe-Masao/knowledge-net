@@ -69,6 +69,10 @@ test("型の欄は二項分布と同じ順に並ぶ（入力と図の棒の操�
   expect(expect1.filter((t) => t !== "変換")).toEqual(binom.filter((t) => t !== "変換"));
   expect(expect1).toEqual(["見出し", "式", "帯", "結果", "計算過程", "入力", "図", "変換", "実験"]);
   expect(await page.getByTestId("workspace").getAttribute("data-pattern")).toBe("formula");
+  // パターン3（連続の分布。stats2-course の issue 608）も同じ順（入力は母数と境目、図は曲線と塗った面積）
+  const normal = await order(await openSheet(page, "src=sample/stats2.json", "TERM-normal"));
+  expect(normal).toEqual(["見出し", "式", "帯", "結果", "計算過程", "入力", "図", "変換", "実験"]);
+  expect(await page.getByTestId("workspace").getAttribute("data-pattern")).toBe("curve");
 });
 
 test("重み・確率・結果・計算過程・図の期待値の線が同じ表を指す", async ({ page }) => {

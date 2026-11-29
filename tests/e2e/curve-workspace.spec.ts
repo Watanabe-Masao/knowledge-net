@@ -1,66 +1,9 @@
 // 作業台のパターン3（連続の分布。stats2-course の issue 608。渡辺さん 2026-11-28）：向きを選んで境目を指で引くと、塗った面積（区間の確率）・結果・計算の段が一緒に動く。
-// 見本のデータはまだ区間の式を持たないので、教材の build の式（fixtures/curve-formulas.json。教材の公開のあとは見本から読む）と作業台の設定を、画面の側で足して開く。
+// 見本（教材の公開データ。stats2-labs の net/stats2.json）にある4語の curve_workspace と区間の式をそのまま開く（2026-11-30 に見本を取り込み、テストの中で足す形をやめた）。
 import { expect, test, type Page } from "@playwright/test";
-import formulas from "./fixtures/curve-formulas.json" with { type: "json" };
 import { openTab } from "./sheet";
 
-type Cw = {
-  formula: number;
-  family: string;
-  vary?: string[];
-  lo: string;
-  hi: string;
-  dir?: string;
-  initial?: Record<string, number>;
-};
-const SETUP: Record<string, Cw> = {
-  "stats2:TERM-normal": {
-    formula: 1,
-    family: "normal",
-    vary: ["mu", "sigma"],
-    lo: "a",
-    hi: "b",
-    dir: "between",
-    initial: { mu: 500, sigma: 4, a: 496, b: 504 },
-  },
-  "stats2:TERM-std-normal": {
-    formula: 2,
-    family: "std-normal",
-    lo: "a",
-    hi: "b",
-    dir: "between",
-    initial: { a: -1.96, b: 1.96 },
-  },
-  "stats2:TERM-expo": {
-    formula: 2,
-    family: "expo",
-    vary: ["lambda"],
-    lo: "a",
-    hi: "b",
-    dir: "le",
-    initial: { lambda: 0.1, a: 0, b: 10 },
-  },
-  "stats2:TERM-uniform": {
-    formula: 1,
-    family: "uniform",
-    vary: ["a", "b"],
-    lo: "c",
-    hi: "d",
-    dir: "between",
-    initial: { a: 0, b: 12, c: 0, d: 4 },
-  },
-};
-
 async function open(page: Page, id: string) {
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    for (const c of d.concepts)
-      if (SETUP[c.id]) {
-        c.formulas = (formulas as Record<string, unknown[]>)[c.id];
-        c.curve_workspace = SETUP[c.id];
-      }
-    await r.fulfill({ json: d });
-  });
   await page.setViewportSize({ width: 380, height: 844 });
   await page.goto(`./?src=sample/stats2.json&c=${encodeURIComponent(id)}`);
   await openTab(page.getByTestId("detail"), "式");

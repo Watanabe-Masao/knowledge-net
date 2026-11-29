@@ -13,7 +13,10 @@ test("式の記号を押すと意味が出て、値を入れると1段ずつ計�
   await fullSheet(page);
   const d = page.getByTestId("detail");
   await tab(page, /^式$/);
-  const f = d.getByTestId("formula").nth(2); // E(X)＝1/λ
+  // 作業台のある概念は、ほかの式を畳んでいる。開いてから探す
+  await d.getByTestId("more-formulas").locator("summary").click();
+  // 式の番号でなく中身で探す（指数分布は 2026-11-28 に連続の作業台を持ち、一覧の並びが変わった。stats2-course の issue 608）
+  const f = d.getByTestId("formula").filter({ hasText: "E(X)" }).first(); // E(X)＝1/λ
   await f.getByTestId("sym-lambda").click();
   await expect(f.getByTestId("sym-card")).toContainText("平均");
   await expect(f.locator('[data-sym="lambda"][data-on]').first()).toBeVisible(); // 式の中でも強調
@@ -24,7 +27,7 @@ test("式の記号を押すと意味が出て、値を入れると1段ずつ計�
   await ex.getByRole("button", { name: "前の段" }).click();
   await expect(ex.locator(".katex")).toContainText("0.25");
   // 記号から概念へ（V(X)＝1/λ² の V から分散へ）
-  const v = d.getByTestId("formula").nth(3);
+  const v = d.getByTestId("formula").filter({ hasText: "V(X)" }).first();
   await v.getByTestId("sym-V").click();
   await v.getByRole("button", { name: /分散 を開く/ }).click();
   await expect(page.getByTestId("detail").getByRole("heading", { name: "分散", exact: true })).toBeVisible();
@@ -70,7 +73,8 @@ test("定義域の外の値は計算せず、理由を知らせる（r ≦ n・�
   await expect(f.getByTestId("expansion")).toBeVisible();
   await page.goto(`./?${SRC}&c=stats2:TERM-expo`);
   await tab(page, /^式$/);
-  const g = page.getByTestId("detail").getByTestId("formula").nth(2); // E(X)＝1/λ
+  await page.getByTestId("detail").getByTestId("more-formulas").locator("summary").click();
+  const g = page.getByTestId("detail").getByTestId("formula").filter({ hasText: "E(X)" }).first(); // E(X)＝1/λ
   await g.getByRole("button", { name: "値を入れて計算する" }).click();
   await g.getByRole("spinbutton", { name: /^λ/ }).fill("-1");
   await expect(g.getByTestId("outside")).toContainText("λ は 0より大きい（今 -1）");
