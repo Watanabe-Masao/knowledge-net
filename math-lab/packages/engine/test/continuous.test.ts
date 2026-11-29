@@ -154,4 +154,68 @@ describe("連続の分布", () => {
       ),
     );
   });
+  // 8 ∫ の値（端が有限）：密度の式を積分した値が、区間の確率（Φ の差）と同じ。端が ∞・中身が f(x) のままなら値にしない。
+  // 想定する故障：シンプソンの重みの誤り・動かす記号の取り違え・∞ の端で NaN を返す
+  it("8 密度の式の ∫ の値が区間の確率と同じ（端が有限のときだけ）", () => {
+    const x: FormulaNode = { sym: "x" };
+    const dens: FormulaNode = {
+      op: "mul",
+      args: [
+        {
+          op: "div",
+          args: [
+            { num: 1 },
+            {
+              op: "mul",
+              args: [{ op: "sqrt", args: [{ op: "mul", args: [{ num: 2 }, { sym: "pi" }] }] }, { sym: "sigma" }],
+            },
+          ],
+        },
+        {
+          op: "fn",
+          name: "exp",
+          args: [
+            {
+              op: "neg",
+              args: [
+                {
+                  op: "div",
+                  args: [
+                    { op: "pow", args: [{ op: "sub", args: [x, { sym: "mu" }] }, { num: 2 }] },
+                    { op: "mul", args: [{ num: 2 }, { op: "pow", args: [{ sym: "sigma" }, { num: 2 }] }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const area: FormulaNode = { op: "int", var: "x", lower: { sym: "a" }, upper: { sym: "b" }, args: [dens] };
+    fc.assert(
+      fc.property(
+        fc.double({ min: -50, max: 50, noNaN: true }),
+        fc.double({ min: 0.5, max: 20, noNaN: true }),
+        fc.double({ min: -3, max: 3, noNaN: true }),
+        fc.double({ min: 0, max: 4, noNaN: true }),
+        (mu, sigma, za, w) => {
+          const a = mu + za * sigma,
+            b = a + w * sigma;
+          expect(evaluate(area, { values: { mu, sigma, a, b } })).toBeCloseTo(
+            contProb({ family: "normal", mu, sigma }, "between", a, b),
+            6,
+          );
+        },
+      ),
+    );
+    expect(evaluate(area, { values: { mu: 0, sigma: 1, a: -Infinity, b: 1 } })).toBeUndefined();
+    const raw: FormulaNode = {
+      op: "int",
+      var: "x",
+      lower: { sym: "a" },
+      upper: { sym: "b" },
+      args: [{ op: "fn", name: "f", args: [x] }],
+    };
+    expect(evaluate(raw, { values: { a: 0, b: 1 } })).toBeUndefined();
+  });
 });

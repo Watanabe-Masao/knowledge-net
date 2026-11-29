@@ -80,7 +80,7 @@ function apply(n: OpNode, v: number[], env: Env): number | undefined {
       return f ? f(...v) : undefined;
     }
     default:
-      return undefined; // eq・sum・prod・int は値にしない（式の形のまま）
+      return undefined; // eq は値にしない（式の形のまま）
   }
 }
 
@@ -120,16 +120,38 @@ function bigOp(node: OpNode, env: Env): number | undefined {
   return r;
 }
 
+/** ∫：下端・上端が有限の値になり、中身が動かす記号の関数として値になれば、シンプソンの公式（1000 区切り）で求める。
+ *  端が ±∞・端がない・中身に値のない記号や関数（f(x) のまま）があるときは値にしない（stats2-course の issue 608：
+ *  作業台の「面積」のかたまりを密度の式に開くと、Φ の差と同じ値が出て、面積＝確率を数で確かめられる） */
+function integral(node: OpNode, env: Env): number | undefined {
+  if (!node.var || !node.lower || !node.upper) return undefined;
+  const lo = evaluate(node.lower, env),
+    hi = evaluate(node.upper, env);
+  if (lo === undefined || hi === undefined || !Number.isFinite(lo) || !Number.isFinite(hi)) return undefined;
+  if (lo === hi) return 0;
+  const n = 1000,
+    h = (hi - lo) / n;
+  const f = (x: number) => evaluate(node.args[0]!, { ...env, values: { ...env.values, [node.var!]: x } });
+  let s = 0;
+  for (let i = 0; i <= n; i++) {
+    const y = f(lo + i * h);
+    if (y === undefined || !Number.isFinite(y)) return undefined;
+    s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * y;
+  }
+  return (s * h) / 3;
+}
+
 /** 動かす記号 v（Σ の中だけで使う記号）に値を入れる（内側で同じ記号を縛る Σ の中は入れない。決まりは replaceFree の1か所） */
 function substituteVar(node: FormulaNode, v: string, x: number): FormulaNode {
   return replaceFree(node, (k) => (k === v ? { num: x } : undefined));
 }
 
-/** 値を求める（記号の値・関数がそろわない、または eq・∫ を含むときは undefined。Σ・Π は範囲が決まれば求める） */
+/** 値を求める（記号の値・関数がそろわない、または eq を含むときは undefined。Σ・Π は範囲が決まれば、∫ は端が有限なら数値で求める） */
 export function evaluate(node: FormulaNode, env: Env = {}): number | undefined {
   if (isNum(node)) return node.num;
   if (isSym(node)) return symValue(node.sym, env);
   if (node.op === "sum" || node.op === "prod") return bigOp(node, env);
+  if (node.op === "int") return integral(node, env);
   const v: number[] = [];
   for (const a of node.args) {
     const x = evaluate(a, env);

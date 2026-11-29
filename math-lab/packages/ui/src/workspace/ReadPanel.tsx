@@ -156,11 +156,14 @@ export function ReadPanel({ w }: { w: WsCtx }) {
         <div className={s.partVals} role="group" aria-label="部品ごとの今の値">
           {partList.map(({ p, i, node }) => {
             const v = evaluate(node, env);
+            const tex = toTex(substitute(node, { values }), { symbols, num: short });
             return (
               <button
                 key={i}
                 type="button"
                 className={`${s.partVal} ${tintOf(i)}`}
+                // 長いかたまり（開いた密度の積分など）は1行を使う（2つ並べると読めない。2026-11-29 の iPhone）
+                style={tex.length > 48 ? { gridColumn: "1 / -1" } : undefined}
                 aria-pressed={sel?.part === i}
                 onClick={() => pickPart(i)}
                 data-testid={`ws-read-val-${i}`}
@@ -169,7 +172,7 @@ export function ReadPanel({ w }: { w: WsCtx }) {
                 <span
                   className={s.partTex}
                   dangerouslySetInnerHTML={{
-                    __html: render(toTex(substitute(node, { values }), { symbols, num: short }), false),
+                    __html: render(tex, false),
                   }}
                 />
                 <Tween className={s.partNum} v={v} show={(x) => fmt(x, 4)} />

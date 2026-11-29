@@ -1,5 +1,5 @@
 // 3 帯：上から「かたまり」→「この中の記号」→「選んだ記号」。下の段を選んでも上の段は残る（パンくず）。Workspace.tsx から分けた（stats2-course #212）
-import { describeDomain, evaluate, fnsIn, nodeAt, symbolsIn, toTex, type FormulaNode } from "@math-lab/engine";
+import { describeDomain, evaluate, fnsIn, isOp, nodeAt, symbolsIn, toTex, type FormulaNode } from "@math-lab/engine";
 import { Tween } from "./Tween";
 import { fmt, render, tintOf } from "./shared";
 import type { WsCtx } from "./ctx";
@@ -71,7 +71,18 @@ export function Strip({ w }: { w: WsCtx }) {
                     onClick={() => open(d, key)}
                     data-testid={`ws-break-${key}`}
                   >
-                    {label}
+                    {/* 同じ式の別の形（Φ(z)＝P(Z≦z)＝∫φ(t)dt など）は名前が同じなので、開いた先の形も添えて見分ける */}
+                    {label}：
+                    <span
+                      dangerouslySetInnerHTML={{
+                        __html: render(
+                          toTex(isOp(d.formula.tree) ? d.formula.tree.args[d.side]! : d.formula.tree, {
+                            symbols: d.formula.symbols ?? symbols,
+                          }),
+                          false,
+                        ),
+                      }}
+                    />
                   </button>
                 ))}
               </div>

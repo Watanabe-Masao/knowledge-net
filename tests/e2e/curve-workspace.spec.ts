@@ -180,3 +180,39 @@ test("連続の作業台：標準化すると N(0, 1) になり、境目が ±1 
   await ws.getByTestId("ws-untransform").click();
   await expect(ws.getByTestId("ws-bound-hi").locator("circle")).toHaveCount(1);
 });
+
+// 確かめる対象：2026-11-29 の iPhone で見つかった2つ。
+//  1 計算の見方で、開いた密度の積分のかたまりが隣の札に重なって読めなかった。
+//  2 Φ を開く2つの形が、どちらも同じ名前で見分けられなかった。
+// 想定する故障：かたまりの札が中身の幅で広がり隣と重なる・開く形の選び肢の文が同じ。
+// 見つけ方：面積の f を密度に開いて「計算」にし、札の箱が互いに重ならないこと。面積の札の値（∫ を数値で求めた値）が結果の確率と同じ。
+//   Φ の差のかたまりで折り返しを押すと、2つの選び肢の文が違う。
+test("連続の作業台：計算の札が重ならず面積の値が確率と同じ、Φ の2つの形を見分けられる", async ({ page }) => {
+  const ws = await open(page, "stats2:TERM-normal");
+  await ws.getByTestId("ws-formula").locator('[data-part="0"]').first().click();
+  await ws.getByTestId("ws-break-f").click();
+  await ws.getByRole("radio", { name: "計算", exact: true }).click();
+  const cards = ws.locator("[data-testid^=ws-read-val-]");
+  await expect(cards).toHaveCount(2);
+  const [b0, b1] = [(await cards.nth(0).boundingBox())!, (await cards.nth(1).boundingBox())!];
+  const apart = b0.x + b0.width <= b1.x + 0.5 || b0.y + b0.height <= b1.y + 0.5;
+  expect(apart, `札が重なる：${JSON.stringify([b0, b1])}`).toBe(true);
+  // 札の中の式（最初の span）が札の外へはみ出さない（はみ出すと隣の札の上に描かれる）
+  const spill = await cards.evaluateAll((cs) =>
+    cs.map((c) => {
+      const r = c.getBoundingClientRect(),
+        t = c.querySelector("span")!.getBoundingClientRect();
+      return t.left >= r.left - 0.5 && t.right <= r.right + 0.5;
+    }),
+  );
+  expect(spill, "札の中の式が札からはみ出す").toEqual([true, true]);
+  expect(Number(await cards.nth(0).getAttribute("data-value"))).toBeCloseTo(0.6827, 3);
+  // Φ の2つの形
+  const ws2 = await open(page, "stats2:TERM-normal");
+  await ws2.getByTestId("ws-formula").locator('[data-part="1"]').first().click();
+  await ws2.getByTestId("ws-open-menu").click();
+  const choices = ws2.getByTestId("ws-break-Phi");
+  await expect(choices).toHaveCount(2);
+  const t = await choices.allTextContents();
+  expect(new Set(t).size, `開く形の文が同じ：${t.join(" / ")}`).toBe(2);
+});
