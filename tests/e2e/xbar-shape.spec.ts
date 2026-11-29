@@ -1,10 +1,6 @@
 // 中心極限定理の実験室（model: xbar。kn-experiment の改訂15。stats2-course の issue 609）の問い A-01（開く先 shape）。
-// 見本（教材の公開データの写し）にはまだ EXP-clt がないので、教材の build が書き出した定義（fixtures/exp-clt.json）を見本に足して読む。
-// 教材を公開して見本を取り込んだら、写しの定義を外して見本のものを使う。
+// 見本（教材の公開データの写し）の EXP-clt をそのまま読む（2026-11-30 の公開で7つの問いが全部開いた）。
 import { test, expect, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-
-const clt = JSON.parse(readFileSync("tests/e2e/fixtures/exp-clt.json", "utf8")) as { id: string };
 
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-clt");
@@ -17,23 +13,6 @@ const errorsOf = (page: Page) => {
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    if (!d.experiments.some((e: { id: string }) => e.id === clt.id)) d.experiments.push(clt);
-    // 教材でまだ開いていない問いを、このテストの中だけ開く（教材の次の公開で open を足す）
-    const ex = d.experiments.find((e: { id: string }) => e.id === clt.id);
-    const OPEN: Record<string, string> = {
-      "A-02": "center",
-      "B-01": "width",
-      "B-02": "cover",
-      "F-01": "apply",
-      "C-01": "pop",
-      "E-01": "break:sametime",
-    };
-    for (const g of ex.catalog)
-      for (const it of g.items) for (const [k, o] of Object.entries(OPEN)) if (it.id.endsWith(k)) it.open = o;
-    await r.fulfill({ json: d });
-  });
 });
 
 // 確かめる対象：A-01 の流れと、照らしが理論から決まること。
