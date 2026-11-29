@@ -55,7 +55,7 @@ test("A-01：1人分と 30 人の平均を同じ組の数で起こし、形の�
   await x.getByRole("radio", { name: /待ち時間/ }).click();
   await expect(x.getByRole("img", { name: "1人分の値の分布" })).toBeVisible();
   const pred = x.getByTestId("xbar-pred");
-  await expect(pred.getByRole("radio")).toHaveText(["右か左に長い", "左右対称に近い", "平ら"]);
+  await expect(pred.getByRole("radio")).toHaveText(["右か左に長い", "平ら", "左右対称に近い"]);
   await pred.getByRole("radio", { name: "平ら" }).click();
   await x.getByTestId("xbar-to-run").click();
   await x.getByTestId("xbar-run-1000").click();
@@ -118,7 +118,7 @@ test("A-02 真ん中：n を変えても μ のまま。タイルは並べた平
     .click();
   await runAndObserve(x);
   await expect(x.getByTestId("exp-verdict")).toContainText("✗ 予測と違った");
-  await expect(x.getByTestId("exp-verdict")).toContainText("μ（1人分の平均）のまま動かない");
+  await expect(x.getByTestId("exp-verdict")).toContainText("μ（母集団の平均）のまま動かない");
   await expect(x.getByTestId("xbar-mean-n")).toContainText("理論 5分");
   await expect(x.getByTestId("xbar-ref").first()).toContainText("μ");
   await x.getByRole("button", { name: /理由を考える/ }).click();
@@ -149,7 +149,7 @@ test("B-02 ±2×標準誤差：線が2本、入った組の割合、理論は約
   await runAndObserve(x);
   await expect(x.getByTestId("exp-verdict")).toContainText("約 95 組");
   await expect(x.getByTestId("xbar-ref")).toHaveCount(2);
-  await expect(x.getByTestId("xbar-cover")).toContainText(/\d+ \/ 1000（\d+(\.\d)?%）/);
+  await expect(x.getByTestId("xbar-cover")).toContainText(/100 組あたり \d+(\.\d)? 組（\d+ \/ 1000）/);
   expect(errs).toEqual([]);
 });
 
@@ -169,9 +169,9 @@ test("F-01 応用：選んだ倍率（3倍＝30 人）で起こし、照らし�
 });
 
 // 確かめる対象：C-01（母集団の形どうし）と E-01（反例：同じ時刻に並んだ n 人）。
-// 想定する故障：テーマごとの起こし方の組の数がずれる・照らしを実験の歪度で決める（理論では待ち時間 2÷√10＝0.63 がいちばん）・
+// 想定する故障：独立の側に1人ずつの上乗せを入れない（崩す条件が2つになる。理論 0.63分 のまま）・テーマごとの起こし方の組の数がずれる・照らしを実験の歪度で決める（理論では待ち時間 2÷√10＝0.63 がいちばん）・
 //   反例で共通のずれを入れ忘れる（独立と同じになる）・理論の標準偏差を σ÷√n のままにする。
-// 見つけ方：C-01 で全部のテーマの組の数、照らしの名前と理論の歪度。E-01 で2つのタイルの理論（0.63分 と √(25÷64＋4)＝2.1分）と、実験の標準偏差が 1.5 分より大きいこと。
+// 見つけ方：C-01 で全部のテーマの組の数、照らしの名前と理論の歪度。E-01 で2つのタイルの理論（独立 √((25＋4)÷64)＝0.67分 と 同じ時刻 √(25÷64＋4)＝2.1分。1人分の分布をそろえて独立だけを崩す）と、実験の標準偏差が 1.5 分より大きいこと。
 // 検出の確かめ（2026-11-30）：XbarBreakQ の useMeans に commonSd を渡さないと実験の標準偏差で、照らしを n＝10 でなく n＝1 の歪度で決めても待ち時間のままなので、
 //   照らしの名前ではなく理論の歪度の字（0.63）で落ちることを見た
 test("C-01 母集団の形どうし：全部のテーマで 10 人の平均を同じ組の数。照らしは理論の歪度（待ち時間）", async ({
@@ -200,7 +200,7 @@ test("E-01 反例：同じ時刻に並んだ 64 人は、独立の 64 人より�
   await x.getByTestId("xbar-pred").getByRole("radio", { name: "ほぼ同じ" }).click();
   await runAndObserve(x);
   await expect(x.getByTestId("exp-verdict")).toContainText("✗ 予測と違った");
-  await expect(x.getByTestId("xbar-sd-indep")).toContainText("理論 σ÷√n＝0.63分");
+  await expect(x.getByTestId("xbar-sd-indep")).toContainText("理論 0.67分");
   await expect(x.getByTestId("xbar-sd-common")).toContainText("理論 2.1分");
   const got = Number((await x.getByTestId("xbar-sd-common").locator("b").innerText()).replace(/[^\d.]/g, ""));
   expect(got).toBeGreaterThan(1.5);

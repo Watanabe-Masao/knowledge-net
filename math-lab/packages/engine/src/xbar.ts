@@ -72,12 +72,19 @@ export function sampleOne(rng: Random, pop: Population): number {
   }
 }
 
-/** 1組：n 人分を取り、その平均。common を渡すと、組の全員に同じずれが加わる（反例：同じ時刻に並んだ n 人。独立が崩れる） */
-export function sampleMean(rng: Random, pop: Population, n: number, common?: (rng: Random) => number): number {
+/** 1組：n 人分を取り、その平均。common を渡すと、組の全員に同じ上乗せが加わる（反例：同じ時刻に並んだ n 人。独立が崩れる）。
+ *  each を渡すと、1人ずつ別々の上乗せが加わる（反例の比べる相手：いろいろな時刻からばらばらに選んだ n 人。1人分の分布は崩した側と同じで、独立だけが違う） */
+export function sampleMean(
+  rng: Random,
+  pop: Population,
+  n: number,
+  common?: (rng: Random) => number,
+  each?: (rng: Random) => number,
+): number {
   must(pop);
   const shift = common ? common(rng) : 0;
   let s = 0;
-  for (let i = 0; i < n; i++) s += sampleOne(rng, pop);
+  for (let i = 0; i < n; i++) s += sampleOne(rng, pop) + (each ? each(rng) : 0);
   return s / n + shift;
 }
 
