@@ -1,6 +1,6 @@
 // 式の読み方（stats2-course #188 07b・03）：意味（記号は何を表すか）・構造（部品に分ける・なぜこの式で求まるか）・計算（今の値を入れた部品ごとの値）。
 // 部品の分け方と意味は原本の式の parts、記号の意味は記号の表から（画面に手で書かない）。部品の色は3つの見方と式の囲みで同じ。Workspace.tsx から分けた（stats2-course #212）
-import { evaluate, substitute, toTex } from "@math-lab/engine";
+import { evaluate, fnsIn, substitute, toTex } from "@math-lab/engine";
 import { haptic } from "../motion";
 import { Seg } from "../QuestionParts";
 import { Outcomes, Sequence } from "./Sequence";
@@ -27,6 +27,7 @@ export function ReadPanel({ w }: { w: WsCtx }) {
     over,
     env,
     symbols,
+    symOf,
     pickPart,
     pickSym,
     vary,
@@ -175,7 +176,17 @@ export function ReadPanel({ w }: { w: WsCtx }) {
                     __html: render(tex, false),
                   }}
                 />
-                <Tween className={s.partNum} v={v} show={(x) => fmt(x, 4)} />
+                {(() => {
+                  // 値が出ないのは、中に定義の式に開ける関数（f(x) など）が残っているとき。「—」だけでは理由が分からないので、開くと値が出ると1行（渡辺さん 2026-11-29）
+                  const fns = v === undefined ? fnsIn(node).filter((k) => symOf(k, symbols)) : [];
+                  return fns.length ? (
+                    <span className={s.partHint} data-testid={`ws-read-hint-${i}`}>
+                      {symOf(fns[0]!, symbols)!.symbol.replace("( )", "")} を開くと値が出る
+                    </span>
+                  ) : (
+                    <Tween className={s.partNum} v={v} show={(x) => fmt(x, 4)} />
+                  );
+                })()}
                 <span className={s.partName}>{p.name}</span>
               </button>
             );
