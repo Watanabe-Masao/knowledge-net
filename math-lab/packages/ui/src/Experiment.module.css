@@ -2230,3 +2230,9 @@
   font-size: 13px;
   color: var(--ink-2);
 }
+/* 中心極限定理の実験室（stats2-course の issue 609）：並べた平均に重ねる分布の曲線（1人分の密度・正規分布） */
+.curveLine {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}

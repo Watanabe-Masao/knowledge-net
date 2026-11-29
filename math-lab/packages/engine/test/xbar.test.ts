@@ -1,0 +1,91 @@
+// 標本平均の実験（中心極限定理の実験室。stats2-course の issue 609）。
+// 確かめる対象と想定する故障：
+// 1 母集団の理論の値の誤り（平均・標準偏差・歪度の式）：種つきで 20 万人分を取った値と比べる（標準誤差の5倍。式と別の道）
+// 2 X̄ の理論（σ/√n・歪度÷√n）の誤り、n で割り忘れ：組を 4000 回取り、平均・標準偏差・±2×標準誤差の割合を理論と比べる
+// 3 再現できない（Math.random）：同じ種なら同じ並び
+// 4 反例の仕組み（組の全員に同じずれ）が独立の場合と区別できない：共通のずれを入れると、標準偏差が σ/√n より大きく、n を増やしても縮まない
+// 5 範囲の外で黙って数を返す：理由つきで止まる
+import { describe, expect, it } from "vitest";
+import {
+  checkPopulation,
+  createRandom,
+  normal,
+  popDensity,
+  popMoments,
+  sampleMean,
+  sampleOne,
+  summarizeMeans,
+  xbarTheory,
+  type Population,
+} from "../src";
+
+const POPS: Population[] = [
+  { shape: "expo", mean: 5 },
+  { shape: "die" },
+  { shape: "bern", p: 0.2 },
+  { shape: "bimodal", m1: 500, m2: 1500, sd: 150 },
+];
+
+describe("標本平均の実験", () => {
+  it("1 母集団の平均・標準偏差・歪度が、取った値と合う", () => {
+    for (const pop of POPS) {
+      const r = createRandom(11),
+        N = 200000;
+      const xs = Array.from({ length: N }, () => sampleOne(r, pop));
+      const m = xs.reduce((t, x) => t + x, 0) / N;
+      const sd = Math.sqrt(xs.reduce((t, x) => t + (x - m) ** 2, 0) / N);
+      const sk = xs.reduce((t, x) => t + ((x - m) / sd) ** 3, 0) / N;
+      const th = popMoments(pop);
+      expect(Math.abs(m - th.mean), pop.shape).toBeLessThan((5 * th.sd) / Math.sqrt(N));
+      expect(Math.abs(sd / th.sd - 1), pop.shape).toBeLessThan(0.01);
+      expect(Math.abs(sk - th.skew), pop.shape).toBeLessThan(0.08);
+    }
+  });
+  it("2 n 人の平均の平均・標準偏差・±2×標準誤差の割合が理論に近づく", () => {
+    for (const pop of POPS)
+      for (const n of [1, 4, 30]) {
+        const r = createRandom(29),
+          K = 4000;
+        const th = xbarTheory(pop, n);
+        const xs = Array.from({ length: K }, () => sampleMean(r, pop, n));
+        const s = summarizeMeans(xs, th.mean, th.se);
+        expect(Math.abs(s.mean! - th.mean), `${pop.shape} n${n}`).toBeLessThan((5 * th.se) / Math.sqrt(K));
+        expect(Math.abs(s.sd! / th.se - 1), `${pop.shape} n${n}`).toBeLessThan(0.06);
+        if (n === 30) expect(Math.abs(s.within2! / K - 0.954), `${pop.shape} n${n}`).toBeLessThan(0.02);
+      }
+    // 歪度は1人分の歪度÷√n（右に長い待ち時間は n＝30 で 2÷√30≒0.37）
+    expect(xbarTheory({ shape: "expo", mean: 5 }, 30).skew).toBeCloseTo(2 / Math.sqrt(30), 12);
+  });
+  it("3 同じ種なら同じ並び", () => {
+    const draw = (seed: number) => {
+      const r = createRandom(seed);
+      return Array.from({ length: 5 }, () => sampleMean(r, POPS[0]!, 10));
+    };
+    expect(draw(5)).toEqual(draw(5));
+    expect(draw(5)).not.toEqual(draw(6));
+  });
+  it("4 組の全員に同じずれがあると、散らばりが σ/√n まで縮まない", () => {
+    const pop = POPS[0]!,
+      common = (r: ReturnType<typeof createRandom>) => 2 * normal(r); // 混み具合：標準偏差 2分
+    for (const n of [4, 64]) {
+      const r = createRandom(3),
+        K = 4000;
+      const xs = Array.from({ length: K }, () => sampleMean(r, pop, n, common));
+      const s = summarizeMeans(xs, 5, xbarTheory(pop, n).se);
+      // 理論の標準偏差は √(σ²/n＋2²)。n＝64 でも 2 より小さくならない（σ/√n＝0.625 まで縮まない）
+      const sd = Math.sqrt(25 / n + 4);
+      expect(Math.abs(s.sd! / sd - 1), `n${n}`).toBeLessThan(0.06);
+      expect(s.sd!).toBeGreaterThan(xbarTheory(pop, n).se * 1.5);
+    }
+  });
+  it("5 範囲の外は理由を言って止まる、密度は和・積分が1", () => {
+    expect(checkPopulation({ shape: "bern", p: 1 })).toMatch(/p/);
+    expect(() => xbarTheory({ shape: "expo", mean: 0 }, 3)).toThrow(/範囲の外/);
+    expect(() => xbarTheory({ shape: "die" }, 0)).toThrow(/n は1以上/);
+    expect([1, 2, 3, 4, 5, 6].reduce((t, x) => t + popDensity({ shape: "die" }, x), 0)).toBeCloseTo(1, 12);
+    const bi = POPS[3]!;
+    let s = 0;
+    for (let x = -500; x <= 2500; x += 1) s += popDensity(bi, x);
+    expect(s).toBeCloseTo(1, 4);
+  });
+});
