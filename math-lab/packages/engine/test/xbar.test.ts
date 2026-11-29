@@ -5,6 +5,7 @@
 // 3 再現できない（Math.random）：同じ種なら同じ並び
 // 4 反例の仕組み（組の全員に同じずれ）が独立の場合と区別できない：共通のずれを入れると、標準偏差が σ/√n より大きく、n を増やしても縮まない
 // 5 範囲の外で黙って数を返す：理由つきで止まる
+// 検出の確かめ（2026-11-30）：標準誤差を σ÷n にすると 2 が、共通のずれを入れないと 4 が、ベルヌーイの歪度の分子を (1−p) にすると 1 が落ちることを見た
 import { describe, expect, it } from "vitest";
 import {
   checkPopulation,
@@ -75,7 +76,8 @@ describe("標本平均の実験", () => {
       // 理論の標準偏差は √(σ²/n＋2²)。n＝64 でも 2 より小さくならない（σ/√n＝0.625 まで縮まない）
       const sd = Math.sqrt(25 / n + 4);
       expect(Math.abs(s.sd! / sd - 1), `n${n}`).toBeLessThan(0.06);
-      expect(s.sd!).toBeGreaterThan(xbarTheory(pop, n).se * 1.5);
+      // n＝64 では独立なら σ/√n＝0.625 まで縮むが、共通のずれ（標準偏差 2）より下には行かない
+      if (n === 64) expect(s.sd!).toBeGreaterThan(Math.max(1.8, xbarTheory(pop, n).se * 1.5));
     }
   });
   it("5 範囲の外は理由を言って止まる、密度は和・積分が1", () => {

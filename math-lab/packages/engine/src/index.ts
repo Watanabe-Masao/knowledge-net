@@ -2,6 +2,7 @@
 export { createRandom, normal, normalizeSeed, sampleWithout, shuffle, type Random } from "./random";
 export * from "./formula";
 export * from "./continuous";
+export * from "./xbar";
 export {
   sampleDiscrete,
   runTrials,

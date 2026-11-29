@@ -48,26 +48,55 @@ export type XbarDef = {
   vary: { n: Range };
   start: { n: number };
   themes: XbarTheme[];
-  counterexamples?: { id: string; name: string; breaks: string; mechanism: { kind: "common"; sd: number }; concept?: string; text: string }[];
+  counterexamples?: {
+    id: string;
+    name: string;
+    breaks: string;
+    mechanism: { kind: "common"; sd: number };
+    concept?: string;
+    text: string;
+  }[];
   points?: string[];
   catalog?: { id: string; title: string; items: CatalogItem[] }[];
+  /** 理由の式は持たない（二項・値の表の実験室と同じ入口で読むための印） */
+  reason?: undefined;
 };
 
 const XBAR_STAGES = ["予測", "実験", "観察", "考察"] as const;
 /** 30 人の平均の山の形の予測の選び肢（どのテーマでも同じ3つ。1人分の形は図で見えている） */
 const SHAPE3 = ["右か左に長い", "左右対称に近い", "平ら"] as const;
-/** 図の横の窓（1人分の値がとりうる範囲。n を変えても同じ窓で比べる） */
-function windowOf(pop: Population): [number, number] {
-  switch (pop.shape) {
-    case "expo":
-      return [0, 6 * pop.mean];
-    case "die":
-      return [0.5, 6.5];
-    case "bern":
-      return [-0.05, 1.05];
-    case "bimodal":
-      return [pop.m1 - 4 * pop.sd, pop.m2 + 4 * pop.sd];
+/** 図の横の窓と柱の数。1人分（n＝1）は値がとりうる範囲、n 人の平均は理論の真ん中±4.5×標準誤差（形を見るため拡大する）。
+ *  さいころ・0か1の平均は 1/n 刻みの値しか出ないので、柱の幅を 1/n の倍数にし、境目を刻みの間に置く（櫛の歯のように空く柱を作らない） */
+function windowOf(pop: Population, n = 1): { win: [number, number]; bins: number; ticks: number[] } {
+  if (n === 1)
+    switch (pop.shape) {
+      case "expo":
+        return { win: [0, 6 * pop.mean], bins: 30, ticks: [0, 3 * pop.mean, 6 * pop.mean] };
+      case "die":
+        return { win: [0.5, 6.5], bins: 6, ticks: [1, 2, 3, 4, 5, 6] };
+      case "bern":
+        return { win: [-0.5, 1.5], bins: 2, ticks: [0, 1] };
+      case "bimodal":
+        return {
+          win: [pop.m1 - 4 * pop.sd, pop.m2 + 4 * pop.sd],
+          bins: 30,
+          ticks: [pop.m1, (pop.m1 + pop.m2) / 2, pop.m2],
+        };
+    }
+  const th = xbarTheory(pop, n);
+  const span = 9 * th.se;
+  if (pop.shape === "die" || pop.shape === "bern") {
+    const step = 1 / n;
+    const bw = step * Math.max(1, Math.ceil(span / 30 / step));
+    const lo = Math.round((th.mean - span / 2) / step) * step - step / 2;
+    const bins = Math.ceil(span / bw);
+    return { win: [lo, lo + bins * bw], bins, ticks: [lo, th.mean, lo + bins * bw] };
   }
+  return {
+    win: [th.mean - span / 2, th.mean + span / 2],
+    bins: 30,
+    ticks: [th.mean - span / 2, th.mean, th.mean + span / 2],
+  };
 }
 /** 山の形の言葉（理論の歪度で決める：|歪度|＜0.5 なら左右対称に近い） */
 const shapeOf = (pop: Population, n: number) => {
@@ -88,7 +117,10 @@ function useMeans(pop: Population, n: number, seed: number) {
   }, [JSON.stringify(pop), n, seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = (count: number) => {
     stop();
-    const draw = (m: number, cur: number[]) => [...cur, ...Array.from({ length: m }, () => sampleMean(rng.current, pop, n))];
+    const draw = (m: number, cur: number[]) => [
+      ...cur,
+      ...Array.from({ length: m }, () => sampleMean(rng.current, pop, n)),
+    ];
     if (count <= 10 || reduced()) {
       setXs((cur) => draw(count, cur));
       return;
@@ -109,6 +141,8 @@ function useMeans(pop: Population, n: number, seed: number) {
 function MeanHist({
   xs,
   win,
+  bins = 30,
+  ticks,
   curve,
   dots,
   label,
@@ -116,6 +150,9 @@ function MeanHist({
 }: {
   xs: number[];
   win: [number, number];
+  bins?: number;
+  /** 目盛りの値（窓の端は端に寄せて書く）。なければ両端と真ん中 */
+  ticks?: number[];
   curve?: (x: number) => number;
   dots?: { x: number; p: number }[];
   label: string;
@@ -125,7 +162,7 @@ function MeanHist({
     H = height,
     B = H - 18,
     T = 6,
-    BINS = 30;
+    BINS = bins;
   const [lo, hi] = win,
     bw = (hi - lo) / BINS;
   const X = (v: number) => ((v - lo) / (hi - lo)) * W;
@@ -141,20 +178,37 @@ function MeanHist({
   const dd = (dots ?? []).map((d) => d.p / bw);
   const yMax = Math.max(1e-9, ...dens, ...cv, ...dd) * 1.1;
   const Y = (d: number) => B - (d / yMax) * (B - T);
-  const ticks = [lo, (lo + hi) / 2, hi];
+  const marks = ticks ?? [lo, (lo + hi) / 2, hi];
+  // 目盛りの字：幅が 50 より広い窓は整数に丸める（571.12 のような字を出さない）
+  const fmt = (t: number) => (hi - lo > 50 ? String(Math.round(t)) : String(r2(t)));
+  const anchor = (t: number) => (X(t) < 24 ? "start" : X(t) > W - 24 ? "end" : "middle");
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={label} data-testid="xbar-hist">
       {dens.map((d, i) =>
-        d > 0 ? <rect key={i} x={X(lo + i * bw) + 0.5} y={Y(d)} width={Math.max(0.5, X(lo + (i + 1) * bw) - X(lo + i * bw) - 1)} height={B - Y(d)} className={s.bar} /> : null,
+        d > 0 ? (
+          <rect
+            key={i}
+            x={X(lo + i * bw) + 0.5}
+            y={Y(d)}
+            width={Math.max(0.5, X(lo + (i + 1) * bw) - X(lo + i * bw) - 1)}
+            height={B - Y(d)}
+            className={s.bar}
+          />
+        ) : null,
       )}
-      {curve && <path d={`M${cs.map((x, i) => `${X(x).toFixed(1)},${Y(cv[i]!).toFixed(1)}`).join("L")}`} className={s.curveLine} />}
+      {curve && (
+        <path
+          d={`M${cs.map((x, i) => `${X(x).toFixed(1)},${Y(cv[i]!).toFixed(1)}`).join("L")}`}
+          className={s.curveLine}
+        />
+      )}
       {(dots ?? []).map((d, i) => (
         <circle key={i} cx={X(d.x)} cy={Y(dd[i]!)} r={4} className={s.dot} />
       ))}
       <line x1={0} x2={W} y1={B} y2={B} className={s.base} />
-      {ticks.map((t, i) => (
-        <text key={i} x={X(t)} y={B + 14} textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"} className={s.tick}>
-          {r2(t)}
+      {marks.map((t, i) => (
+        <text key={i} x={X(t)} y={B + 14} textAnchor={anchor(t)} className={s.tick}>
+          {fmt(t)}
         </text>
       ))}
     </svg>
@@ -162,12 +216,22 @@ function MeanHist({
 }
 
 /** 1人分の値の分布（予測の段から見えている）。連続は曲線、離散は点 */
-function PopPic({ pop, win, label }: { pop: Population; win: [number, number]; label: string }) {
+function PopPic({ pop, label }: { pop: Population; label: string }) {
+  const w = windowOf(pop);
   const discrete = pop.shape === "die" || pop.shape === "bern";
   const dots = discrete
     ? (pop.shape === "die" ? [1, 2, 3, 4, 5, 6] : [0, 1]).map((x) => ({ x, p: popDensity(pop, x) }))
     : undefined;
-  return <MeanHist xs={[]} win={win} curve={discrete ? undefined : (x) => popDensity(pop, x)} dots={dots} label={label} height={100} />;
+  return (
+    <MeanHist
+      xs={[]}
+      {...w}
+      curve={discrete ? undefined : (x) => popDensity(pop, x)}
+      dots={dots}
+      label={label}
+      height={100}
+    />
+  );
 }
 
 type QProps = {
@@ -192,13 +256,14 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
   const [theme, setTheme] = useState(def.themes[0]!);
   const pop = theme.population;
   const unit = theme.unit ?? "";
-  const win = useMemo(() => windowOf(pop), [theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  const w1 = windowOf(pop);
   const [guess, setGuess] = useState<number | undefined>(undefined);
   const [n2, setN2] = useState(30);
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
   const one = useMeans(pop, 1, seed0);
   const many = useMeans(pop, n2, seed0 + 1);
   useEffect(() => setGuess(undefined), [theme]);
+  const wn = windowOf(pop, n2);
   const th = xbarTheory(pop, n2),
     th1 = popMoments(pop);
   const sum1 = summarizeMeans(one.xs, th1.mean, th1.sd),
@@ -231,7 +296,7 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
             1人分の値の分布<span>{theme.name}</span>
           </p>
           {theme.story && <p className={s.story}>{theme.story}</p>}
-          <PopPic pop={pop} win={win} label="1人分の値の分布" />
+          <PopPic pop={pop} label="1人分の値の分布" />
         </section>
         <section className={s.card}>
           <p className={s.h}>30 人分を平均して1組。組をたくさん作って平均を並べると、山はどんな形になる？</p>
@@ -255,7 +320,13 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
       </>
     );
     cta = (
-      <button type="button" className={s.primary} disabled={guess === undefined} onClick={() => go(1)} data-testid="xbar-to-run">
+      <button
+        type="button"
+        className={s.primary}
+        disabled={guess === undefined}
+        onClick={() => go(1)}
+        data-testid="xbar-to-run"
+      >
         {guess === undefined ? "まず予測を選ぶ" : "この予測で組を作ってみる"}
       </button>
     );
@@ -266,13 +337,13 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
           <p className={s.h}>
             1人分の値（n＝1）<span data-testid="xbar-k1">{one.xs.length} 組</span>
           </p>
-          <MeanHist xs={one.xs} win={win} label="1人分の値を並べたヒストグラム" />
+          <MeanHist xs={one.xs} {...w1} label="1人分の値を並べたヒストグラム" />
         </section>
         <section className={s.card}>
           <p className={s.h}>
             {n2} 人の平均<span data-testid="xbar-k2">{many.xs.length} 組</span>
           </p>
-          <MeanHist xs={many.xs} win={win} label={`${n2} 人の平均を並べたヒストグラム`} />
+          <MeanHist xs={many.xs} {...wn} label={`${n2} 人の平均を並べたヒストグラム`} />
         </section>
         <p className={s.muted}>どちらも同じ組の数だけ作る（1組＝1人分、または {n2} 人分の平均）</p>
       </>
@@ -300,16 +371,23 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
-          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　30 人の平均の山は「{SHAPE3[actual]}」（理論）。予測は「{SHAPE3[guess!]}」。
+          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　30 人の平均の山は「{SHAPE3[actual]}」（理論）。予測は「
+          {SHAPE3[guess!]}」。
           <span className={s.shape}>
-            下の2つのヒストグラムの形と、30 人の平均に重ねた曲線（正規分布）を見比べる。1人分の値の山の形が変わったかも見る
+            下の2つのヒストグラムの形と、30
+            人の平均に重ねた曲線（正規分布）を見比べる。1人分の値の山の形が変わったかも見る
           </span>
         </div>
         <section className={s.card}>
           <p className={s.h}>
             1人分の値（n＝1）<span>{one.xs.length} 組</span>
           </p>
-          <MeanHist xs={one.xs} win={win} curve={pop.shape === "die" || pop.shape === "bern" ? undefined : (x) => popDensity(pop, x)} label="1人分の値と1人分の分布" />
+          <MeanHist
+            xs={one.xs}
+            {...w1}
+            curve={pop.shape === "die" || pop.shape === "bern" ? undefined : (x) => popDensity(pop, x)}
+            label="1人分の値と1人分の分布"
+          />
         </section>
         <section className={s.card}>
           <div className={s.legend}>
@@ -319,13 +397,18 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
             </span>
             <span>
               <i className={s.kDot} />
-              正規分布（平均 {r2(th.mean)}・標準偏差 {r2(th.se)}）
+              正規分布（平均 {r2(th.mean)}
+              {unit}・標準偏差 {r2(th.se)}
+              {unit}）
             </span>
           </div>
           <p className={s.h}>
             {n2} 人の平均<span>{many.xs.length} 組</span>
           </p>
-          <MeanHist xs={many.xs} win={win} curve={normal} label={`${n2} 人の平均と正規分布`} />
+          <MeanHist xs={many.xs} {...wn} curve={normal} label={`${n2} 人の平均と正規分布`} />
+          <p className={s.muted} data-testid="xbar-zoom">
+            形を見るため、横軸は上の図より拡大している（{r2(wn.win[0])}〜{r2(wn.win[1])}）。散らばりの比べ方は別の問いで
+          </p>
           <label className={s.peak}>
             <span>何人分を平均する？（n を変えると、同じ組の数で作り直す）</span>
             <b data-testid="xbar-n">{n2} 人</b>
@@ -355,7 +438,9 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
           </div>
         </div>
         <p className={s.muted} data-testid="xbar-skew-band">
-          歪度は山の左右の偏り（0 なら左右対称、正なら右に長い）。いまの {many.xs.length.toLocaleString()} 組では、理論どおりでも実験の歪度は理論の値の上下 ±{r2(band(many.xs.length))} に約95% が入る（ずれの目安。おおよそ）。組の数が少ないと、左右対称の山でも偏って見えることがある
+          歪度は山の左右の偏り（0 なら左右対称、正なら右に長い）。いまの {many.xs.length.toLocaleString()}{" "}
+          組では、理論どおりでも実験の歪度は理論の値の上下 ±{r2(band(many.xs.length))} に約95%
+          が入る（ずれの目安。おおよそ）。組の数が少ないと、左右対称の山でも偏って見えることがある
         </p>
       </>
     );
@@ -370,14 +455,24 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
       <section className={s.card} data-testid="xbar-reason">
         <p className={s.h}>平均すると、なぜ左右対称の山に近づく？</p>
         <ol className={s.steps}>
-          <li>n 人の平均は、n 人分の値を足して n で割った数。1人1人は独立に取るので、長い待ちの人と短い待ちの人が1組の中で混ざり、打ち消し合う</li>
           <li>
-            山の左右の偏り（歪度）は、平均すると 1÷√n に小さくなる。1人分の歪度が {r2(sk1)} なら、30 人の平均では {r2(sk1)}÷√30＝
+            n 人の平均は、n 人分の値を足して n
+            で割った数。1人1人は独立に取るので、大きい値の人と小さい値の人が1組の中で混ざり、片側の偏りが打ち消し合う
+          </li>
+          <li>
+            山の左右の偏り（歪度）は、平均すると 1÷√n に小さくなる。1人分の歪度が {r2(sk1)} なら、30 人の平均では{" "}
+            {r2(sk1)}÷√30＝
             {r2(sk1 / Math.sqrt(30))}
           </li>
-          <li>だから、1人分の値の分布の形によらず、n を大きくすると平均の分布は左右対称の山（正規分布）に近づく。これが中心極限定理</li>
+          <li>
+            だから、1人分の値の分布の形によらず、n
+            を大きくすると平均の分布は左右対称の山（正規分布）に近づく。これが中心極限定理
+          </li>
           <li>変わるのは平均の分布だけ。1人分の値の分布（図の上の山）は、何人調べても元の形のまま</li>
-          <li>題の問いへの答え：何人分か平均すると、平均の分布の山は左右対称の山（正規分布）に近づく。偏りの強い母集団ほど、近づくのに大きな n が要る</li>
+          <li>
+            題の問いへの答え：何人分か平均すると、平均の分布の山は左右対称の山（正規分布）に近づく。偏りの強い母集団ほど、近づくのに大きな
+            n が要る
+          </li>
         </ol>
       </section>
     );
@@ -403,7 +498,13 @@ export function XbarShapeQ({ def, item, seed, onBack }: QProps) {
 }
 
 /** 入口：テーマ体系（まとまり → 問い）。open のない問いは「まだ」 */
-export function XbarEntry(props: { def: XbarDef; seed?: number; onBack?: () => void; open?: string; found?: (item?: CatalogItem) => ReactNode }) {
+export function XbarEntry(props: {
+  def: XbarDef;
+  seed?: number;
+  onBack?: () => void;
+  open?: string;
+  found?: (item?: CatalogItem) => ReactNode;
+}) {
   const { def } = props;
   const [pick, setPick] = useState<string | null>(props.open ?? null);
   const [grp, setGrp] = useState<string | null>(null);
@@ -421,7 +522,16 @@ export function XbarEntry(props: { def: XbarDef; seed?: number; onBack?: () => v
             : { id: it.id, key: short(it.id), form: "shape" as const, title: it.title, draft: true },
         ),
     }));
-    return <QuestionMenu title={def.title} groups={groups} group={grp ?? undefined} onGroup={setGrp} onPick={setPick} onBack={props.onBack} />;
+    return (
+      <QuestionMenu
+        title={def.title}
+        groups={groups}
+        group={grp ?? undefined}
+        onGroup={setGrp}
+        onPick={setPick}
+        onBack={props.onBack}
+      />
+    );
   }
   const back = props.open ? props.onBack : () => setPick(null);
   return (
