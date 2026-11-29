@@ -157,6 +157,8 @@ export function ReadPanel({ w }: { w: WsCtx }) {
         <div className={s.partVals} role="group" aria-label="部品ごとの今の値">
           {partList.map(({ p, i, node }) => {
             const v = evaluate(node, env);
+            // 値にならないのは、中に定義の式に開ける関数（f(x) など）が残っているとき。「—」でなく開くと値が出ると1行で言う（渡辺さん 2026-11-29）
+            const openFns = v === undefined ? fnsIn(node).filter((k) => symOf(k, symbols)) : [];
             const tex = toTex(substitute(node, { values }), { symbols, num: short });
             return (
               <button
@@ -164,7 +166,7 @@ export function ReadPanel({ w }: { w: WsCtx }) {
                 type="button"
                 className={`${s.partVal} ${tintOf(i)}`}
                 // 長いかたまり（開いた密度の積分など）は1行を使う（2つ並べると読めない。2026-11-29 の iPhone）
-                style={tex.length > 48 ? { gridColumn: "1 / -1" } : undefined}
+                style={tex.length > 48 || openFns.length ? { gridColumn: "1 / -1" } : undefined}
                 aria-pressed={sel?.part === i}
                 onClick={() => pickPart(i)}
                 data-testid={`ws-read-val-${i}`}
@@ -176,17 +178,14 @@ export function ReadPanel({ w }: { w: WsCtx }) {
                     __html: render(tex, false),
                   }}
                 />
-                {(() => {
-                  // 値が出ないのは、中に定義の式に開ける関数（f(x) など）が残っているとき。「—」だけでは理由が分からないので、開くと値が出ると1行（渡辺さん 2026-11-29）
-                  const fns = v === undefined ? fnsIn(node).filter((k) => symOf(k, symbols)) : [];
-                  return fns.length ? (
-                    <span className={s.partHint} data-testid={`ws-read-hint-${i}`}>
-                      {symOf(fns[0]!, symbols)!.symbol.replace("( )", "")} を開くと値が出る
-                    </span>
-                  ) : (
-                    <Tween className={s.partNum} v={v} show={(x) => fmt(x, 4)} />
-                  );
-                })()}
+                {openFns.length ? (
+                  // 案内の札は1行を使う（半分の幅では「値が／出る」と折り返した。2026-11-30 の iPhone）
+                  <span className={s.partHint} data-testid={`ws-read-hint-${i}`}>
+                    {symOf(openFns[0]!, symbols)!.symbol.replace("( )", "")} を開くと値が出る
+                  </span>
+                ) : (
+                  <Tween className={s.partNum} v={v} show={(x) => fmt(x, 4)} />
+                )}
                 <span className={s.partName}>{p.name}</span>
               </button>
             );
