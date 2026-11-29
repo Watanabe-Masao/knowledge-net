@@ -20,6 +20,11 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/sample/stats2.json", async (r) => {
     const d = await (await r.fetch()).json();
     if (!d.experiments.some((e: { id: string }) => e.id === clt.id)) d.experiments.push(clt);
+    // 教材でまだ開いていない問いを、このテストの中だけ開く（教材の次の公開で open を足す）
+    const ex = d.experiments.find((e: { id: string }) => e.id === clt.id);
+    const OPEN: Record<string, string> = { "A-02": "center", "B-01": "width", "B-02": "cover", "F-01": "apply" };
+    for (const g of ex.catalog)
+      for (const it of g.items) for (const [k, o] of Object.entries(OPEN)) if (it.id.endsWith(k)) it.open = o;
     await r.fulfill({ json: d });
   });
 });
@@ -42,7 +47,7 @@ test("A-01：1人分と 30 人の平均を同じ組の数で起こし、形の�
   await expect(x.getByTestId("exp-question")).toContainText("平均の分布の形");
   await x.getByRole("radio", { name: /待ち時間/ }).click();
   await expect(x.getByRole("img", { name: "1人分の値の分布" })).toBeVisible();
-  const pred = x.getByRole("radiogroup", { name: "30 人の平均の山の形の予測" });
+  const pred = x.getByTestId("xbar-pred");
   await expect(pred.getByRole("radio")).toHaveText(["右か左に長い", "左右対称に近い", "平ら"]);
   await pred.getByRole("radio", { name: "平ら" }).click();
   await x.getByTestId("xbar-to-run").click();
@@ -67,17 +72,91 @@ test("A-01：1人分と 30 人の平均を同じ組の数で起こし、形の�
   expect(errs).toEqual([]);
 });
 
-test("案内：q なしで開くと、開ける問い（A-01）だけを押せ、← で案内へ戻る", async ({ page }) => {
+test("案内：q なしで開くと、開ける問いを押せ、← で案内へ戻る", async ({ page }) => {
   const errs = errorsOf(page);
   await page.goto(`./?${SRC}&x=${X}`);
   const x = page.getByTestId("experiment");
   await expect(x.getByTestId("exp-group-pick")).toContainText("平均の分布の形と真ん中");
   await expect(x.getByTestId("exp-q-A-01").locator("xpath=self::button")).toHaveCount(1);
-  await expect(x.getByTestId("exp-q-A-02")).toContainText("まだ");
-  await expect(x.getByTestId("exp-q-A-02").locator("xpath=self::div")).toHaveCount(1);
+  await expect(x.getByTestId("exp-q-A-02").locator("xpath=self::button")).toHaveCount(1);
   await x.getByTestId("exp-q-A-01").click();
   await expect(x.getByTestId("exp-question")).toContainText("平均の分布の形");
   await x.getByRole("button", { name: "戻る" }).click();
   await expect(x.getByTestId("exp-group-pick")).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
+const open = async (page: Page, q: string) => {
+  await page.goto(`./?${SRC}&x=${X}&q=${encodeURIComponent(`stats2:clt-${q}`)}`);
+  return page.getByTestId("experiment");
+};
+const runAndObserve = async (x: ReturnType<Page["getByTestId"]>) => {
+  await x.getByTestId("xbar-to-run").click();
+  await x.getByTestId("xbar-run-1000").click();
+  await expect(x.getByTestId("xbar-k2")).toHaveText("1000 組");
+  await x.getByTestId("xbar-to-observe").click();
+};
+
+// 確かめる対象：形のほかの問い（center・width・cover・apply）が、それぞれの理論で照らし、比べる2つの n を正しく取ること。
+// 想定する故障：照らしの選び肢の番号がずれる・width で 2つの図の窓が違う（幅を比べられない）・apply で選んだ倍率で起こさない・
+//   cover の帯の線と割合の数が出ない・理論の標準誤差を σ÷n にする（engine の xbar.test.ts と別に、画面の数の出し方を見る）。
+// 見つけ方：各問いで違う選び肢を選び、✗ と理論の文、タイルの理論の数（待ち時間 σ＝5）を見る。
+// 検出の確かめ（2026-11-30）：pairOf の apply を 10×選んだ倍率から 10×9 に固定すると「30 人の平均」で、width の窓を n ごとにすると図の目盛りで落ちることを見た
+test("A-02 真ん中：n を変えても μ のまま。タイルは並べた平均の平均と理論 μ", async ({ page }) => {
+  const errs = errorsOf(page);
+  const x = await open(page, "A-02");
+  await x
+    .getByTestId("xbar-pred")
+    .getByRole("radio", { name: /大きい方へ/ })
+    .click();
+  await runAndObserve(x);
+  await expect(x.getByTestId("exp-verdict")).toContainText("✗ 予測と違った");
+  await expect(x.getByTestId("exp-verdict")).toContainText("μ（1人分の平均）のまま動かない");
+  await expect(x.getByTestId("xbar-mean-n")).toContainText("理論 5分");
+  await expect(x.getByTestId("xbar-ref").first()).toContainText("μ");
+  await x.getByRole("button", { name: /理由を考える/ }).click();
+  await expect(x.getByTestId("xbar-reason")).toContainText("E(X̄)＝μ");
+  expect(errs).toEqual([]);
+});
+
+test("B-01 散らばり：25 人と 100 人を同じ横軸で。理論の標準偏差は 1 と 0.5、比は 0.5", async ({ page }) => {
+  const errs = errorsOf(page);
+  const x = await open(page, "B-01");
+  await x.getByTestId("xbar-pred").getByRole("radio", { name: "半分になる" }).click();
+  await runAndObserve(x);
+  await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
+  await expect(x.getByTestId("xbar-sd-1")).toContainText("理論 1分");
+  await expect(x.getByTestId("xbar-sd-n")).toContainText("理論 0.5分");
+  await expect(x.getByTestId("xbar-ratio")).toContainText("1÷√4＝0.5");
+  // 同じ横軸：2つの図の目盛りの字が同じ
+  const hs = x.getByTestId("xbar-hist");
+  await expect(hs.nth(1).locator("text")).toHaveText(await hs.nth(0).locator("text").allTextContents());
+  await expect(x.getByTestId("xbar-zoom")).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test("B-02 ±2×標準誤差：線が2本、入った組の割合、理論は約 95.4%", async ({ page }) => {
+  const errs = errorsOf(page);
+  const x = await open(page, "B-02");
+  await x.getByTestId("xbar-pred").getByRole("radio", { name: "約 68 組" }).click();
+  await runAndObserve(x);
+  await expect(x.getByTestId("exp-verdict")).toContainText("約 95 組");
+  await expect(x.getByTestId("xbar-ref")).toHaveCount(2);
+  await expect(x.getByTestId("xbar-cover")).toContainText(/\d+ \/ 1000（\d+(\.\d)?%）/);
+  expect(errs).toEqual([]);
+});
+
+test("F-01 応用：選んだ倍率（3倍＝30 人）で起こし、照らしは 9倍", async ({ page }) => {
+  const errs = errorsOf(page);
+  const x = await open(page, "F-01");
+  await x.getByTestId("xbar-pred").getByRole("radio", { name: /^3倍/ }).click();
+  await x.getByTestId("xbar-to-run").click();
+  await expect(x.getByText("30 人の平均").first()).toBeVisible();
+  await x.getByTestId("xbar-run-1000").click();
+  await expect(x.getByTestId("xbar-k2")).toHaveText("1000 組");
+  await x.getByTestId("xbar-to-observe").click();
+  await expect(x.getByTestId("exp-verdict")).toContainText("✗ 予測と違った");
+  await expect(x.getByTestId("exp-verdict")).toContainText("「9倍」");
+  await expect(x.getByTestId("xbar-ratio")).toContainText("1÷√3＝0.58");
   expect(errs).toEqual([]);
 });

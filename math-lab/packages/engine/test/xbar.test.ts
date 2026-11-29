@@ -5,6 +5,8 @@
 // 3 再現できない（Math.random）：同じ種なら同じ並び
 // 4 反例の仕組み（組の全員に同じずれ）が独立の場合と区別できない：共通のずれを入れると、標準偏差が σ/√n より大きく、n を増やしても縮まない
 // 5 範囲の外で黙って数を返す：理由つきで止まる
+// 6 ±c×標準誤差に入る正確な確率（B-02 の照らし）の誤り：手で求めた値（二項の和・指数 n＝1）と、種つきで 20 万組を取った割合の両方と比べる
+// 検出の確かめ（6。2026-11-30）：さいころの目を 0〜5 にする・二山の平均の標準偏差を √n で割り忘れる・二項の p の項を落とすと落ちることを見た
 // 検出の確かめ（2026-11-30）：標準誤差を σ÷n にすると 2 が、共通のずれを入れないと 4 が、ベルヌーイの歪度の分子を (1−p) にすると 1 が落ちることを見た
 import { describe, expect, it } from "vitest";
 import {
@@ -17,6 +19,7 @@ import {
   sampleOne,
   summarizeMeans,
   xbarTheory,
+  xbarWithin,
   type Population,
 } from "../src";
 
@@ -89,5 +92,26 @@ describe("標本平均の実験", () => {
     let s = 0;
     for (let x = -500; x <= 2500; x += 1) s += popDensity(bi, x);
     expect(s).toBeCloseTo(1, 4);
+  });
+  it("6 μ±c×標準誤差に入る確率が、手で求めた値と、取った割合に合う", () => {
+    // 手で：指数・n＝1 は P(|X−5|≦2×5)＝P(X≦15)＝1−e^{−3}。0か1（p＝0.2・n＝30）の ±2SE は買った人数 2〜10 人（二項の和）
+    expect(xbarWithin({ shape: "expo", mean: 5 }, 1, 2)).toBeCloseTo(1 - Math.exp(-3), 10);
+    const binom = (k: number) => {
+      let c = 1;
+      for (let i = 0; i < k; i++) c = (c * (30 - i)) / (i + 1);
+      return c * 0.2 ** k * 0.8 ** (30 - k);
+    };
+    let b = 0;
+    for (let k = 2; k <= 10; k++) b += binom(k);
+    expect(xbarWithin({ shape: "bern", p: 0.2 }, 30, 2)).toBeCloseTo(b, 10);
+    for (const pop of POPS) {
+      const r = createRandom(41),
+        K = 200000,
+        th = xbarTheory(pop, 30);
+      let hit = 0;
+      for (let i = 0; i < K; i++) if (Math.abs(sampleMean(r, pop, 30) - th.mean) <= 2 * th.se + 1e-9) hit++;
+      const p = xbarWithin(pop, 30, 2);
+      expect(Math.abs(hit / K - p), pop.shape).toBeLessThan(5 * Math.sqrt((p * (1 - p)) / K));
+    }
   });
 });

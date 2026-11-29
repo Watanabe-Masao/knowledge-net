@@ -1,6 +1,7 @@
 // 標本平均の実験（中心極限定理の実験室。stats2-course の issue 609。渡辺さん 2026-11-30）：
 // 母集団（4つの形）から n 人分を種つきで取り、その平均（1組の x̄）を何組も並べる。画面を持たない純粋関数。
 // 母集団の形：右に長い（指数。待ち時間）・平ら（さいころの目）・0か1（買ったか）・二山（2つの売場の客。2つの正規の半々の混合）
+import { normalCdf } from "./lab";
 import { normal, type Random } from "./random";
 
 export type Population =
@@ -107,4 +108,62 @@ export function summarizeMeans(xs: number[], center: number, se: number) {
   const skew = sd > 0 ? xs.reduce((t, x) => t + ((x - mean) / sd) ** 3, 0) / k : 0;
   const within2 = xs.filter((x) => Math.abs(x - center) <= 2 * se).length;
   return { count: k, mean, sd, skew, within2 };
+}
+
+/** n 人の平均 X̄ が μ±c×標準誤差 に入る確率（正規分布の近似ではなく、母集団の形ごとの正確な値。B-02 の照らしの数）。
+ *  待ち時間（指数）：n 人の和はガンマ分布（形 n）→ ポアソンの和で累積。さいころ：n 個の目の和の分布を畳み込みで。
+ *  0か1：買った人数は二項分布。二山：n 人のうち右の山から来た人数 k（二項・1/2）ごとに、平均は正規分布（平均がずれ、分散 sd²/n） */
+export function xbarWithin(pop: Population, n: number, c: number): number {
+  const th = xbarTheory(pop, n);
+  const lo = th.mean - c * th.se,
+    hi = th.mean + c * th.se;
+  const eps = 1e-9; // 刻みの値が境目ちょうどのとき、内に数える
+  switch (pop.shape) {
+    case "expo": {
+      // P(S ≤ s)＝1−Σ_{j<n} e^{−x} x^j / j!（x＝s/θ、S は n 人の和）
+      const cdf = (m: number) => {
+        if (m <= 0) return 0;
+        const x = (n * m) / pop.mean;
+        let term = Math.exp(-x),
+          sum = term;
+        for (let j = 1; j < n; j++) {
+          term *= x / j;
+          sum += term;
+        }
+        return 1 - sum;
+      };
+      return cdf(hi) - cdf(lo);
+    }
+    case "die": {
+      let dist = [1]; // 和の分布（添え字＝和−n×1 ではなく、和そのものの 0 から）
+      for (let i = 0; i < n; i++) {
+        const next = Array.from({ length: dist.length + 6 }, () => 0);
+        dist.forEach((p, s0) => {
+          for (let f = 1; f <= 6; f++) next[s0 + f]! += p / 6;
+        });
+        dist = next;
+      }
+      return dist.reduce((t, p, sum) => (sum / n >= lo - eps && sum / n <= hi + eps ? t + p : t), 0);
+    }
+    case "bern": {
+      let t = 0,
+        lp = n * Math.log(1 - pop.p); // k＝0 の確率の対数
+      for (let k = 0; k <= n; k++) {
+        if (k > 0) lp += Math.log((n - k + 1) / k) + Math.log(pop.p / (1 - pop.p));
+        if (k / n >= lo - eps && k / n <= hi + eps) t += Math.exp(lp);
+      }
+      return t;
+    }
+    case "bimodal": {
+      const s = pop.sd / Math.sqrt(n);
+      let t = 0,
+        lp = n * Math.log(0.5);
+      for (let k = 0; k <= n; k++) {
+        if (k > 0) lp += Math.log((n - k + 1) / k);
+        const m = (k * pop.m2 + (n - k) * pop.m1) / n;
+        t += Math.exp(lp) * (normalCdf((hi - m) / s) - normalCdf((lo - m) / s));
+      }
+      return t;
+    }
+  }
 }
