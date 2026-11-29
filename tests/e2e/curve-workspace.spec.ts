@@ -192,6 +192,12 @@ test("連続の作業台：計算の札が重ならず面積の値が確率と�
   // 開く前の面積の札は「—」でなく、開くと値が出ると言う（渡辺さん 2026-11-29）
   await ws.getByRole("radio", { name: "計算", exact: true }).click();
   await expect(ws.getByTestId("ws-read-hint-0")).toHaveText("f(x) を開くと値が出る");
+  // 案内の札は1行を使い、案内は1行で収まる（2026-11-30 の iPhone で半分の幅に折り返した）
+  const hint = ws.getByTestId("ws-read-hint-0");
+  const [card, line] = [(await ws.getByTestId("ws-read-val-0").boundingBox())!, (await hint.boundingBox())!];
+  const read = (await ws.getByTestId("ws-read").boundingBox())!;
+  expect(card.width, "案内の札は1行（読む欄の幅）").toBeGreaterThan(read.width * 0.9);
+  expect(line.height, "案内は折り返さない").toBeLessThan(24);
   await ws.getByTestId("ws-formula").locator('[data-part="0"]').first().click();
   await ws.getByTestId("ws-break-f").click();
   await expect(ws.getByTestId("ws-read-hint-0")).toHaveCount(0);
