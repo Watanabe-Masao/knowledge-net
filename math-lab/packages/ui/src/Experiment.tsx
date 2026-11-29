@@ -35,6 +35,7 @@ import type { FormulaData } from "./Formula";
 import { Workspace, type WorkspaceData } from "./Workspace";
 import s from "./Experiment.module.css";
 import { ApplyTextsContext, WalkTextsContext, type ApplyTexts, type WalkTexts } from "./ApplyWalk";
+import { XbarEntry, type XbarDef } from "./ExperimentXbar";
 
 type Cond = { n: number; p: number };
 type Range = { min: number; max: number; step: number };
@@ -49,7 +50,7 @@ export type ExperimentTheme = {
   story?: string;
 };
 /** 実験室の定義。model で形が分かれる（binom：成功の回数の山、table：値の表の平均。#119） */
-export type ExperimentDef = BinomDef | TableDef;
+export type ExperimentDef = BinomDef | TableDef | XbarDef;
 export type BinomDef = {
   id: string;
   version: number;
@@ -225,6 +226,15 @@ export function Experiment(props: Props) {
       <ApplyTextsContext.Provider value={props.applyTexts}>
         {props.def.model === "table" ? (
           <TableEntry {...props} def={props.def} />
+        ) : props.def.model === "xbar" ? (
+          // 中心極限定理の実験室（stats2-course の issue 609）
+          <XbarEntry
+            def={props.def}
+            seed={props.seed}
+            onBack={props.onBack}
+            open={props.open}
+            found={(item) => foundOf(item as CatalogItem | undefined, props)}
+          />
         ) : (
           <BinomEntry {...props} def={props.def} />
         )}
