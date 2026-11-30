@@ -1,7 +1,7 @@
 // 画面のテスト（見本のデータ public/sample/stats2.json：教材の公開データの写し。scripts/sync-sample.mjs で版を固定する。stats2-course #209）。スマホ幅・ライト／ダーク・Notion の埋め込み（360×320）。地図・概念のページ・関係・図とラボ。式は viewer-formula、実験室は viewer-lab、応用は viewer-apply（issue 212 で分けた）
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { openTab } from "./sheet";
+import { openTab, revealTerm } from "./sheet";
 import { stubLabs, SRC, noErrors, tab, settle, fullSheet } from "./viewer-helpers";
 
 stubLabs();
@@ -217,6 +217,7 @@ test("概念のページ → 関係図 → 別の概念のページ、「戻る�
   await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
   await openTab(page.getByTestId("detail"), "関係");
   await page.getByTestId("map-open").click();
+  await revealTerm(page, "rm-term-stats2:TERM-poisson"); // 画面の外の語は指で引いて出す（入れ物はずらせない。stats2-course の issue 541）
   await page.getByTestId("relation-map").getByTestId("rm-term-stats2:TERM-poisson").click();
   await page.getByTestId("glance-open").click();
   await expect(page.getByTestId("detail").getByRole("heading", { name: "ポアソン分布", exact: true })).toBeVisible();

@@ -3,6 +3,7 @@
 // 見本は、教材が確率分布を関係図に移して公開したデータの写し（public/sample/stats2.json）をそのまま読む。
 // iPhone の Safari で崩れないかを見るため、この spec は WebKit でも走らせる（playwright.config.ts の webkit）
 import { test, expect, type Page } from "@playwright/test";
+import { revealTerm } from "./sheet";
 
 const T = (x: string) => `stats2:TERM-${x}`;
 const G = (x: string) => `stats2:GRP-dist-${x}`;
@@ -765,6 +766,8 @@ test("380px と埋め込み（360×320）でページが横にはみ出さず、
     });
     expect(gaps.length).toBeGreaterThan(0);
     expect(Math.min(...gaps), `${w}px でとなり合うカードの間が 44px 未満`).toBeGreaterThanOrEqual(43.5);
+    await revealTerm(page, `rm-term-${T("binom")}`);
+    await still(page);
     await m.getByTestId(`rm-term-${T("binom")}`).click();
     await still(page);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -786,4 +789,59 @@ test("380px と埋め込み（360×320）でページが横にはみ出さず、
     );
     expect(small.concat(badges), `${w}px で 44px 未満の押す所`).toEqual([]);
   }
+});
+
+// 確かめる対象：入れ物をブラウザがずらさない（overflow: clip）こと、キーボードで画面の外の語へ移るとアプリの寄る動きで見える所へ持ってくること
+//   （stats2-course の issue 541。渡辺さん 2026-11-26 の決定 D1）。
+// 想定する故障：Tab で見出し・語へ移ると入れ物が縦・横にずれ（前は 347px）、絵とアプリの数（押した所の判定・寄る動き）が食い違う。
+//   画面の外の語にフォーカスが移っても見えないまま。
+// 見つけ方：Tab を押し続け、毎回 入れ物の scrollLeft・scrollTop が 0、フォーカスした語が見えている所（入れ物と画面の重なり）の内側にあること。
+// 既存との違い：ほかのテストは指・クリックの操作。キーボードの移動はここだけ。
+// 検出の確かめ（2026-11-30）：overflow: clip を外すと scroll のずれで、onFocus の寄る動きを外すと「入れ物の内側」で落ちることを見た
+test("キーボードで移っても入れ物はずれず、画面の外の語は寄って見える所に来る", async ({ page }) => {
+  const m = await open(page);
+  let outside = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    const st = await m.evaluate((el) => {
+      const f = document.activeElement as HTMLElement | null;
+      const inMap = !!f && el.contains(f) && f !== el && !f.closest("[data-ui]");
+      const q = el.getBoundingClientRect();
+      const b = {
+        left: Math.max(q.left, 0),
+        top: Math.max(q.top, 0),
+        right: Math.min(q.right, innerWidth),
+        bottom: Math.min(q.bottom, innerHeight),
+      };
+      const r = f?.getBoundingClientRect();
+      const off = !!r && (r.right < b.left || r.left > b.right || r.bottom < b.top || r.top > b.bottom);
+      return {
+        sx: el.scrollLeft,
+        sy: el.scrollTop,
+        inMap,
+        id: f?.getAttribute("data-testid") ?? f?.tagName ?? "",
+        off,
+      };
+    });
+    expect([st.sx, st.sy], `Tab ${i + 1} 回目（${st.id}）で入れ物がずれた`).toEqual([0, 0]);
+    if (!st.inMap) continue;
+    await still(page);
+    const inside = await m.evaluate((el) => {
+      const f = document.activeElement as HTMLElement;
+      const q = el.getBoundingClientRect(),
+        r = f.getBoundingClientRect();
+      // 見えている所＝入れ物と画面の重なり
+      const b = {
+        left: Math.max(q.left, 0),
+        top: Math.max(q.top, 0),
+        right: Math.min(q.right, innerWidth),
+        bottom: Math.min(q.bottom, innerHeight),
+      };
+      return r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+    });
+    if (st.off) outside++;
+    expect(inside, `Tab ${i + 1} 回目（${st.id}）の語が入れ物の内側にない`).toBe(true);
+  }
+  // 確かめになっているか：40 回の間に、移った時点で画面の外にあった語が1つ以上ある
+  expect(outside).toBeGreaterThan(0);
 });
