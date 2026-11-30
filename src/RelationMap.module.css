@@ -2,7 +2,10 @@
    色は意味のある所だけ：選んだ語は主の色（--accent）、線と相手の枠は関係の種類の色（--k-*）、語の印は柱の色（--tint） */
 .map {
   position: relative;
+  /* ブラウザが入れ物をずらせない形（clip）。地図の位置を動かすのはアプリの数（x・y・倍率）だけにする。
+     hidden のままだと、Tab で語へ移る・テストが画面の外の語を押すときに入れ物がずれ、絵とアプリの数（押した所の判定・寄る動き）が食い違う（stats2-course の issue 541） */
   overflow: hidden;
+  overflow: clip;
   touch-action: none;
   overscroll-behavior: contain;
   background: var(--bg);

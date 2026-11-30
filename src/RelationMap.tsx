@@ -704,6 +704,29 @@ export default function RelationMap({
       aria-label={`${category}の関係図`}
       onPointerDown={down}
       onContextMenu={(e) => e.preventDefault()} // iPhone の長押しのメニューを出さない（線・語の長押しと取り合う）
+      onFocus={(e) => {
+        // キーボードで画面の外の語・見出しへ移ったときは、アプリの寄る動きで見える所へ持ってくる（入れ物はずらさない。
+        // stats2-course の issue 541。渡辺さん 2026-11-26 の決定 D1。docs/decisions.md）。指で押したときのフォーカスでは動かさない（原則 1）
+        const el = e.target as HTMLElement;
+        const o = vRef.current;
+        if (!o || !box.current || el === box.current || el.closest("[data-ui]") || !el.matches(":focus-visible"))
+          return;
+        const r = el.getBoundingClientRect(),
+          q = box.current.getBoundingClientRect();
+        // 見えている所＝入れ物と画面の重なり（入れ物は画面より大きいことがある）
+        const b = {
+          left: Math.max(q.left, 0),
+          top: Math.max(q.top, 0),
+          right: Math.min(q.right, window.innerWidth),
+          bottom: Math.min(q.bottom, window.innerHeight),
+        };
+        const pad = 12;
+        const dx =
+          r.left < b.left + pad ? b.left + pad - r.left : r.right > b.right - pad ? b.right - pad - r.right : 0;
+        const dy =
+          r.top < b.top + pad ? b.top + pad - r.top : r.bottom > b.bottom - pad ? b.bottom - pad - r.bottom : 0;
+        if (Math.abs(dx) + Math.abs(dy) > 0.5) go({ ...o, x: o.x + dx, y: o.y + dy });
+      }}
       onClickCapture={(e) => {
         if (dbl(e)) return;
         // 帯が引っ込んでいるとき：語のカードは1回で選び、帯も戻す（中身は同じ所）
