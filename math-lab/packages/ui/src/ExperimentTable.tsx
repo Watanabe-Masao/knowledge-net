@@ -39,7 +39,8 @@ import s from "./Experiment.module.css";
 export type TableTheme = {
   id: string;
   name: string;
-  icon: string;
+  /** 古いデータの場面の絵文字。画面には出さない（画面の原則 18。stats2-course の issue 625） */
+  icon?: string;
   unit?: string;
   story?: string;
   /** 値（くじの賞金・さいころの目）と、その呼び名（なければ値） */
@@ -503,7 +504,6 @@ export function TableLab({
             setTheme(t);
           }}
         >
-          <span aria-hidden="true">{t.icon}</span>
           {t.name}
         </button>
       ))}
@@ -592,9 +592,7 @@ export function TableLab({
         <section className={s.card}>
           <p className={s.h}>
             {theme.change}
-            <span>
-              {theme.icon} {theme.name}
-            </span>
+            <span>{theme.name}</span>
           </p>
           <div className={s.lanes}>
             {(
@@ -854,7 +852,7 @@ export function TableLab({
           <p className={s.h}>別のテーマで</p>
           {themeChips}
           <button type="button" className={s.rowBtn} onClick={() => go(0)}>
-            {theme.icon} {theme.name}：{theme.change}
+            {theme.name}：{theme.change}
           </button>
         </section>
         {def.counterexamples?.length ? (
@@ -979,7 +977,6 @@ export function TableSupportQ({
                 setTheme(t);
               }}
             >
-              <span aria-hidden="true">{t.icon}</span>
               {t.name}
             </button>
           ))}
@@ -1041,9 +1038,7 @@ export function TableSupportQ({
         <section className={s.card}>
           <p className={s.h}>
             引いた値
-            <span>
-              {theme.icon} {theme.name}
-            </span>
+            <span>{theme.name}</span>
           </p>
           <div className={s.draws} data-testid="exp-draws" key={rec.sets}>
             {last.length ? (
@@ -1331,7 +1326,6 @@ export function TableSameMeanQ({
                 setTheme(t);
               }}
             >
-              <span aria-hidden="true">{t.icon}</span>
               {t.name}
             </button>
           ))}
@@ -1370,9 +1364,7 @@ export function TableSameMeanQ({
         <section className={s.card}>
           <p className={s.h}>
             引いた値
-            <span>
-              {theme.icon} {theme.name}
-            </span>
+            <span>{theme.name}</span>
           </p>
           <div className={s.lanes}>
             {(
@@ -1714,7 +1706,6 @@ export function TableRareQ({
                 setTheme(t);
               }}
             >
-              <span aria-hidden="true">{t.icon}</span>
               {t.name}
             </button>
           ))}
@@ -2093,7 +2084,6 @@ export function TableLinearQ({
                 setTheme(t);
               }}
             >
-              <span aria-hidden="true">{t.icon}</span>
               {t.name}
             </button>
           ))}
@@ -2404,7 +2394,6 @@ export function TablePriceQ({
                 setTheme(t);
               }}
             >
-              <span aria-hidden="true">{t.icon}</span>
               {t.name}
             </button>
           ))}

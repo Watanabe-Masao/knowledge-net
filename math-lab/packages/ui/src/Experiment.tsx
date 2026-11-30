@@ -42,7 +42,8 @@ type Range = { min: number; max: number; step: number };
 export type ExperimentTheme = {
   id: string;
   name: string;
-  icon: string;
+  /** 古いデータの場面の絵文字。画面には出さない（画面の原則 18。stats2-course の issue 625） */
+  icon?: string;
   success: string;
   failure: string;
   unit?: string;
