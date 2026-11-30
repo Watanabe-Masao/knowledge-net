@@ -2247,3 +2247,19 @@
   font-size: 11px;
   fill: var(--ink-2);
 }
+/* 信頼区間の実験室の区間：含む区間は主の系列の色の実線、含まない区間は2つ目の色の点線（色だけで伝えない。原則 7） */
+.ciHit line {
+  stroke: var(--data-1);
+  stroke-width: 2;
+}
+.ciHit circle {
+  fill: var(--data-1);
+}
+.ciMiss line {
+  stroke: var(--data-2);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+.ciMiss circle {
+  fill: var(--data-2);
+}

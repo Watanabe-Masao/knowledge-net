@@ -67,6 +67,7 @@
 | 14 | 2026-11-15 | テーマの `linear` に任意の `unit`（変えた値の単位。なければテーマの単位）を足した。期待値の実験室 C-01 の買い上げ点数でポイントを「点」と出していた（学習者役のレビュー。stats2-course #401） |
 | 15 | 2026-11-30 | 実験室の model に `xbar`（標本平均の分布。中心極限定理の実験室）を足し、その定義 `experimentXbar`（vary.n・start.n・テーマの population＝expo・die・bern・bimodal の母集団・反例の mechanism＝組の全員に同じずれ common）を足した（stats2-course の issue 609。渡辺さん 2026-11-30）。新しい model なので画面を先に公開する |
 | 16 | 2026-11-30 | 場面・テーマの `icon`（絵文字）を必須から外した（binom・table・xbar のテーマ）。画面は出さない（画面の原則 18。stats2-course の issue 625。渡辺さん 2026-11-30「外して名前だけ」）。必須を緩める変更なので、画面（icon を読まない形）を先に公開する |
+| 17 | 2026-12-01 | 実験室の model に `ci`（信頼区間の実験室）を足し、その定義 `experimentCi`（vary.n・start.n・テーマの population＝normal・expo・bern・反例の mechanism＝bias〔取り方の偏り〕）を足した（stats2-course の issue 609。渡辺さん 2026-12-01「この案で」）。新しい model なので画面を先に公開する |
 
 ## v2（schema/kn-schema-v2.json）
 

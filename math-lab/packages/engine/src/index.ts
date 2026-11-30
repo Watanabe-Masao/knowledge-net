@@ -3,6 +3,7 @@ export { createRandom, normal, normalizeSeed, sampleWithout, shuffle, type Rando
 export * from "./formula";
 export * from "./continuous";
 export * from "./xbar";
+export * from "./ci";
 export {
   sampleDiscrete,
   runTrials,
