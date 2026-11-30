@@ -1,6 +1,7 @@
 // 中心極限定理の実験室（model: xbar。stats2-course の issue 609。渡辺さん 2026-11-30）：母集団（テーマの形）から n 人分を取り、
 // その平均を1組として何組も並べる。1回の実験の単位の呼び名は「1人分の値」「n 人の平均」「組」（回・セットと混ぜない。製本 ⑦ の 4）。
 // 問いの形：shape（形）・center（真ん中）・width（4倍で散らばり）・cover（±2×標準誤差に何組）・apply（3分の1にするには何倍）・pop（母集団の形どうし）・break:<反例>（独立が崩れる）。
+import type { CSSProperties } from "react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   createRandom,
@@ -113,29 +114,39 @@ const shapeOf = (pop: Population, n: number): string => (Math.abs(xbarTheory(pop
 
 /** n 人の平均を何組も起こす（種つき。100 組以上は 10 回に分けて続けて起こし、山が積み上がるのを見せる） */
 /** commonSd を渡すと組の全員に同じ上乗せ、eachSd を渡すと1人ずつ別々の上乗せ（どちらも標準偏差がその値の正規分布）が加わる（反例：同じ時刻に並んだ n 人と、ばらばらに選んだ n 人） */
-function useMeans(pop: Population, n: number, seed: number, commonSd?: number, eachSd?: number) {
+function useMeans(
+  pop: Population,
+  n: number,
+  seed: number,
+  commonSd?: number,
+  eachSd?: number,
+  /** 条件（n など）を変えたとき、前と同じ組の数をすぐ作り直す（観察の段のつまみ）。false なら空に戻す */
+  keep = false,
+) {
   const rng = useRef(createRandom(seed));
   const [xs, setXs] = useState<number[]>([]);
+  const count = useRef(0);
+  count.current = xs.length;
   const { start, stop } = useRunner();
+  const one = () =>
+    sampleMean(
+      rng.current,
+      pop,
+      n,
+      commonSd ? (r) => commonSd * normal(r) : undefined,
+      eachSd ? (r) => eachSd * normal(r) : undefined,
+    );
   useEffect(() => {
+    // 指を離したときに作り直す形（onPointerUp）は、iPhone で条件を変えたあとに空へ戻ることがあった（2026-11-30 の画面の録画：
+    // つまみを動かすと 30 人の平均の図が 0 組になった）。条件が変わったら、ここで同じ組の数を作り直す（原則 1：動かしたときだけ変わる）
     stop();
     rng.current = createRandom(seed);
-    setXs([]);
+    const k = keep ? count.current : 0;
+    setXs(Array.from({ length: k }, one));
   }, [JSON.stringify(pop), n, seed, commonSd, eachSd]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = (count: number) => {
     stop();
-    const draw = (m: number, cur: number[]) => [
-      ...cur,
-      ...Array.from({ length: m }, () =>
-        sampleMean(
-          rng.current,
-          pop,
-          n,
-          commonSd ? (r) => commonSd * normal(r) : undefined,
-          eachSd ? (r) => eachSd * normal(r) : undefined,
-        ),
-      ),
-    ];
+    const draw = (m: number, cur: number[]) => [...cur, ...Array.from({ length: m }, one)];
     if (count <= 10 || reduced()) {
       setXs((cur) => draw(count, cur));
       return;
@@ -314,8 +325,8 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
   const [nSlide, setNSlide] = useState(30);
   const [nA, nB] = pairOf(form, guess, nSlide);
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
-  const A = useMeans(pop, nA, seed0);
-  const Bm = useMeans(pop, nB, seed0 + 1);
+  const A = useMeans(pop, nA, seed0, undefined, undefined, stage === 2);
+  const Bm = useMeans(pop, nB, seed0 + 1, undefined, undefined, stage === 2);
   useEffect(() => setGuess(undefined), [theme]);
   const thA = xbarTheory(pop, nA),
     thB = xbarTheory(pop, nB),
@@ -541,7 +552,7 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
           />
           {!same && (
             <p className={s.muted} data-testid="xbar-zoom">
-              形を見るため、横軸は上の図より拡大している（{r2(wB.win[0])}〜{r2(wB.win[1])}）
+              形を見るため、横軸は上の図より拡大している（{sig(wB.win[0])}〜{sig(wB.win[1])}）
             </p>
           )}
           {(form === "shape" || form === "center") && (
@@ -554,9 +565,8 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
                 max={def.vary.n.max}
                 step={1}
                 value={nB}
+                style={{ "--fill": `${((nB - 2) / (def.vary.n.max - 2)) * 100}%` } as CSSProperties}
                 onChange={(e) => setNSlide(Number(e.target.value))}
-                onPointerUp={() => Bm.run(Math.max(100, A.xs.length))}
-                onKeyUp={() => Bm.run(Math.max(100, A.xs.length))}
                 aria-label="何人分を平均するか"
               />
             </label>
@@ -620,7 +630,7 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
             "n 人の平均は、n 人分の値を足して n で割った数。1人1人は独立に取るので、大きい値の人と小さい値の人が1組の中で混ざり、片側の偏りが打ち消し合う",
             Math.abs(sk1) > 1e-9
               ? `山の左右の偏り（歪度。0 なら左右対称、正なら右に長い）は、平均すると 1÷√n に小さくなる。1人分の歪度が ${r2(sk1)} なら、30 人の平均では ${r2(sk1)}÷√30＝${r2(sk1 / Math.sqrt(30))}。歪度が 0.5 より小さければ、左右対称に近いと見る（ここでの目安）`
-              : `${theme.name}は1人分の山がもともと左右対称（歪度 0）なので、歪度では変化が見えない。変わるのは山の形そのもの（${pop.shape === "die" ? "平らな形" : "2つの山"} が、真ん中が高い1つの山になる）`,
+              : `${theme.name}は1人分の山がもともと左右対称（歪度 0）なので、歪度では変化が見えない。変わるのは山の形そのもの（${pop.shape === "die" ? "平らな形" : "2つの山"}が、真ん中が高い1つの山になる）`,
             "だから、1人分の値の分布の形によらず、n を大きくすると平均の分布は左右対称の山（正規分布）に近づく。これが中心極限定理",
             "変わるのは平均の分布だけ。1人分の値の分布（図の上の山）は、何人調べても元の形のまま",
             "題の問いへの答え：何人分か平均すると、平均の分布の山は左右対称の山（正規分布）に近づく。近づき方が母集団の形で違うかは C-01（母集団の形が違うと、近づき方は同じ？）で確かめる",
@@ -714,7 +724,7 @@ export function XbarPopQ({ def, item, seed, onBack }: QProps) {
   const [n, setN] = useState(10);
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
   // テーマの数は定義で決まり、画面の間は変わらない（フックの数がそろう）
-  const runs = def.themes.map((t, i) => useMeans(t.population, n, seed0 + i)); // eslint-disable-line react-hooks/rules-of-hooks
+  const runs = def.themes.map((t, i) => useMeans(t.population, n, seed0 + i, undefined, undefined, stage === 2)); // eslint-disable-line react-hooks/rules-of-hooks
   const th = def.themes.map((t) => xbarTheory(t.population, n));
   const sums = runs.map((r, i) => summarizeMeans(r.xs, th[i]!.mean, th[i]!.se));
   const k = Math.min(...runs.map((r) => r.xs.length));
@@ -857,9 +867,8 @@ export function XbarPopQ({ def, item, seed, onBack }: QProps) {
               max={def.vary.n.max}
               step={1}
               value={n}
+              style={{ "--fill": `${((n - 1) / (def.vary.n.max - 1)) * 100}%` } as CSSProperties}
               onChange={(e) => setN(Number(e.target.value))}
-              onPointerUp={() => runAll(Math.max(100, k))}
-              onKeyUp={() => runAll(Math.max(100, k))}
               aria-label="何人分を平均するか"
             />
           </label>
@@ -941,8 +950,8 @@ export function XbarBreakQ({
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
   // 2つの起き方は、1人分の値の分布をそろえ（どちらも1人ずつに混み具合の上乗せがある）、独立かどうかだけを変える（反例は崩す条件を1つに）。
   // 独立：1人ずつ別々の時刻なので上乗せも別々。同じ時刻：組の全員に同じ上乗せ
-  const I = useMeans(pop, n, seed0, undefined, tau);
-  const C = useMeans(pop, n, seed0 + 1, tau);
+  const I = useMeans(pop, n, seed0, undefined, tau, stage === 2);
+  const C = useMeans(pop, n, seed0 + 1, tau, undefined, stage === 2);
   const th = xbarTheory(pop, n),
     sigma = popMoments(pop).sd;
   const sdI = Math.sqrt((sigma ** 2 + tau ** 2) / n),
@@ -1089,9 +1098,8 @@ export function XbarBreakQ({
               max={def.vary.n.max}
               step={1}
               value={n}
+              style={{ "--fill": `${((n - 1) / (def.vary.n.max - 1)) * 100}%` } as CSSProperties}
               onChange={(e) => setN(Number(e.target.value))}
-              onPointerUp={() => runBoth(Math.max(100, k))}
-              onKeyUp={() => runBoth(Math.max(100, k))}
               aria-label="何人分を平均するか"
             />
           </label>

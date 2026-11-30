@@ -53,6 +53,10 @@ test("A-01：1人分と 30 人の平均を同じ組の数で起こし、形の�
   await slider.fill("100");
   await expect(x.getByTestId("xbar-n")).toHaveText("100 人");
   await expect(x.getByTestId("xbar-skew-n")).toContainText("理論 0.2");
+  // n を変えると、同じ組の数（1000 組）ですぐ作り直す。前は指を離したとき（onPointerUp）に作り直す形で、iPhone では 0 組のまま残った
+  // （2026-11-30 の画面の録画）。fill は指を離す出来事を起こさないので、前の形ならここで落ちる（作り直しを外すと落ちることを見た）
+  await expect(x.getByTestId("xbar-band")).toContainText("いまの 1,000 組");
+  await expect(x.locator("p", { hasText: "100 人の平均" }).first()).toContainText("1000 組");
   await x.getByRole("button", { name: /理由を考える/ }).click();
   await expect(x.getByTestId("xbar-reason")).toContainText("2÷√30＝0.37");
   expect(errs).toEqual([]);
