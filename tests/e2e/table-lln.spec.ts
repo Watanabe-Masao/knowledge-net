@@ -50,11 +50,14 @@ test("B-01：倍々のくじ。予測（下・上・同じ）→ 3つの打ち�
     // 3つとも引くまでは観察へ進めない（1つ・2つ引いた時点でも）
     if (K !== 40) await expect(x.getByTestId("exp-to-observe")).toBeDisabled();
   }
-  // 1組＝1000 回で区切って 5 組。3つの打ち切りは別々の種で引く（同じ種だと 20 投と 40 投はほぼいつも同じ平均になる）
+  // 1組＝1000 回で区切って 5 組。3つの打ち切りは別々の実験で、それぞれの組の平均を出す（2つの打ち切りが同じ記録を指す誤りを見つける）。
+  // 前は「いちばん新しい組の平均」（小数2桁）だけを比べ、別々の実験でもたまたま同じ字になって落ちた（2026-11-30 の main の CI。10.3）。
+  // 5組の平均を全部比べる（40 投の記録を 20 投と同じにすると落ちることを見た。種を同じにするだけでは、表の大きさが違うので引きは同じにならない）
   const runs = await Promise.all([0, 1, 2].map((i) => x.getByTestId(`exp-lln-run-${i}`).innerText()));
   for (const r of runs) expect(r).toMatch(/^打ち切り \d+ 投：5 組/);
-  const last = (r: string) => r.match(/いちばん新しい組の平均 ([\d.]+)/)![1];
-  expect(last(runs[1]!)).not.toBe(last(runs[2]!));
+  const means = await Promise.all([1, 2].map((i) => x.getByTestId(`exp-lln-run-${i}`).getAttribute("data-means")));
+  expect(means[0]!.split(",")).toHaveLength(5);
+  expect(means[0]).not.toBe(means[1]);
   await x.getByTestId("exp-to-observe").click();
   const v = x.getByTestId("exp-verdict");
   await expect(v).toContainText("✗ 予測と違った");
