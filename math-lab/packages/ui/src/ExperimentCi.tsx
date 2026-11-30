@@ -118,8 +118,16 @@ function useIntervals(pop: CiPop, n: number, level: number, method: CiMethod, se
     }, 45);
   };
   const hits = ivs.filter((v) => v.covers).length;
-  const meanWidth = ivs.length ? ivs.reduce((a, v) => a + 2 * v.half, 0) / ivs.length : undefined;
-  return { ivs, run, hits, meanWidth };
+  const meanHalf = ivs.length ? ivs.reduce((a, v) => a + v.half, 0) / ivs.length : undefined;
+  const halves = ivs.map((v) => v.half);
+  const halfRange: [number, number] | undefined = ivs.length ? [Math.min(...halves), Math.max(...halves)] : undefined;
+  /** 予測の段に戻ったとき、2つの条件をそろえて空にする（作り直さずに観察へ進めない。本数をそろえる。⑦ の 2） */
+  const clear = () => {
+    stop();
+    rng.current = createRandom(seed);
+    setIvs([]);
+  };
+  return { ivs, run, hits, meanHalf, halfRange, clear };
 }
 
 /** 区間を縦に並べる図：新しい 40 本（上が新しい）。母数の線を縦に1本。含まない区間は2つ目の色の点線（色だけで伝えない。原則 7） */
@@ -172,69 +180,75 @@ function Stack({
 
 type QProps = { def: CiDef; item?: CatalogItem; seed?: number; onBack?: () => void };
 
-/** 問いごとの条件：比べる2つ（A＝元、B＝変えた方）。照らしの答え（選び肢の字）と、使えるテーマ */
+/** 問いごとの条件：比べる2つ（A＝元、B＝変えた方） */
 type Cond = { n: number; level: number; method: CiMethod; bias?: number; name: string };
+/** 反例 E-01 の照らしと考察を決める n（予測の問いで聞く人数。観察のつまみで動かしても照らしは変えない） */
+const BREAK_N = 160;
+/** 応用 F-01 の目標の誤差幅（購入額の σ＝800円 で (1.96×800÷100)²＝245.9 → 246 人） */
+const TARGET_HALF = 100;
 
 export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiForm | "break"; cx?: CiBreak }) {
   const [stage, setStage] = useState(0);
   const [reached, setReached] = useState(0);
-  const go = (i: number) => {
-    haptic();
-    setStage(i);
-    setReached((r) => Math.max(r, i));
-  };
-  // 使えるテーマ：σ を知っている作り方（z-known）は正規・指数、σ を知らない（tpoint）は正規だけ、反例はその仕組みの場面
+  // 使えるテーマ：σ を知っている作り方は正規・指数、σ を知らない（tpoint）と反例の偏りは正規だけ、割合（rare）は 0か1
   const themes = def.themes.filter((t) => {
     const sh = t.population.shape;
-    if (form === "break") return sh === "normal";
     if (form === "rare") return sh === "bern";
-    if (form === "tpoint") return sh === "normal";
+    if (form === "break" || form === "tpoint" || form === "apply") return sh === "normal";
     return sh !== "bern";
   });
   const [theme, setTheme] = useState(themes[0] ?? def.themes[0]!);
   const unit = theme.unit ?? "";
   const [guess, setGuess] = useState<number | undefined>(undefined);
-  const [nSlide, setNSlide] = useState(form === "break" ? 160 : 40);
+  const [nSlide, setNSlide] = useState(BREAK_N);
   useEffect(() => setGuess(undefined), [theme]);
-  const APPLY_M = [2, 4, 8] as const;
-  // めったに起きない割合（rare）：比べる元はテーマの p、変えた方は小さい p
   const popA = theme.population;
+  // めったに起きない割合（rare）：比べる元はテーマの p、変えた方は小さい p
   const popB: CiPop = form === "rare" && popA.shape === "bern" ? { shape: "bern", p: RARE_P } : popA;
   const wald = popA.shape === "bern";
+  const sigma = ciPopMoments(popA).sd;
+  const v = (x: number | undefined) => (x === undefined ? "—" : `${sig(x)}${unit}`);
+  // 応用（F-01）の選び肢：目標の誤差幅に要る人数（理論）と、その前後
+  const needN = Math.ceil(((1.959964 * sigma) / TARGET_HALF) ** 2);
+  const APPLY_N = [400, 100, needN];
   const conds: [Cond, Cond] = (() => {
     const m: CiMethod = wald ? "wald" : "z-known";
     switch (form) {
       case "cover":
+        return [
+          { n: 10, level: 0.95, method: m, name: "10 人から作る 95% 区間" },
+          { n: 40, level: 0.95, method: m, name: "40 人から作る 95% 区間" },
+        ];
       case "move":
         return [
-          { n: 10, level: 0.95, method: m, name: "10 個から作る 95% 区間" },
-          { n: 40, level: 0.95, method: m, name: "40 個から作る 95% 区間" },
+          { n: 25, level: 0.95, method: "z-known", name: "σ を知って作る区間（25 人）" },
+          { n: 25, level: 0.95, method: "t", name: "σ を知らず s で作る区間（25 人）" },
         ];
       case "width":
         return [
-          { n: 25, level: 0.95, method: m, name: "25 個から作る区間" },
-          { n: 100, level: 0.95, method: m, name: "100 個（4倍）から作る区間" },
+          { n: 25, level: 0.95, method: m, name: "25 人から作る区間" },
+          { n: 100, level: 0.95, method: m, name: "100 人（4倍）から作る区間" },
         ];
       case "level":
         return [
-          { n: 25, level: 0.95, method: m, name: "95% 区間（25 個）" },
-          { n: 25, level: 0.99, method: m, name: "99% 区間（25 個）" },
+          { n: 25, level: 0.95, method: m, name: "95% 区間（25 人）" },
+          { n: 25, level: 0.99, method: m, name: "99% 区間（25 人）" },
         ];
       case "tpoint":
         return [
-          { n: 5, level: 0.95, method: "t", name: "s と t の点（2.78）で作る区間" },
+          { n: 5, level: 0.95, method: "t", name: "s と 2.78（t 分布から決まる数）で作る区間" },
           { n: 5, level: 0.95, method: "z-s", name: "s と 1.96 のまま作る区間" },
         ];
       case "apply": {
-        const k = APPLY_M[guess ?? 0]!;
+        const n = APPLY_N[guess ?? 0]!;
         return [
-          { n: 25, level: 0.95, method: m, name: "25 個から作る区間" },
-          { n: 25 * k, level: 0.95, method: m, name: `${25 * k} 個（${k}倍）から作る区間` },
+          { n: 25, level: 0.95, method: m, name: "25 人から作る区間" },
+          { n, level: 0.95, method: m, name: `${n} 人から作る区間` },
         ];
       }
       case "break":
         return [
-          { n: nSlide, level: 0.95, method: m, name: `偏りのない取り方（${nSlide} 人）` },
+          { n: nSlide, level: 0.95, method: m, name: `偏りなく選ぶ（${nSlide} 人）` },
           { n: nSlide, level: 0.95, method: m, bias: cx?.mechanism.shift ?? 0, name: `偏った取り方（${nSlide} 人）` },
         ];
       case "rare":
@@ -248,78 +262,104 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
   const A = useIntervals(popA, cA.n, cA.level, cA.method, seed0, cA.bias ?? 0, stage === 2);
   const Bv = useIntervals(popB, cB.n, cB.level, cB.method, seed0 + 1, cB.bias ?? 0, stage === 2);
+  const go = (i: number) => {
+    haptic();
+    if (i === 0) {
+      // 予測し直すときは、2つとも空にする（前の区間を残したまま観察へ進めない。本数をそろえる）
+      A.clear();
+      Bv.clear();
+      setNSlide(BREAK_N);
+    }
+    setStage(i);
+    setReached((r) => (i === 0 ? 0 : Math.max(r, i)));
+  };
   const muA = ciPopMoments(popA).mean,
     muB = ciPopMoments(popB).mean;
   const covA = ciCoverage({ pop: popA, ...cA }),
     covB = ciCoverage({ pop: popB, ...cB });
-  const wA = ciWidth({ pop: popA, ...cA }),
-    wB = ciWidth({ pop: popB, ...cB });
+  const halfOf = (c: Cond, pop: CiPop) => {
+    const w = ciWidth({ pop, ...c });
+    return w === undefined ? undefined : w / 2;
+  };
+  const hA = halfOf(cA, popA),
+    hB = halfOf(cB, popB);
+  // 反例の照らしは、予測で聞いた n（160 人）で決める
+  const covBreak =
+    form === "break"
+      ? ciCoverage({ pop: popA, n: BREAK_N, level: 0.95, method: "z-known", bias: cx?.mechanism.shift ?? 0 })
+      : undefined;
   const k = Math.min(A.ivs.length, Bv.ivs.length);
-  // 図の横の窓：2つで同じ（A の理論の幅の2倍ずつ外へ。割合は 0〜1 の中、偏りは崩した方も入る所まで）
-  const win = ((): [number, number] => {
-    if (wald) return [0, Math.min(1, Math.max(muA, muB) * 3 + 0.05)];
-    const sd = ciPopMoments(popA).sd;
-    const h = (3.2 * sd) / Math.sqrt(Math.min(cA.n, cB.n));
+  // 図の横の窓：比べる2つで同じ横軸（割合の問いは p が違うので、条件ごとに 0 から）
+  const winOf = (mu: number): [number, number] => {
+    if (wald) return [0, Math.min(1, mu * 3.5 + 0.08)];
+    const h = (3.2 * sigma) / Math.sqrt(Math.min(cA.n, cB.n));
     const shift = Math.max(cA.bias ?? 0, cB.bias ?? 0);
     const lo = muA - h,
       hi = muA + h + shift;
     return [popA.shape === "expo" ? Math.max(0, lo) : lo, hi];
-  })();
-  const v = (x: number | undefined) => (x === undefined ? "—" : `${sig(x)}${unit}`);
+  };
   const pick = (t: CiTheme) => {
     haptic();
     setTheme(t);
   };
+  const sigmaNote =
+    popA.shape === "bern"
+      ? ""
+      : form === "tpoint" || form === "move"
+        ? form === "tpoint"
+          ? "σ（母集団の標準偏差）は分からないとする。"
+          : `σ（母集団の標準偏差）＝${v(sigma)}。片方は σ を知っているとして作り、もう片方は σ を知らないとして標本から作る。`
+        : `σ（母集団の標準偏差）＝${v(sigma)} は前の調べで分かっているとする。`;
   // 予測の選び肢と、理論の答え（選び肢の字で決める。並びは問いごとに変え、答えの位置を寄せない。⑦ の 3）
   const ch: { ask: string; choices: string[]; answer: string } = (() => {
     switch (form) {
       case "cover":
         return {
-          ask: `同じ作り方で 95% 区間を何本も作る。100 本あたり、母数（${theme.name}の本当の平均 ${v(muA)}）を含むのは何本くらい？`,
-          choices: ["約 50 本", "100 本全部", "約 95 本"],
-          answer: "約 95 本",
+          ask: `95% 区間（標本の平均 ±1.96×σ÷√n）を、同じ作り方で何本も作る。100 本あたり、母数（${theme.name}の本当の平均 ${v(muA)}）を含むのは何本くらい？`,
+          choices: ["50 本くらい", "100 本全部", "95 本くらい"],
+          answer: "95 本くらい",
         };
       case "move":
         return {
-          ask: "標本を取り直して区間を作り直すと、動くのはどれ？",
+          ask: "標本（客 25 人）を取り直して区間を作り直すと、動くのはどれ？",
           choices: ["区間", "母数（本当の平均）", "区間と母数の両方"],
           answer: "区間",
         };
       case "width":
         return {
-          ask: "25 個から作る区間と、4倍の 100 個から作る区間。区間の幅はどうなる？",
+          ask: "25 人から作る区間と、4倍の 100 人から作る区間。区間の幅はどうなる？",
           choices: ["半分になる", "4分の1になる", "変わらない"],
           answer: "半分になる",
         };
       case "level":
         return {
-          ask: "同じ 25 個から、95% 区間の代わりに 99% 区間を作る。区間の幅はどうなる？",
+          ask: "同じ 25 人から、95% 区間の代わりに 99% 区間を作る。区間の幅はどうなる？",
           choices: ["狭くなる", "変わらない", "広くなる"],
           answer: "広くなる",
         };
       case "tpoint":
         return {
-          ask: "σ を知らないので標本の標準偏差 s を使い、点は 1.96 のまま、5 個から 95% 区間を作る。100 本あたり、母数を含むのは？",
-          choices: ["約 95 本", "95 本より少ない", "95 本より多い"],
+          ask: "σ が分からないので、代わりに標本の標準偏差 s（n−1 で割って求める）を使い、数は 1.96（σ を知っているときに使う数）のまま、5 人から 95% 区間を作る。100 本あたり、母数（本当の平均）を含むのは？",
+          choices: ["95 本くらい", "95 本より少ない", "95 本より多い"],
           answer: "95 本より少ない",
         };
       case "apply":
         return {
-          ask: "25 個から作る区間の誤差幅（半分の幅）を、さらに半分にしたい。個数を何倍にする？",
-          choices: APPLY_M.map((m) => `${m}倍（${25 * m} 個）`),
-          answer: "4倍（100 個）",
+          ask: `誤差幅（区間の半分の幅。1.96×σ÷√n）を ${v(TARGET_HALF)} 以下にしたい。何人から作ればよい？（いちばん少ない人数）`,
+          choices: APPLY_N.map((n) => `${n} 人`),
+          answer: `${needN} 人`,
         };
       case "break":
         return {
-          ask: `${cx?.name ?? ""}。偏った取り方で ${nSlide} 人から 95% 区間を作ると、100 本あたり、本当の平均を含むのは？`,
-          choices: ["約 95 本", "半分くらい", "ずっと少ない（2割より下）"],
-          answer: covB! < 0.2 ? "ずっと少ない（2割より下）" : covB! < 0.8 ? "半分くらい" : "約 95 本",
+          ask: `${cx?.name ?? ""}。偏った取り方で ${BREAK_N} 人から 95% 区間を作ると、100 本あたり、本当の平均を含むのは？`,
+          choices: ["95 本くらい", "50 本くらい", "20 本より少ない"],
+          answer: covBreak! < 0.2 ? "20 本より少ない" : covBreak! < 0.8 ? "50 本くらい" : "95 本くらい",
         };
       case "rare":
         return {
-          ask: `買う人が 50人に1人（p＝${sig(muB)}）の商品で、30 人から買う人の割合の 95% 区間を作る。100 本あたり、本当の割合を含むのは？`,
-          choices: ["ずっと少ない（6割より下）", "約 95 本", "95 本より少し少ない"],
-          answer: covB! < 0.6 ? "ずっと少ない（6割より下）" : covB! < 0.93 ? "95 本より少し少ない" : "約 95 本",
+          ask: `買う人が 50人に1人（p＝${sig(muB)}）の商品で、30 人から買う人の割合の 95% 区間を作る（比べる相手は 5人に1人、p＝${sig(muA)}）。100 本あたり、本当の割合を含むのは？`,
+          choices: ["60 本より少ない", "95 本くらい", "95 本より少し少ない"],
+          answer: covB! < 0.6 ? "60 本より少ない" : covB! < 0.93 ? "95 本より少し少ない" : "95 本くらい",
         };
     }
   })();
@@ -331,7 +371,7 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
         {name}
         <span data-testid={testid}>{I.ivs.length ? `含む ${I.hits} / ${I.ivs.length} 本` : "0 本"}</span>
       </p>
-      <Stack ivs={I.ivs} mu={mu} win={win} label={name} unit={unit} />
+      <Stack ivs={I.ivs} mu={mu} win={winOf(mu)} label={name} unit={unit} />
     </section>
   );
   if (stage === 0) {
@@ -350,12 +390,17 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
           <p className={s.h}>
             場面<span>{theme.name}</span>
           </p>
-          {theme.story && <p className={s.story}>{theme.story}</p>}
+          {theme.story && (
+            <p className={s.story} data-testid="ci-story">
+              {theme.story}
+              {sigmaNote}
+            </p>
+          )}
           {cx && (
             <p className={s.story} data-testid="ci-break-text">
               {cx.name}：1人あたり {v(cx.mechanism.shift)}{" "}
               高めの客ばかりを選ぶ取り方。比べる相手は、客を偏りなく選ぶ取り方
-              {/* 反例の説明の文（cx.text）は結果を言うので、予測の段では出さず考察の段に出す（⑦：予測の前に答えを見せない） */}
+              {/* 反例の説明の文（cx.text）は結果を言うので、予測の段では出さない（⑦：予測の前に答えを見せない） */}
             </p>
           )}
         </section>
@@ -397,8 +442,7 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
         {card(cA.name, A, muA, "ci-k1")}
         {card(cB.name, Bv, muB, "ci-k2")}
         <p className={s.muted}>
-          1本の区間＝標本を1つ取って作る区間。どちらも同じ本数だけ作り、同じ横軸に新しい 40
-          本を並べる（含まない区間は点線）
+          1本の区間＝標本を1つ取って作る区間。どちらも同じ本数だけ作り、新しい 40 本を並べる（含まない区間は点線）
         </p>
       </>
     );
@@ -425,15 +469,17 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
   } else if (stage === 2) {
     const ok = guess === actual;
     const theory =
-      form === "width" || form === "apply"
-        ? `幅は 1÷√(個数の倍率) 倍：${v(wA)} → ${v(wB)}`
+      form === "width"
+        ? `誤差幅は 1÷√(人数の倍率) 倍：${v(hA)} → ${v(hB)}`
         : form === "level"
-          ? `幅は点の比 2.58÷1.96＝1.31 倍：${v(wA)} → ${v(wB)}`
+          ? `誤差幅は 2.58÷1.96＝1.31 倍：${v(hA)} → ${v(hB)}。含む割合は 95% → 99%`
           : form === "move"
             ? `母数 ${v(muA)} は決まった1つの値で、標本を取り直しても動かない`
-            : `100 本あたり ${per100(covB ?? 0)}（${cB.name}）`;
-    const fact =
-      form === "apply" ? `誤差幅を半分にするには「4倍」（理論：${theory}）` : `「${ch.answer}」（理論：${theory}）`;
+            : form === "apply"
+              ? `(1.96×${sig(sigma)}÷${TARGET_HALF})²＝${(((1.959964 * sigma) / TARGET_HALF) ** 2).toFixed(1)} なので ${needN} 人。選んだ ${cB.n} 人では誤差幅 ${v(hB)}`
+              : form === "break"
+                ? `100 本あたり ${per100(covBreak ?? 0)}（偏った取り方・${BREAK_N} 人）`
+                : `100 本あたり ${per100(covB ?? 0)}（${cB.name}）`;
     const tile = (id: string, name: string, got: string, th: string) => (
       <div data-testid={id}>
         {name}
@@ -442,17 +488,21 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
       </div>
     );
     const cov = (I: ReturnType<typeof useIntervals>) => (I.ivs.length ? pct(I.hits / I.ivs.length) : "—");
-    const bandCov = (p: number | undefined) =>
-      p === undefined ? "" : `±${Math.round(2000 * Math.sqrt((p * (1 - p)) / Math.max(1, k))) / 10} ポイント`;
+    const pts = (p: number | undefined) =>
+      p === undefined ? "—" : `±${Math.round(2000 * Math.sqrt((p * (1 - p)) / Math.max(1, k))) / 10} ポイント`;
+    const range = (r: [number, number] | undefined) => (r ? `${v(r[0])}〜${v(r[1])}` : "—");
+    const showCov = form !== "width" && form !== "apply" && form !== "move";
+    const showHalf = form === "width" || form === "apply" || form === "level";
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
-          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　{fact}。予測は「{ch.choices[guess!]}」。
+          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
+          {ch.choices[guess!]}」。
           <span className={s.shape}>
             {form === "move"
-              ? "2つの図の縦の線（母数）は、何本作っても同じ所にある。動いているのは区間の方"
-              : form === "width" || form === "apply" || form === "level"
-                ? "2つの図は同じ横軸。区間の長さと、下の平均の幅を比べる"
+              ? "2つの図の縦の線（母数）は、何本作っても同じ所にある。動いているのは区間の方（σ を知らないと、幅も1本ずつ違う）"
+              : showHalf
+                ? "2つの図は同じ横軸。区間の長さと、下の誤差幅を比べる"
                 : "下のタイルの「含む割合」を、理論と比べる。含まない区間（点線）は縦の線から外れている"}
           </span>
         </div>
@@ -478,16 +528,26 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
                 aria-label="何人から作るか"
               />
             </label>
+            <p className={s.muted} data-testid="ci-now">
+              いまの {nSlide} 人では、偏った取り方の区間が含む割合は理論 {pct(covB ?? 0)}（偏りなく選ぶと{" "}
+              {pct(covA ?? 0)}）。照らしは予測で聞いた {BREAK_N} 人のまま
+            </p>
           </section>
         )}
         <div className={s.tiles}>
-          {form === "width" || form === "apply" || form === "level" ? (
+          {form === "move" && (
             <>
-              {tile("ci-w-1", `平均の幅（${cA.name}）`, v(A.meanWidth), v(wA))}
-              {tile("ci-w-2", `平均の幅（${cB.name}）`, v(Bv.meanWidth), v(wB))}
-              {form === "level" && tile("ci-cov-2", `含む割合（${cB.name}）`, cov(Bv), pct(covB ?? 0))}
+              {tile("ci-h-1", `誤差幅（${cA.name}）`, range(A.halfRange), "どの区間も同じ")}
+              {tile("ci-h-2", `誤差幅（${cB.name}）`, range(Bv.halfRange), "標本ごとに違う")}
             </>
-          ) : (
+          )}
+          {showHalf && (
+            <>
+              {tile("ci-w-1", `誤差幅（${cA.name}）`, v(A.meanHalf), v(hA))}
+              {tile("ci-w-2", `誤差幅（${cB.name}）`, v(Bv.meanHalf), v(hB))}
+            </>
+          )}
+          {showCov && (
             <>
               {tile("ci-cov-1", `含む割合（${cA.name}）`, cov(A), covA === undefined ? "—" : pct(covA))}
               {tile("ci-cov-2", `含む割合（${cB.name}）`, cov(Bv), covB === undefined ? "—" : pct(covB))}
@@ -495,9 +555,11 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
           )}
         </div>
         <p className={s.muted} data-testid="ci-band">
-          {form === "width" || form === "apply" || form === "level"
-            ? `σ を知っている作り方なので、区間の幅はどの標本でも同じ（理論の値そのもの）。`
-            : `含む割合は、理論どおりでも、いまの ${k.toLocaleString()} 本では理論の上下 ${bandCov(covB)} に約95% が入る（ずれの目安。おおよそ）。`}
+          {showHalf ? "σ を知っている作り方なので、誤差幅はどの標本でも同じ（理論の値そのもの）。" : ""}
+          {showCov
+            ? `含む割合は、理論どおりでも、いまの各 ${k.toLocaleString()} 本では理論の上下 ${pts(covA)}（${cA.name}）・${pts(covB)}（${cB.name}）に約95% が入る（ずれの目安。おおよそ）。`
+            : ""}
+          {form === "move" ? "σ を知らない区間は、標本の標準偏差 s が標本ごとに違うので、誤差幅も1本ずつ違う。" : ""}
         </p>
       </>
     );
@@ -512,61 +574,68 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
         case "cover":
           return [
             "区間の両端は標本から計算する数なので、標本を取り直すたびに動く。母数は動かない",
-            "95% 区間の作り方は、標本を取る前に見て、作った区間が母数を含む確率が 0.95 になるように決めてある（X̄ が μ から ±1.96 標準誤差の中に入る確率が 0.95）",
-            "だから、同じ作り方で区間を何本も作ると、約 95% が母数を含む。10 個からでも 40 個からでも、この割合は変わらない（変わるのは幅）",
+            "95% 区間の作り方は、標本を取る前に見て、作った区間が母数を含む確率が 0.95 になるように決めてある（標本の平均 X̄ が μ から ±1.96×σ÷√n の中に入る確率が 0.95）",
+            "だから、同じ作り方で区間を何本も作ると、約 95% が母数を含む。10 人からでも 40 人からでも、この割合は変わらない",
+            ...(popA.shape === "expo"
+              ? [
+                  "待ち時間のように山が左右対称でない場面では、X̄ が正規分布に近いことを使った近似。n が大きいほど 95% に近い",
+                ]
+              : []),
             "手元の1本は、母数を含むか含まないかのどちらか。「この1本が 95% の確率で含む」のではなく、「この作り方なら 95% の区間が含む」",
             "題の問いへの答え：「95%」は、同じ作り方で区間を何本も作ったときに母数を含む割合。1本の区間の確率ではない",
           ];
         case "move":
           return [
             "母数（本当の平均）は、母集団で決まっている1つの値。分からないが、動かない",
-            "区間は標本から計算するので、取り直すたびに位置も（σ を知らなければ幅も）変わる",
+            "区間は標本から計算するので、取り直すたびに位置が変わる。σ を知らずに s で作ると、幅も1本ずつ変わる",
             "だから「区間が母数を含む確率」は、取る前の区間について言う。取ったあとの1本は、含むか含まないかが決まっている",
             "題の問いへの答え：取り直して動くのは区間で、母数は動かない",
           ];
         case "width":
           return [
-            `σ を知っている 95% 区間の幅は 2×1.96×σ÷√n（σ＝${v(ciPopMoments(popA).sd)} は1つの値の標準偏差）`,
-            "n を4倍にすると √4＝2 で割るので、幅は半分。4分の1ではない",
+            `σ を知っている 95% 区間の誤差幅は 1.96×σ÷√n（σ＝${v(sigma)}）`,
+            "n を4倍にすると √4＝2 で割るので、誤差幅は半分。4分の1ではない",
             "含む割合は 95% のまま。n を増やすと、同じ確かさで区間が狭くなる",
-            "題の問いへの答え：区間の幅は 1÷√n に比例する。個数を4倍にすると半分になる",
+            "題の問いへの答え：区間の幅は 1÷√n に比例する。人数を4倍にすると半分になる",
           ];
         case "level":
           return [
-            `95% の点は 1.96、99% の点は ${r2(ciPoint({ level: 0.99, method: "z-known", n: 25 }))}。点が大きいほど区間は広い`,
-            "幅は点に比例するので 2.58÷1.96＝1.31 倍。含む割合は 95% から 99% に上がる",
-            "確かさ（含む割合）を上げると幅が広がり、幅を狭くすると確かさが下がる。両方を上げるには n を増やす",
-            "題の問いへの答え：信頼係数を上げると区間は広くなる",
+            `確率点（標準正規分布で両側の真ん中に 95%・99% が入る境目）は、95% で 1.96、99% で ${r2(ciPoint({ level: 0.99, method: "z-known", n: 25 }))}`,
+            "誤差幅は確率点に比例するので 2.58÷1.96＝1.31 倍。含む割合は 95% から 99% に上がる",
+            "確かさ（含む割合）を上げると幅が広がり、幅を狭くすると確かさが下がる。両方を良くするには n を増やす",
+            "題の問いへの答え：信頼係数を上げると区間は広くなり、含む割合は 95% から 99% に上がる",
           ];
         case "tpoint":
           return [
             "σ の代わりに標本の標準偏差 s を使うと、s も標本ごとに揺れる。小さい s が出た標本では区間が狭くなりすぎる",
-            `(X̄−μ)÷(s÷√n) は標準正規分布ではなく、自由度 n−1 の t 分布に従う。n＝5 では、1.96 の中に入る確率は ${pct(covB ?? 0)} しかない`,
+            `(X̄−μ)÷(s÷√n) は標準正規分布ではなく、自由度 n−1 の t 分布に従う。n＝5 では、±1.96 の中に入る確率は ${pct(covB ?? 0)} しかない`,
             `t 分布の点（自由度4で ${r2(ciPoint({ level: 0.95, method: "t", n: 5 }))}）を使うと、含む確率がちょうど 95% に戻る`,
-            "n が大きいと t の点は 1.96 に近づくので、違いは小さくなる",
+            "n が大きいと t 分布の点は 1.96 に近づくので、違いは小さくなる",
             "題の問いへの答え：σ を知らないときは、s と t 分布の点で区間を作る",
           ];
         case "apply":
           return [
-            "誤差幅（区間の半分の幅）は 1.96×σ÷√n。n を m 倍にすると √m で割る",
-            "半分にしたいなら √m＝2、つまり m＝4。25 個なら 100 個にする",
-            "2倍では 1÷√2≒0.71 倍、8倍では 0.35 倍になる",
-            "題の問いへの答え：誤差幅を半分にするには個数を4倍にする。k 分の1にするには k² 倍",
+            "誤差幅は 1.96×σ÷√n。これを目標の幅 d 以下にするには √n ≧ 1.96×σ÷d",
+            `両辺を2乗して n ≧ (1.96×σ÷d)²。σ＝${v(sigma)}、d＝${v(TARGET_HALF)} なら ${(((1.959964 * sigma) / TARGET_HALF) ** 2).toFixed(1)} なので、${needN} 人`,
+            `${needN} 人のときの誤差幅は ${v(halfOf({ ...cA, n: needN }, popA))}。100 人では ${v(halfOf({ ...cA, n: 100 }, popA))} で足りない`,
+            "誤差幅を k 分の1にするには人数を k² 倍。精度を上げるには、人数を2乗で増やす必要がある",
+            `題の問いへの答え：誤差幅を ${v(TARGET_HALF)} 以下にするには ${needN} 人から作る`,
           ];
         case "break":
           return [
             "区間の幅は、偶然の揺れ（標準誤差）だけを表す。取り方の偏り（いつも高めの客を選ぶ）は幅に入らない",
             `偏った取り方では、区間の真ん中が本当の平均から ${v(cx?.mechanism.shift ?? 0)} ずれたまま。n を増やすと区間は狭くなるが、ずれは残る`,
             "だから n を増やすほど、狭い区間がまるごと本当の平均から外れ、含む割合が下がる",
-            "「95%」が言えるのは、偏りのない取り方（無作為に選ぶ）をしたとき。n を増やしても偏りは直らない",
-            ...(cx ? [`${cx.name}：${cx.text}`] : []),
-            `題の問いへの答え：偏った取り方では、${nSlide} 人に増やしても含む割合は ${pct(covB ?? 0)} しかない`,
+            `n が小さいと区間が広く、ずれが幅に隠れるので差は小さい（10 人では ${pct(ciCoverage({ pop: popA, n: 10, level: 0.95, method: "z-known", bias: cx?.mechanism.shift ?? 0 }) ?? 0)}）`,
+            "「95%」が言えるのは、偏りなく選んだとき。n を増やしても偏りは直らない",
+            `題の問いへの答え：偏った取り方では、${BREAK_N} 人に増やしても含む割合は ${pct(covBreak ?? 0)} しかない`,
           ];
         case "rare":
           return [
-            `p＝${sig(muB)} で 30 人だと、買った人が0人の標本がよく出る（確率 ${pct((1 - muB) ** 30)}）`,
+            `p＝${sig(muB)} で 30 人だと、買う人の期待値は np＝${sig(30 * muB)} 人。買った人が0人の標本がよく出る（確率 ${pct((1 - muB) ** 30)}）`,
             "0人なら p̂＝0 で、区間 p̂±1.96√(p̂(1−p̂)÷n) は幅0の [0, 0]。本当の p を含まない",
             "この区間は、成功と失敗の数が十分にあって p̂ の分布が正規分布に近いときの近似。p が0に近く n が小さいと、名目の 95% に届かない",
+            `p＝${sig(muA)}（np＝${sig(30 * muA)} 人）なら ${pct(covA ?? 0)} で、名目の 95% に近い`,
             `題の問いへの答え：p＝${sig(muB)}・30 人では、95% と名乗る区間でも含むのは ${pct(covB ?? 0)}。成功と失敗の数（np・n(1−p)）が十分かを確かめてから使う`,
           ];
       }
