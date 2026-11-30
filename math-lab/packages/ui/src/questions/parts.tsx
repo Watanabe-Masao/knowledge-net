@@ -79,11 +79,26 @@ export function Lane({
       <div className={s.set} data-testid={testid}>
         {(last ?? Array(n).fill(null)).map((v, i) => (
           <span key={i} className={v === null ? s.slot : v ? s.hit : s.miss} style={{ "--i": i } as CSSProperties}>
-            {v === null ? "" : v ? theme.icon : "・"}
+            {v === null ? "" : v ? <HitMark /> : "・"}
           </span>
         ))}
       </div>
     </div>
+  );
+}
+/** 起きた（成功）の印：線のチェック（場面の絵文字を出さない。画面の原則 18。stats2-course の issue 625） */
+function HitMark() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" data-testid="hit-mark">
+      <path
+        d="M3.5 8.5l3 3 6-7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 export function RunButtons({

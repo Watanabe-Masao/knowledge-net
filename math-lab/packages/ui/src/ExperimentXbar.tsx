@@ -23,7 +23,8 @@ type Range = { min: number; max: number; step: number };
 export type XbarTheme = {
   id: string;
   name: string;
-  icon: string;
+  /** 古いデータの場面の絵文字。画面には出さない（画面の原則 18。stats2-course の issue 625） */
+  icon?: string;
   unit?: string;
   story?: string;
   population: Population;
@@ -379,7 +380,6 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
         <div className={s.themes} role="radiogroup" aria-label="テーマ">
           {def.themes.map((t) => (
             <button key={t.id} type="button" role="radio" aria-checked={t.id === theme.id} onClick={() => pick(t)}>
-              <span aria-hidden="true">{t.icon}</span>
               {t.name}
             </button>
           ))}
@@ -766,9 +766,7 @@ export function XbarPopQ({ def, item, seed, onBack }: QProps) {
         <div className={s.tiles}>
           {def.themes.map((t) => (
             <section key={t.id} className={s.card}>
-              <p className={s.h}>
-                <span aria-hidden="true">{t.icon}</span> {t.name}
-              </p>
+              <p className={s.h}>{t.name}</p>
               <PopPic pop={t.population} label={`${t.name}の1人分の値の分布`} compact />
             </section>
           ))}

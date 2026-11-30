@@ -720,7 +720,6 @@ function Frame({
               <select value={table!.id} onChange={(e) => onScene?.(e.target.value)} data-testid="ws-scene">
                 {model.tables.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.icon ? `${t.icon} ` : ""}
                     {t.name}
                   </option>
                 ))}
