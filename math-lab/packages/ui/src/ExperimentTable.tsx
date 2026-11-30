@@ -2791,7 +2791,7 @@ export function TableLlnQ({
             組ごとの平均<span>1組＝{N.toLocaleString()} 回</span>
           </p>
           {Ks.map((K, i) => (
-            <p key={K} className={s.muted} data-testid={`exp-lln-run-${i}`}>
+            <p key={K} className={s.muted} data-testid={`exp-lln-run-${i}`} data-means={groups[i]!.join(",")}>
               {lab(i)}：
               {groups[i]!.length ? (
                 <>
