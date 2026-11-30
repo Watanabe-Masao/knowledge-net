@@ -16,6 +16,7 @@ import {
 } from "@math-lab/engine";
 import { FoundContext, LabShell, r2 } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
+import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
 import { useRunner } from "./runner";
 import s from "./Experiment.module.css";
@@ -1191,6 +1192,16 @@ export function XbarBreakQ({
   );
 }
 
+/** 一覧に出す問いの形の名前（前は全部「形」と出ていた。2026-12-01） */
+const XBAR_FORM_NAME: Record<string, keyof typeof FORM_NAMES> = {
+  shape: "shape",
+  center: "shift",
+  width: "spread",
+  cover: "prob",
+  apply: "spread",
+  pop: "compare",
+};
+
 /** 入口：テーマ体系（まとまり → 問い）。open のない問いは「まだ」 */
 export function XbarEntry(props: {
   def: XbarDef;
@@ -1214,7 +1225,7 @@ export function XbarEntry(props: {
         .filter((it) => !it.retired)
         .map((it) =>
           it.open && ((XBAR_FORMS as readonly string[]).includes(it.open) || it.open === "pop" || cxOf(it.open))
-            ? { id: it.open, key: short(it.id), form: "shape" as const, title: it.title }
+            ? { id: it.open, key: short(it.id), form: XBAR_FORM_NAME[it.open] ?? "break", title: it.title }
             : { id: it.id, key: short(it.id), form: "shape" as const, title: it.title, draft: true },
         ),
     }));
