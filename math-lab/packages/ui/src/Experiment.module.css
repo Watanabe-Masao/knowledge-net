@@ -2274,3 +2274,9 @@
 .bandLine {
   display: block;
 }
+
+/* ポアソン分布の実験室（stats2-course の issue 609）：問いで見る件数の棒（0件・6件以上・受けきれない枠）。名前を棒の上に添える（色だけで伝えない。原則 7） */
+.cntHi {
+  fill: var(--data-2);
+  fill-opacity: 0.85;
+}

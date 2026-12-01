@@ -37,6 +37,7 @@ import s from "./Experiment.module.css";
 import { ApplyTextsContext, WalkTextsContext, type ApplyTexts, type WalkTexts } from "./ApplyWalk";
 import { XbarEntry, type XbarDef } from "./ExperimentXbar";
 import { CiEntry, type CiDef } from "./ExperimentCi";
+import { CountEntry, type CountDef } from "./ExperimentCount";
 
 type Cond = { n: number; p: number };
 type Range = { min: number; max: number; step: number };
@@ -52,7 +53,7 @@ export type ExperimentTheme = {
   story?: string;
 };
 /** 実験室の定義。model で形が分かれる（binom：成功の回数の山、table：値の表の平均。#119） */
-export type ExperimentDef = BinomDef | TableDef | XbarDef | CiDef;
+export type ExperimentDef = BinomDef | TableDef | XbarDef | CiDef | CountDef;
 export type BinomDef = {
   id: string;
   version: number;
@@ -231,6 +232,15 @@ export function Experiment(props: Props) {
         ) : props.def.model === "ci" ? (
           // 信頼区間の実験室（stats2-course の issue 609）
           <CiEntry
+            def={props.def}
+            seed={props.seed}
+            onBack={props.onBack}
+            open={props.open}
+            found={(item) => foundOf(item as CatalogItem | undefined, props)}
+          />
+        ) : props.def.model === "count" ? (
+          // ポアソン分布の実験室（stats2-course の issue 609）
+          <CountEntry
             def={props.def}
             seed={props.seed}
             onBack={props.onBack}

@@ -68,6 +68,7 @@
 | 15 | 2026-11-30 | 実験室の model に `xbar`（標本平均の分布。中心極限定理の実験室）を足し、その定義 `experimentXbar`（vary.n・start.n・テーマの population＝expo・die・bern・bimodal の母集団・反例の mechanism＝組の全員に同じずれ common）を足した（stats2-course の issue 609。渡辺さん 2026-11-30）。新しい model なので画面を先に公開する |
 | 16 | 2026-11-30 | 場面・テーマの `icon`（絵文字）を必須から外した（binom・table・xbar のテーマ）。画面は出さない（画面の原則 18。stats2-course の issue 625。渡辺さん 2026-11-30「外して名前だけ」）。必須を緩める変更なので、画面（icon を読まない形）を先に公開する |
 | 17 | 2026-12-01 | 実験室の model に `ci`（信頼区間の実験室）を足し、その定義 `experimentCi`（vary.n・start.n・テーマの population＝normal・expo・bern・反例の mechanism＝bias〔取り方の偏り〕）を足した（stats2-course の issue 609。渡辺さん 2026-12-01「この案で」）。新しい model なので画面を先に公開する |
+| 18 | 2026-12-02 | 実験室の model に `count`（件数。ポアソン分布の実験室）を足し、その定義 `experimentCount`（vary.n・start.n〔区切りの数〕・テーマは数える語だけ〔λ は問いが決める〕・反例の mechanism＝schedule〔割合が時刻で決まる：rates〕・streak〔続きやすい：lam・carry〕・split〔時間帯で分けて数える時間〕）を足した（stats2-course の issue 609。渡辺さん 2026-12-02）。新しい model なので画面を先に公開する |
 
 ## v2（schema/kn-schema-v2.json）
 
