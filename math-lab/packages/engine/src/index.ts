@@ -111,3 +111,14 @@ export {
   fCdf,
   fQuantile,
 } from "./dists";
+export {
+  aheadProb,
+  checkCount,
+  countHour,
+  countMoments,
+  countMomentsAt,
+  countPmf,
+  countPmfAt,
+  rateAt,
+  type CountProc,
+} from "./count";
