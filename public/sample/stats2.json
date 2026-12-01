@@ -2,7 +2,7 @@
  "schema": "kn-schema",
  "version": 2,
  "schema_revision": 19,
- "experiment_revision": 15,
+ "experiment_revision": 17,
  "course": {
   "id": "stats2",
   "title": "統計検定2級",
@@ -8089,8 +8089,7 @@
        1,
        1,
        1
-      ],
-      "icon": "🎲"
+      ]
      },
      {
       "id": "dice-compare",
@@ -8110,8 +8109,7 @@
        1,
        1,
        3
-      ],
-      "icon": "🎲"
+      ]
      }
     ]
    },
@@ -9885,8 +9883,7 @@
        1,
        1,
        1
-      ],
-      "icon": "🎲"
+      ]
      },
      {
       "id": "dice-compare",
@@ -9906,8 +9903,7 @@
        1,
        1,
        3
-      ],
-      "icon": "🎲"
+      ]
      },
      {
       "id": "basket",
@@ -9926,7 +9922,6 @@
        10,
        5
       ],
-      "icon": "🧺",
       "unit": "点"
      },
      {
@@ -9942,7 +9937,6 @@
        18,
        2
       ],
-      "icon": "🎟️",
       "unit": "円",
       "labels": [
        "はずれ",
@@ -24621,21 +24615,21 @@
        "n": 5,
        "k": 1
       },
-      "task": "当たりの割合（K÷N＝0.3）を保ったまま N を大きくすると、戻さず取り出す確率が、戻して取り出す二項分布の確率に近づく。補正（fpc）が1に近づくのを見る。"
+      "task": "当たりの割合（M÷N＝0.3）を保ったまま N を大きくすると、戻さず取り出す確率が、戻して取り出す二項分布の確率に近づく。補正（fpc）が1に近づくのを見る。"
      }
     }
    ],
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-hyper-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.svg?v=432758e5d0",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.dark.svg?v=4247feaea9",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.svg?v=14a746fffd",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.dark.svg?v=eefac456a5",
      "caption": "20個中6個（割合0.3）の箱から5個取る。戻さない方の分散は、戻す二項の ×0.789。"
     },
     {
      "id": "FIG-LAB-pois-rel-hyper-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.svg?v=39cf41d2ca",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.dark.svg?v=e89f63ed77",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.svg?v=31c76a82c3",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.dark.svg?v=ab46bbc9d4",
      "caption": "割合0.3のまま箱を大きくすると、補正 (N−n)/(N−1) が 1に近づく。"
     }
    ]
@@ -24770,27 +24764,27 @@
        "n": 5,
        "k": 1
       },
-      "task": "当たりの割合（K÷N＝0.3）を保ったまま N を大きくすると、戻さず取り出す確率が、戻して取り出す二項分布の確率に近づく。補正（fpc）が1に近づくのを見る。"
+      "task": "当たりの割合（M÷N＝0.3）を保ったまま N を大きくすると、戻さず取り出す確率が、戻して取り出す二項分布の確率に近づく。補正（fpc）が1に近づくのを見る。"
      }
     }
    ],
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-hyper-contrast-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.svg?v=432758e5d0",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.dark.svg?v=4247feaea9",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.svg?v=14a746fffd",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.dark.svg?v=eefac456a5",
      "caption": "20個中6個が当たりの箱から5個取る。戻さない（超幾何）と戻す（二項）で、平均はどちらも1.5。"
     },
     {
      "id": "FIG-LAB-pois-rel-hyper-contrast-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.svg?v=4409fdc7ed",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.dark.svg?v=93b0a393de",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.svg?v=644121a092",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.dark.svg?v=a62baf092f",
      "caption": "取る数を増やすと、戻さない方の分散は (N−n)/(N−1) 倍に小さくなる。"
     },
     {
      "id": "FIG-LAB-pois-rel-hyper-contrast-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.svg?v=c2459c9b92",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.dark.svg?v=c6a4555bff",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.svg?v=c57a94de87",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.dark.svg?v=bc3f9626c9",
      "caption": "全部取る（n＝N）と、当たりは必ず6個。戻さない方のばらつきは0。"
     }
    ]
@@ -28768,7 +28762,6 @@
     {
      "id": "coin",
      "name": "コインの表",
-     "icon": "🪙",
      "success": "表",
      "failure": "裏",
      "unit": "回",
@@ -28778,7 +28771,6 @@
     {
      "id": "shop",
      "name": "来店客が買う",
-     "icon": "🛒",
      "success": "買った",
      "failure": "見ただけ",
      "unit": "人",
@@ -28788,7 +28780,6 @@
     {
      "id": "check",
      "name": "検品で不良品",
-     "icon": "📦",
      "success": "不良品",
      "failure": "良品",
      "unit": "個",
@@ -28798,7 +28789,6 @@
     {
      "id": "shot",
      "name": "フリースロー",
-     "icon": "🏀",
      "success": "入った",
      "failure": "外れ",
      "unit": "本",
@@ -28808,7 +28798,6 @@
     {
      "id": "dice",
      "name": "さいころの6",
-     "icon": "🎲",
      "success": "6の目",
      "failure": "6以外の目",
      "unit": "回",
@@ -28818,7 +28807,6 @@
     {
      "id": "guess",
      "name": "4択を当てずっぽう",
-     "icon": "✍️",
      "success": "正解",
      "failure": "不正解",
      "unit": "問",
@@ -32329,7 +32317,6 @@
     {
      "id": "dice",
      "name": "さいころ",
-     "icon": "🎲",
      "values": [
       1,
       2,
@@ -32381,7 +32368,6 @@
     {
      "id": "basket",
      "name": "買い上げ点数",
-     "icon": "🧺",
      "unit": "点",
      "values": [
       1,
@@ -32431,7 +32417,6 @@
     {
      "id": "lottery",
      "name": "くじの賞金",
-     "icon": "🎟️",
      "unit": "円",
      "values": [
       0,
@@ -33156,7 +33141,6 @@
     {
      "id": "wait",
      "name": "待ち時間",
-     "icon": "⏱️",
      "unit": "分",
      "population": {
       "shape": "expo",
@@ -33167,7 +33151,6 @@
     {
      "id": "dice",
      "name": "さいころの目",
-     "icon": "🎲",
      "unit": "",
      "population": {
       "shape": "die"
@@ -33177,7 +33160,6 @@
     {
      "id": "buy",
      "name": "来店して買ったか",
-     "icon": "🛒",
      "unit": "",
      "population": {
       "shape": "bern",
@@ -33188,7 +33170,6 @@
     {
      "id": "shop2",
      "name": "2つの売場の客",
-     "icon": "🏬",
      "unit": "円",
      "population": {
       "shape": "bimodal",
@@ -33348,6 +33329,210 @@
      },
      "concept": "stats2:TERM-clt",
      "text": "同じ時刻に並んだ n 人の待ち時間を平均する。混んだ時刻なら全員長く、空いた時刻なら全員短いので、値どうしがそろって動き、独立でない。n を増やしても n 人の平均は「その時刻の混み具合」で決まる値に近づくだけで、平均の散らばりは σ÷√n まで縮まない。正規分布で近似するときに幅を狭く見積もる"
+    }
+   ]
+  },
+  {
+   "id": "stats2:EXP-ci",
+   "version": 1,
+   "title": "信頼区間 実験室",
+   "question": "「95%」は何の割合？",
+   "model": "ci",
+   "vary": {
+    "n": {
+     "min": 10,
+     "max": 400,
+     "step": 1
+    }
+   },
+   "start": {
+    "n": 40
+   },
+   "themes": [
+    {
+     "id": "spend",
+     "name": "購入額",
+     "unit": "円",
+     "population": {
+      "shape": "normal",
+      "mean": 3000,
+      "sd": 800
+     },
+     "story": "1人の1回の購入額。山は左右対称に近い。客を何人か選び、その平均から全店の本当の平均（3000円）を区間で推定する。"
+    },
+    {
+     "id": "buy",
+     "name": "来店して買ったか",
+     "unit": "",
+     "population": {
+      "shape": "bern",
+      "p": 0.2
+     },
+     "story": "来店した人が買えば 1、見ただけなら 0。買う人は 5人に1人。区間は買う人の割合 p を推定する"
+    }
+   ],
+   "catalog": [
+    {
+     "id": "A",
+     "title": "「95%」は何の割合？",
+     "items": [
+      {
+       "id": "stats2:ci-A-01",
+       "title": "95% 区間を100本作ると、本当の平均を含むのは何本？",
+       "finds": "同じ作り方で区間を何本も作ると、約95% が母数を含む。n を変えてもこの割合は変わらない",
+       "concept": "stats2:TERM-conf-level",
+       "related": [
+        "stats2:TERM-ci"
+       ],
+       "predict": "95% 区間を何本も作ったとき、100 本あたり母数を含む本数（約 50 本・100 本全部・約 95 本）",
+       "operate": "区間の本数（10 人と 40 人から作る2つを比べる）",
+       "judge": "「95% は区間の作り方の性質で、同じ作り方で何本も作ったときに母数を含む割合」であることを、別の場面（来店客の平均の滞在時間の区間など）で、区間を何本も作る形で説明できる",
+       "open": "cover"
+      },
+      {
+       "id": "stats2:ci-A-02",
+       "title": "取り直すと動くのは、区間か本当の平均か？",
+       "finds": "動くのは区間で、母数は動かない。手元の1本は、含むか含まないかのどちらか",
+       "concept": "stats2:TERM-ci",
+       "related": [
+        "stats2:TERM-conf-level"
+       ],
+       "predict": "標本を取り直して区間を作り直すと、動くのはどれか（区間・母数・両方）",
+       "operate": "区間の本数（1本ずつ作れる。σ を知って作る区間と、s で作る区間を比べる）",
+       "judge": "「この区間に母平均が入る確率は95%」という言い方のどこが違うかを、区間と母数のどちらが確率的に動くかから説明できる",
+       "open": "move"
+      }
+     ]
+    },
+    {
+     "id": "B",
+     "title": "区間の幅は何で決まる？",
+     "items": [
+      {
+       "id": "stats2:ci-B-01",
+       "title": "人数を4倍にすると、区間の幅はどうなる？",
+       "finds": "区間の幅は 1÷√n に比例する。4倍で半分",
+       "concept": "stats2:TERM-interval-est",
+       "related": [
+        "stats2:TERM-se"
+       ],
+       "predict": "25 人と 100 人から作る区間で、幅がどうなるか（半分・4分の1・変わらない）",
+       "operate": "区間の本数（2つの n は 25 人と 100 人に決めてある）",
+       "judge": "別の場面（9倍の人数で調べ直した支持率の区間など）で、幅がどれだけ狭くなるかを、標準誤差 σ÷√n から見積もれる",
+       "open": "width"
+      },
+      {
+       "id": "stats2:ci-B-02",
+       "title": "95% を 99% にすると、幅と含む割合はどうなる？",
+       "finds": "信頼係数を上げると、幅は広がり（1.31倍）、含む割合が上がる",
+       "concept": "stats2:TERM-conf-level",
+       "related": [
+        "stats2:TERM-interval-est"
+       ],
+       "predict": "同じ 25 人から 99% 区間を作ると、幅がどうなるか（狭くなる・変わらない・広くなる）",
+       "operate": "区間の本数",
+       "judge": "別の場面（90% 区間で報告された調査など）で、信頼係数を変えると幅と含む割合がどちらへ動くかを、確率点から説明し、両方を良くするには n を増やすと言える",
+       "open": "level"
+      }
+     ]
+    },
+    {
+     "id": "C",
+     "title": "σ を知らないとき",
+     "items": [
+      {
+       "id": "stats2:ci-C-01",
+       "title": "σ の代わりに s を使い、点は 1.96 のままだと？",
+       "finds": "n が小さいと 95% に届かない（n＝5 で約88%）。t 分布の点を使うと 95% に戻る",
+       "concept": "stats2:TERM-t",
+       "related": [
+        "stats2:TERM-conf-level"
+       ],
+       "predict": "s と 1.96 で 5 人から作った 95% 区間が、100 本あたり母数を含む本数（95 本くらい・95 本より少ない・95 本より多い）",
+       "operate": "区間の本数（2つの作り方：t 分布の点と 1.96）",
+       "judge": "別の場面（新商品を 8 店だけで試した売上の平均など、σ が分からず n が小さいとき）で、1.96 ではなく t 分布の点を使う理由を、s の揺れから説明できる",
+       "open": "tpoint"
+      }
+     ]
+    },
+    {
+     "id": "E",
+     "title": "前提条件と反例",
+     "items": [
+      {
+       "id": "stats2:ci-E-01",
+       "title": "偏った取り方で人数を増やすと、含む割合は？",
+       "finds": "区間の幅は偶然の揺れだけを表す。偏った取り方では、n を増やすほど狭い区間がまるごと外れ、含む割合が下がる",
+       "concept": "stats2:TERM-conf-level",
+       "related": [
+        "stats2:TERM-bias"
+       ],
+       "predict": "偏った取り方で 160 人から作った 95% 区間が、100 本あたり本当の平均を含む本数（95 本くらい・50 本くらい・20 本より少ない）",
+       "operate": "n（2つの取り方で同じ n）",
+       "judge": "別の場面（駅前だけで聞いた支持率など）で、n を増やしても区間が本当の値を含まない理由を、偏りと幅の違いから説明できる",
+       "open": "break:peak"
+      },
+      {
+       "id": "stats2:ci-E-02",
+       "title": "めったに起きない割合でも「95%」？",
+       "finds": "p が0に近く n が小さいと、割合の区間は名目の 95% に届かない。成功と失敗の数が十分かを確かめる",
+       "concept": "stats2:TERM-conf-level",
+       "related": [
+        "stats2:TERM-sample-prop"
+       ],
+       "predict": "p＝0.02 の割合を 30 人から推定した 95% 区間が、100 本あたり本当の割合を含む本数（60 本より少ない・95 本くらい・95 本より少し少ない）",
+       "operate": "区間の本数（p＝0.2 と p＝0.02 を比べる）",
+       "judge": "別の場面（不良品率 0.5% を 50 個で調べた区間など）で、np が足りるかを確かめ、足りないと区間が名目の 95% に届かない理由を、0 の標本の区間から説明できる",
+       "open": "rare"
+      }
+     ]
+    },
+    {
+     "id": "F",
+     "title": "応用",
+     "items": [
+      {
+       "id": "stats2:ci-F-01",
+       "title": "誤差幅を 100円以下にするには、何人調べる？",
+       "finds": "誤差幅 1.96σ÷√n を目標の幅以下にする n は (1.96σ÷幅)²。σ＝800円・100円なら 246 人",
+       "concept": "stats2:TERM-interval-est",
+       "related": [
+        "stats2:TERM-se"
+       ],
+       "predict": "誤差幅を 100円以下にするのに要るいちばん少ない人数（400 人・100 人・246 人）。選んだ人数で区間を作って確かめる",
+       "operate": "人数（予測で選ぶ）",
+       "judge": "別の場面（購入率を ±3 ポイントで知りたいときなど）で、目標の誤差幅から必要な n を (1.96σ÷誤差幅)² の形で求められる",
+       "open": "apply"
+      }
+     ]
+    }
+   ],
+   "links": {
+    "concepts": [
+     "stats2:TERM-conf-level",
+     "stats2:TERM-ci",
+     "stats2:TERM-interval-est",
+     "stats2:TERM-t",
+     "stats2:TERM-se",
+     "stats2:TERM-bias"
+    ],
+    "relations": [
+     "stats2:REL-conflevel-ci",
+     "stats2:REL-param-ci",
+     "stats2:REL-conflevel-intervalest"
+    ]
+   },
+   "counterexamples": [
+    {
+     "id": "peak",
+     "name": "ピークの時間だけ調べた",
+     "breaks": "同じ正規分布 N(μ, σ²) に従う",
+     "mechanism": {
+      "kind": "bias",
+      "shift": 200
+     },
+     "concept": "stats2:TERM-conf-level",
+     "text": "夕方のピークの時間だけ客を選ぶと、1人あたり 200円 高めの客ばかりになる。区間の幅は偶然の揺れだけを表し、取り方の偏りは入らない。n を増やすと区間は狭くなるが、真ん中は本当の平均から 200円 ずれたままなので、狭い区間がまるごと外れる"
     }
    ]
   }
