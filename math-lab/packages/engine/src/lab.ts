@@ -109,7 +109,7 @@ export function drawSet(rng: Random, m: Mechanism): number[] {
   return out;
 }
 
-const lnFact = (() => {
+export const lnFact = (() => {
   const t = [0];
   return (k: number) => {
     for (let i = t.length; i <= k; i++) t[i] = t[i - 1]! + Math.log(i);
