@@ -1,5 +1,4 @@
 // 信頼区間の実験室（model: ci。kn-experiment の改訂17。stats2-course の issue 609）。
-// 見本にはまだ EXP-ci がないので、教材の build が書き出した定義（fixtures/exp-ci.json）を見本に足して読む。教材の公開後に見本を取り込み、写しを外す。
 // 確かめる対象：問いごとの照らしが理論（engine の ciCoverage・ciWidth）から決まること、2つの条件を同じ本数で起こすこと、
 //   反例のつまみを指で動かしても同じ本数で作り直すこと（つまみは fill でなく指の操作で。docs/rollout.md の 2026-12-01 の直し）。
 // 想定する故障：照らしの選び肢の字と答えがずれる・幅の理論を σ/n にする・99% の点を 1.96 のままにする・t の区間と 1.96 の区間を取り違える・
@@ -7,10 +6,8 @@
 // 見つけ方：各問いで違う選び肢を選び、✗ と理論の文、タイルの理論の数（購入額 σ＝800円：誤差幅 314円・157円・412円、246 人で 99.9円、含む割合 95%・99%・87.8%・11.5%、割合 45.4%）。
 // 既存との違い：中心極限定理の実験室（xbar-shape.spec.ts）は別の model。区間の作り方と含む確率の正しさは engine の ci.test.ts。
 // 検出の確かめ（2026-12-01）：level の 99% 区間を 95% のまま作る・偏りを渡さない・つまみの作り直しを外す・反例の照らしをいまの n で決める・予測し直しで空にしないと落ちることを見た
-import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 
-const ci = JSON.parse(readFileSync("tests/e2e/fixtures/exp-ci.json", "utf8")) as { id: string };
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-ci");
 const errorsOf = (page: Page) => {
@@ -21,11 +18,6 @@ const errorsOf = (page: Page) => {
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    if (!d.experiments.some((e: { id: string }) => e.id === ci.id)) d.experiments.push(ci);
-    await r.fulfill({ json: d });
-  });
 });
 
 const open = async (page: Page, q: string) => {
