@@ -5,6 +5,7 @@
 // 3 起こした件数が理論とずれる（続きやすい起き方の遷移で、起きる確率が λ/n から外れる・割合の時刻の取り違え）→ 種つきで何千時間起こし、平均・分散が標準誤差の5倍以内
 // 4 反例の数（E-01・E-02 は平均3・分散約7）がずれる
 // 5 範囲の外は理由を言って止まる
+// 6 つながる起き方（excite）の確率の DP と、起こした件数がずれる（状態の進め方・前の1時間を回す所の取り違え）→ 種つきで何千時間起こした平均・分散と比べる
 import { describe, expect, it } from "vitest";
 import {
   checkCount,
@@ -19,6 +20,7 @@ import {
 
 const SCHED: CountProc = { kind: "schedule", rates: [5, 5, 5, 5, 5, 1, 1, 1, 1, 1], n: 3600 };
 const STREAK: CountProc = { kind: "streak", lam: 3, n: 3600, carry: 0.4 };
+const EXCITE: CountProc = { kind: "excite", lo: 1.3, hi: 12, m: 50, n: 600 };
 const SLOTS: CountProc = { kind: "slots", lam: 3, n: 60 };
 
 const momentsOf = (pmf: number[]) => {
@@ -91,5 +93,22 @@ describe("件数の実験", () => {
     expect(checkCount({ kind: "streak", lam: 3, n: 60, carry: 1 })).toMatch(/carry/);
     expect(checkCount({ kind: "schedule", rates: [], n: 60 })).toMatch(/1つもない/);
     expect(() => countPmf({ kind: "slots", lam: 0, n: 60 }, 5)).toThrow(/0より大きい/);
+  });
+
+  it("6 つながる起き方（E-02）：1時間の平均は約3・分散は平均の約3倍で、確率の DP と起こした数が合う", () => {
+    const pm = countPmf(EXCITE, 80);
+    expect(pm.reduce((a, x) => a + x, 0)).toBeCloseTo(1, 6);
+    const th = countMoments(EXCITE);
+    expect(th.mean).toBeGreaterThan(2.9);
+    expect(th.mean).toBeLessThan(3.1);
+    expect(th.variance / th.mean).toBeGreaterThan(2.5);
+    const r = createRandom(11);
+    const H = 3000;
+    const xs = Array.from({ length: H }, (_, h) => countHour(r, EXCITE, h));
+    const m = xs.reduce((a, x) => a + x, 0) / H;
+    const v = xs.reduce((a, x) => a + (x - m) ** 2, 0) / (H - 1);
+    expect(Math.abs(m - th.mean)).toBeLessThan(5 * Math.sqrt(th.variance / H));
+    expect(Math.abs(v - th.variance)).toBeLessThan(5 * Math.sqrt(2 / (H - 1)) * th.variance * 1.5);
+    expect(checkCount({ ...EXCITE, m: 600 } as CountProc)).toMatch(/m/);
   });
 });

@@ -5,7 +5,7 @@
 // 想定する故障：照らしの選び肢の字と答えがずれる・区切りの数を取り違える（0 件の理論が e⁻³ にならない）・上限のある数え方を二項にしない・
 //   分散の理論を λ² にする・2時間の枠を λ のまま数える・時刻の割合を乱数で選ぶ・時間帯で分けた数を取り違える・つまみを離すと 0 時間に戻る。
 // 見つけ方：各問いで選び肢を選び、✓／✗ と理論の文、タイルの理論の数（いちばん多い 2 件、0 件 100 時間あたり 2.8・5、6 件以上 0・8.4、
-//   分散 1・9、受けきれない枠 4.3%、昼の分散 5・ほか 1、続けて来る時間の分散 約 7）を見る。
+//   分散 1・9、受けきれない枠 4.3%、昼の分散 5・ほか 1、続けて来る時間の分散 約 9.4）を見る。
 // 既存との違い：件数の起き方と理論の正しさは engine の count.test.ts。ここは画面が理論の値を正しい所に出し、照らしを決めているか。
 // 見本にはまだ EXP-pois がないので、教材の build が書き出した定義（fixtures/exp-pois.json）を見本に足して読む。教材の公開後に見本を取り込み、写しを外す。
 import { readFileSync } from "node:fs";
@@ -130,11 +130,12 @@ test("E-01 昼に集中する来店：まとめると分散 7、時間帯で分�
   expect(errs).toEqual([]);
 });
 
-test("E-02 続けて来る：時間帯で分けても分散は平均より大きいまま", async ({ page }) => {
+test("E-02 続けて来る（1件来ると 5 分は割合が上がる）：時間帯で分けても分散は平均より大きいまま", async ({ page }) => {
   const x = await open(page, "E-02");
   await run(x, "戻る（平均と同じくらい）");
   await expect(x.getByTestId("exp-verdict")).toContainText("✗");
+  await expect(x.getByTestId("exp-verdict")).toContainText("「戻らない（平均より大きいまま）」");
   await x.getByTestId("count-split").getByRole("radio", { name: "時間帯で分けて数える" }).click();
   await expect(x.getByTestId("count-split-mean-1")).toContainText("理論 3");
-  await expect(x.getByTestId("count-split-var-1")).toContainText(/理論 6\.\d/);
+  await expect(x.getByTestId("count-split-var-1")).toContainText(/理論 9\.\d/);
 });

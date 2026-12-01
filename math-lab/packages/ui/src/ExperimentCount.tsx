@@ -49,7 +49,16 @@ type CountBreak = {
   name: string;
   breaks: string;
   /** schedule：割合が時刻で決まる（rates をくり返す）。streak：続けて来やすい（lam・carry）。split：時間帯で分けて数えるときの「昼」の時間 */
-  mechanism: { kind: "schedule" | "streak"; rates?: number[]; lam?: number; carry?: number; split?: number[] };
+  mechanism: {
+    kind: "schedule" | "streak" | "excite";
+    rates?: number[];
+    lam?: number;
+    carry?: number;
+    lo?: number;
+    hi?: number;
+    minutes?: number;
+    split?: number[];
+  };
   concept?: string;
   text: string;
 };
@@ -224,10 +233,20 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
   const [split, setSplit] = useState(false);
   useEffect(() => setGuess(undefined), [theme]);
   const slots = (lam: number, n = FINE): CountProc => ({ kind: "slots", lam, n });
+  // つながる起き方は 6 秒の区切り（600 個）で起こす（確率の DP を画面で速く求めるため。割合が上がる分数より十分細かい）
+  const EXC_N = 600;
   const breakProc: CountProc | undefined = cx
     ? cx.mechanism.kind === "schedule"
       ? { kind: "schedule", rates: cx.mechanism.rates ?? [LAM], n: FINE }
-      : { kind: "streak", lam: cx.mechanism.lam ?? LAM, n: FINE, carry: cx.mechanism.carry ?? 0 }
+      : cx.mechanism.kind === "excite"
+        ? {
+            kind: "excite",
+            lo: cx.mechanism.lo ?? 1,
+            hi: cx.mechanism.hi ?? 10,
+            m: Math.round(((cx.mechanism.minutes ?? 5) * EXC_N) / 60),
+            n: EXC_N,
+          }
+        : { kind: "streak", lam: cx.mechanism.lam ?? LAM, n: FINE, carry: cx.mechanism.carry ?? 0 }
     : undefined;
   const noon = cx?.mechanism.split ?? DEFAULT_SPLIT;
   const dayLen = cx?.mechanism.kind === "schedule" ? (cx.mechanism.rates?.length ?? 10) : 10;
@@ -386,7 +405,10 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
                     : `平均（${r2(countMoments(breakProc!).mean)}）と同じくらい`,
             }
           : {
-              ask: `${cx?.name ?? ""}：1${unit}来ると、続けてもう1${unit}来やすい（1時間の平均は ${LAM} ${unit}のまま）。昼の時間とほかの時間に分けて数えると、それぞれの分散は平均に戻る？`,
+              ask:
+                cx?.mechanism.kind === "excite"
+                  ? `${cx.name}：ふだんは 1時間に ${cx.mechanism.lo} ${unit}の割合。1${unit}来ると、その後 ${cx.mechanism.minutes} 分は 1時間に ${cx.mechanism.hi} ${unit}の割合に上がる（1時間の平均は約 ${r2(countMoments(breakProc!).mean)} ${unit}。どの時間帯も同じ）。昼の時間とほかの時間に分けて数えると、それぞれの分散は平均に戻る？`
+                  : `${cx?.name ?? ""}：1${unit}来ると、続けてもう1${unit}来やすい（1時間の平均は ${LAM} ${unit}のまま）。昼の時間とほかの時間に分けて数えると、それぞれの分散は平均に戻る？`,
               choices: ["戻る（平均と同じくらい）", "平均より小さくなる", "戻らない（平均より大きいまま）"],
               answer:
                 noonRatio > 1.3
@@ -791,17 +813,18 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
         case "break":
           return cx?.mechanism.kind === "schedule"
             ? [
-                "昼の時間だけ・ほかの時間だけを見ると、それぞれは割合が一定で、件数はポアソン分布（分散≒平均）",
-                `まとめて数えると、割合の違う時間が混ざる。分散＝時間の中のばらつきの平均＋時間ごとの平均のばらつき（${r2(countMoments(breakProc!).variance)}）。平均（${r2(countMoments(breakProc!).mean)}）より大きい`,
-                "「平均 λ のポアソン過程」と言えるのは、起きる平均の割合 λ が一定のとき。割合が時刻で変わるなら、1日をまとめて1つのポアソン分布にしてはいけない",
+                "昼の時間だけ・ほかの時間だけを見ると、それぞれは割合が一定で、件数はポアソン分布（分散≒平均）。1日の合計の件数もポアソン分布のまま",
+                `外れるのは、全部の時間帯から集めた「1時間の件数」の分布。割合の違う時間が混ざるので、分散＝時間の中のばらつきの平均＋時間ごとの平均のばらつき（${r2(countMoments(breakProc!).variance)}）になり、平均（${r2(countMoments(breakProc!).mean)}）より大きい`,
+                "「平均 λ のポアソン過程」と言えるのは、起きる平均の割合 λ が一定のとき。割合が時刻で変わるなら、1日の1時間をまとめて1つのポアソン分布にしてはいけない",
                 "時間帯で分けて数えると、それぞれはポアソン分布に戻る（観察の「時間帯で分けて数える」）",
+                "分散が平均より大きいことから、ポアソン過程の条件のどれかが崩れていることは分かるが、どれが崩れたかは分からない（E-02 の続けて来るクレームも同じように大きくなる）",
                 `題の問いへの答え：まとめて数えると分散は平均より大きい（${r2(countMoments(breakProc!).variance)}）`,
               ]
             : [
-                `1${unit}来ると続けて来やすいので、件数は「来ない時間」と「まとまって来る時間」に分かれ、分散が平均より大きくなる（約 ${r2(ratio)} 倍）`,
-                "これは割合が時刻で変わったせいではない。どの時間帯を取り出しても、同じように続けて来る",
+                `1${unit}来ると、そのあとしばらく来やすくなる。件数は「来ない時間」と「まとまって来る時間」に分かれ、分散が平均より大きくなる（約 ${r2(ratio)} 倍）`,
+                "これは割合が時刻で変わったせいではない。どの時間帯を取り出しても、同じように続けて来る。崩れているのは「重ならない時間の件数が互いに独立」",
                 "だから時間帯で分けて数えても、分散は平均に戻らない。割合が時刻で変わる反例（昼に集中する来店）とは、ここで見分けられる",
-                "件数の分散が平均より大きいことからは「ポアソン分布ではない」とまでしか言えない。どの条件が崩れたかは、時間帯で分けるなど、起き方を確かめて考える",
+                "分散が平均より大きいことから、ポアソン過程の条件のどれかが崩れていることは分かるが、どれが崩れたかは分からない。時間帯ごとに分けて見る・続けて起きているかを見る・同じ瞬間に重なっているか（団体で来るか）を見る、で切り分ける",
                 "題の問いへの答え：時間帯で分けても、分散は平均より大きいまま（互いに関係なく来る、が崩れている）",
               ];
       }
