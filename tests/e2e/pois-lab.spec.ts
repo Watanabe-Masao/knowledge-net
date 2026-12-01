@@ -116,7 +116,12 @@ test("E-01 昼に集中する来店：まとめると分散 7、時間帯で分�
   await run(x, "平均より大きい");
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   await expect(x.getByTestId("count-var-2")).toContainText("理論 7");
+  await expect(x.getByTestId("count-part-noon")).toHaveCount(0);
   await x.getByTestId("count-split").getByRole("radio", { name: "時間帯で分けて数える" }).click();
+  // 分けると図も替わる：2つ目の図が昼の時間とほかの時間の2つになり、それぞれ 500 時間（12-02 の確認：図が変わらないと効かなかったと受け取る）
+  await expect(x.getByTestId("count-part-noon")).toBeVisible();
+  await expect(x.getByTestId("count-h2")).toHaveText("500 時間");
+  await expect(x.getByTestId("count-h3")).toHaveText("500 時間");
   await expect(x.getByTestId("count-split-var-1")).toContainText("理論 4.99");
   await expect(x.getByTestId("count-split-mean-1")).toContainText("理論 5");
   await expect(x.getByTestId("count-split-var-2")).toContainText("理論 1");

@@ -12,6 +12,7 @@ import {
   countMoments,
   countMomentsAt,
   countPmf,
+  countPmfAt,
   createRandom,
   rateAt,
   type CountProc,
@@ -469,21 +470,27 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
               label: `${(APPLY_C[guess ?? 0] ?? needC) + 1} ${unit}以上（受けきれない）`,
             }
           : {};
-  const card = (c: Cond, I: ReturnType<typeof useCounts>, i: number, testid: string) => (
+  const card = (
+    c: Cond,
+    I: ReturnType<typeof useCounts>,
+    i: number,
+    testid: string,
+    part?: { name: string; xs: number[]; th: number[] },
+  ) => (
     <section className={s.card}>
       <p className={s.h}>
-        {c.name}
+        {part?.name ?? c.name}
         <span data-testid={testid} style={{ whiteSpace: "nowrap" }}>
-          {I.H ? `${I.H.toLocaleString()} ${per}` : `0 ${per}`}
+          {(part?.xs ?? I.xs).length ? `${(part?.xs ?? I.xs).length.toLocaleString()} ${per}` : `0 ${per}`}
         </span>
       </p>
       <Bars
-        xs={I.xs}
-        th={pmfs[i]!}
+        xs={part?.xs ?? I.xs}
+        th={part?.th ?? pmfs[i]!}
         kmax={kmax}
         hi={hiOf.hi}
         hiLabel={hiOf.label}
-        label={c.name}
+        label={part?.name ?? c.name}
         unit={unit}
         axis={
           form === "apply"
@@ -671,8 +678,45 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
                 : "目立たせた棒の高さを、点（理論）と下のタイルで比べる"}
           </span>
         </div>
+        {form === "break" && (
+          // 切り替えは図の上に置く。分けると、下の2つ目の図も昼の時間とほかの時間の2つに分かれる（図ごと替わる。12-02 の確認：図が変わらないと、押しても効かなかったと受け取りやすい）
+          <section className={s.card}>
+            <div className={s.choice} role="radiogroup" aria-label="数え方" data-testid="count-split">
+              {["まとめて数える", "時間帯で分けて数える"].map((t, i) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="radio"
+                  aria-checked={split === (i === 1)}
+                  onClick={() => {
+                    haptic();
+                    setSplit(i === 1);
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         {card(conds[0]!, A, 0, "count-h1")}
-        {two && card(conds[1]!, Bc, 1, "count-h2")}
+        {two &&
+          (form === "break" && split
+            ? [true, false].map((nn) => {
+                const hour = nn
+                  ? (noon[0] ?? 0)
+                  : (Array.from({ length: dayLen }, (_, h) => h).find((h) => !isNoon(h)) ?? 0);
+                return (
+                  <div key={String(nn)} data-testid={nn ? "count-part-noon" : "count-part-other"}>
+                    {card(conds[1]!, Bc, 1, nn ? "count-h2" : "count-h3", {
+                      name: `${cx?.name ?? ""}：${nn ? "昼の時間" : "ほかの時間"}`,
+                      xs: Bc.xs.filter((_, h) => isNoon(h) === nn),
+                      th: countPmfAt(breakProc!, hour, kmax),
+                    })}
+                  </div>
+                );
+              })
+            : card(conds[1]!, Bc, 1, "count-h2"))}
         {form === "limit" && (
           <section className={s.card}>
             <label className={s.peak}>
@@ -715,26 +759,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
             </label>
           </section>
         )}
-        {form === "break" && (
-          <section className={s.card}>
-            <div className={s.choice} role="radiogroup" aria-label="数え方" data-testid="count-split">
-              {["まとめて数える", "時間帯で分けて数える"].map((t, i) => (
-                <button
-                  key={t}
-                  type="button"
-                  role="radio"
-                  aria-checked={split === (i === 1)}
-                  onClick={() => {
-                    haptic();
-                    setSplit(i === 1);
-                  }}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
+
         <div className={s.tiles}>
           {form === "mode" &&
             tile(
