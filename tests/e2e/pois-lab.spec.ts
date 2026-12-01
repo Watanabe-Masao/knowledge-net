@@ -7,6 +7,7 @@
 // 見つけ方：各問いで選び肢を選び、✓／✗ と理論の文、タイルの理論の数（いちばん多い 2 件、0 件 100 時間あたり 2.8・5、6 件以上 0・8.4、
 //   分散 1・9、受けきれない枠 4.3%、昼の分散 5・ほか 1、続けて来る時間の分散 約 9.4）を見る。
 // 既存との違い：件数の起き方と理論の正しさは engine の count.test.ts。ここは画面が理論の値を正しい所に出し、照らしを決めているか。
+// 検出の確かめ（2026-12-02）：観察のつまみの作り直しを外す・昼の時間の分け方を取り違える・上側の確率を 1−Σ にして 0 とちょうど比べる形（公開前のレビューで見つかった形）に戻すと落ちることを見た。
 // 見本にはまだ EXP-pois がないので、教材の build が書き出した定義（fixtures/exp-pois.json）を見本に足して読む。教材の公開後に見本を取り込み、写しを外す。
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
@@ -87,8 +88,9 @@ test("A-02 区切りを細かくすると 0 件は約 5 時間に落ち着く。
 
 test("C-01 上限 5 件は 6 件以上が 0、上限なしは 100 時間あたり 8.4 時間", async ({ page }) => {
   const x = await open(page, "C-01");
-  await run(x, "どちらも 0 時間");
-  await expect(x.getByTestId("exp-verdict")).toContainText("✗");
+  // 正しい選び肢で ✓ になる（上側の確率を 1−Σ で出すと上限より上に 2e-16 が残り、逆に ✗ になった。公開前のレビュー 2026-12-02）
+  await run(x, "上限なしは約 8 時間（上限 5 件は 0 時間）");
+  await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   await expect(x.getByTestId("count-tail-1")).toContainText("理論 0");
   await expect(x.getByTestId("count-tail-2")).toContainText("理論 8.4");
   await expect(x.getByTestId("count-hi-label").first()).toContainText("6 件以上");
@@ -99,15 +101,19 @@ test("D-01 分散は平均と同じ（1 と 9）", async ({ page }) => {
   await run(x, /^平均と同じ/);
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   await expect(x.getByTestId("count-var-1")).toContainText("理論 1");
-  await expect(x.getByTestId("count-var-2")).toContainText("理論 8.98");
+  // ポアソン分布の理論 λ を出す（区切りの二項分布の 8.98 ではない）
+  await expect(x.getByTestId("count-var-2")).toContainText("理論 9");
+  await expect(x.getByTestId("count-var-2")).not.toContainText("8.98");
 });
 
 test("F-01 2時間の枠は 10 件まで受けられれば、受けきれない枠は 5% 以下", async ({ page }) => {
   const x = await open(page, "F-01");
-  await run(x, "12 件", false);
+  await run(x, "11 件", false);
   await expect(x.getByTestId("exp-verdict")).toContainText("✗");
   await expect(x.getByTestId("exp-verdict")).toContainText("「10 件」");
-  await expect(x.getByTestId("count-over")).toContainText("12 件まで");
+  await expect(x.getByTestId("count-over")).toContainText("11 件まで");
+  // 横軸は 2時間の枠の件数（1時間ではない）
+  await expect(x.getByTestId("count-bars")).toContainText("横：2時間の枠の件数");
 });
 
 test("E-01 昼に集中する来店：まとめると分散 7、時間帯で分けると平均≒分散に戻る", async ({ page }) => {

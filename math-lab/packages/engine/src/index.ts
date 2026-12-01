@@ -112,6 +112,7 @@ export {
   fQuantile,
 } from "./dists";
 export {
+  aheadProb,
   checkCount,
   countHour,
   countMoments,

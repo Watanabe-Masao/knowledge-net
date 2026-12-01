@@ -568,7 +568,7 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
             </label>
             <p className={s.muted} data-testid="ci-now">
               いまの {nSlide} 人では、偏った取り方の区間が含む割合は理論 {pct(covB ?? 0)}（偏りなく選ぶと{" "}
-              {pct(covA ?? 0)}）。照らしは予測で聞いた {BREAK_N} 人のまま
+              {pct(covA ?? 0)}）。答え合わせは、予測で聞いた {BREAK_N} 人で行った
             </p>
           </section>
         )}

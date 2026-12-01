@@ -6,6 +6,7 @@
 // 照らしはいつも理論（countPmf・countMoments）から決め、予測や実験の値で決めない。λ は問いが決める（テーマは数える語だけ）。
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
+  aheadProb,
   countBand,
   countHour,
   countMoments,
@@ -47,6 +48,9 @@ type CatalogItem = {
 type CountBreak = {
   id: string;
   name: string;
+  /** 反例の場面の数える語・場面の文（テーマの代わりに出す。テーマの「互いに関係なく来る」とぶつからないように） */
+  unit?: string;
+  story?: string;
   breaks: string;
   /** schedule：割合が時刻で決まる（rates をくり返す）。streak：続けて来やすい（lam・carry）。split：時間帯で分けて数えるときの「昼」の時間 */
   mechanism: {
@@ -91,7 +95,7 @@ const CAP_N = 5;
 const CAP_K = 6;
 const MV_LAMS = [1, 9];
 const APPLY_LAM = 6; // 2時間の枠（1時間に3件）
-const APPLY_C = [12, 10, 11];
+const APPLY_C = [10, 11, 9]; // 境目の下（9 件：8.4%）を入れ、いちばん少ないものを見当で選べないようにする（⑦ の 3）
 const FINE = 3600;
 const DEFAULT_SPLIT = [0, 1, 2, 3, 4];
 
@@ -152,6 +156,7 @@ function Bars({
   hiLabel,
   label,
   unit,
+  axis,
 }: {
   xs: number[];
   th: number[];
@@ -160,9 +165,11 @@ function Bars({
   hiLabel?: string;
   label: string;
   unit: string;
+  /** 横軸の名前（「1時間の件数」「2時間の枠の件数」） */
+  axis: string;
 }) {
   const W = 320,
-    H = 150,
+    H = 166,
     T = 18,
     B = 128;
   const n = xs.length;
@@ -197,11 +204,27 @@ function Bars({
       {th.map((p, k) => (
         <circle key={`t${k}`} cx={X(k) + bw / 2} cy={Y(p)} r={3} className={s.dot} />
       ))}
-      {hiKs.length > 0 && hiLabel && (
-        <text x={X(hiKs[0]!) + 2} y={12} className={s.tick} data-testid="count-hi-label">
-          {hiLabel}
-        </text>
-      )}
+      {hiKs.length > 0 &&
+        hiLabel &&
+        (() => {
+          // 名前は目立たせた棒の真上（理論の点と棒の高い方の上）。右の端なら右に寄せる
+          const k0 = hiKs[0]!;
+          const top = Math.min(...hiKs.map((k) => Math.min(Y(th[k] ?? 0), Y(share[k] ?? 0))));
+          const x0 = X(k0) + bw / 2;
+          // 右の端に寄せると名前が左の高い棒に重なるので、そのときは図のいちばん上に置く
+          const end = x0 > W - 90;
+          return (
+            <text
+              x={end ? W : x0}
+              y={end ? 11 : Math.max(11, top - 7)}
+              textAnchor={end ? "end" : x0 < 30 ? "start" : "middle"}
+              className={s.tick}
+              data-testid="count-hi-label"
+            >
+              {hiLabel}
+            </text>
+          );
+        })()}
       <line x1={0} x2={W} y1={B} y2={B} className={s.base} />
       {got.map((_, k) =>
         k % every === 0 ? (
@@ -210,9 +233,12 @@ function Bars({
           </text>
         ) : null,
       )}
-      {/* 数える語は右上に（目盛りの数と重ねない） */}
-      <text x={W} y={12} textAnchor="end" className={s.tick}>
-        横：1時間の{unit === "人" ? "人数" : "件数"}
+      {/* 凡例と横軸の名前は目盛りの下に（色と形だけで伝えない。原則 7） */}
+      <text x={0} y={B + 30} className={s.tick} data-testid="count-legend">
+        棒：数えた割合　●：理論
+      </text>
+      <text x={W} y={B + 30} textAnchor="end" className={s.tick}>
+        横：{axis}
         {over > 0 ? `（${kmax + 1}${unit}以上 ${over}）` : ""}
       </text>
     </svg>
@@ -226,11 +252,15 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
   const [stage, setStage] = useState(0);
   const [reached, setReached] = useState(0);
   const [theme, setTheme] = useState(def.themes[0]!);
-  const unit = theme.unit ?? "件";
+  // 反例と応用は場面を問いが持つ（テーマを切り替えない。反例の場面の数える語・文はその反例から。応用は窓口の問い合わせ）
+  const ownScene = form === "break" || form === "apply";
+  const unit = form === "break" ? (cx?.unit ?? "件") : form === "apply" ? "件" : (theme.unit ?? "件");
   const [guess, setGuess] = useState<number | undefined>(undefined);
   const [limitI, setLimitI] = useState(LIMIT_N.length - 1);
   const [mvLam, setMvLam] = useState(MV_LAMS[1]!);
-  const [split, setSplit] = useState(false);
+  // 反例 E-02 は、予測で聞いた「分けて数えた分散」から見せる（E-01 は「まとめて」から）
+  const splitFirst = form === "break" && cx?.mechanism.kind !== "schedule";
+  const [split, setSplit] = useState(splitFirst);
   useEffect(() => setGuess(undefined), [theme]);
   const slots = (lam: number, n = FINE): CountProc => ({ kind: "slots", lam, n });
   // つながる起き方は 6 秒の区切り（600 個）で起こす（確率の DP を画面で速く求めるため。割合が上がる分数より十分細かい）
@@ -274,7 +304,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
         return [{ proc: slots(APPLY_LAM, FINE * 2), name: `2時間の枠（平均 ${APPLY_LAM} ${unit}）` }];
       case "break":
         return [
-          { proc: slots(LAM), name: "どの時間も同じ割合・互いに関係なく来る" },
+          { proc: slots(LAM), name: "比べる側（割合が一定・互いに関係なく来る）" },
           { proc: breakProc!, name: cx?.name ?? "" },
         ];
     }
@@ -292,7 +322,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
       Bc.clear();
       setLimitI(LIMIT_N.length - 1);
       setMvLam(MV_LAMS[1]!);
-      setSplit(false);
+      setSplit(splitFirst);
     }
     setStage(i);
     setReached((r) => (i === 0 ? 0 : Math.max(r, i)));
@@ -321,13 +351,18 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
   })();
   const p0Fine = countPmf(slots(LAM), 0)[0]!;
   const p0Coarse = countPmf(slots(LAM, LIMIT_N[0]), 0)[0]!;
-  const tailOf = (p: CountProc, k: number) => 1 - countPmf(p, k - 1).reduce((a, x) => a + x, 0);
+  // 上側の確率は、1 から引かずに上の件数の確率を直接足す（1−Σ だと二項分布の上限より上に 2e-16 が残り、0 と比べられない。公開前のレビュー 2026-12-02）
+  const tailOf = (p: CountProc, k: number) =>
+    countPmf(p, k + 80)
+      .slice(k)
+      .reduce((a, x) => a + x, 0);
   const capTail = [tailOf(slots(LAM, CAP_N), CAP_K), tailOf(slots(LAM), CAP_K)];
   const needC = (() => {
     const pm = countPmf(slots(APPLY_LAM, FINE * 2), 40);
     let c = 0,
       cum = pm[0]!;
     while (1 - cum > 0.05) cum += pm[++c]!;
+    void cum;
     return c;
   })();
   const ratio = breakProc ? countMoments(breakProc).variance / countMoments(breakProc).mean : 1;
@@ -343,9 +378,9 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
     switch (form) {
       case "mode":
         return {
-          ask: `1時間に平均 ${MODE_LAM} ${unit}（時間帯によらず、互いに関係なく来る）。何時間もくり返して数えると、いちばん多い件数は？`,
-          choices: [`3 ${unit}（平均にいちばん近い）`, `2 ${unit}`, `1 ${unit}`],
-          answer: modeK === 3 ? `3 ${unit}（平均にいちばん近い）` : `${modeK} ${unit}`,
+          ask: `1時間に平均 ${MODE_LAM} ${unit}（1時間の平均件数を λ と書く。ここでは λ＝${MODE_LAM}）。1時間ごとに数えることを何時間もくり返すと、いちばん多い件数は？`,
+          choices: [`2 ${unit}`, `平均 ${MODE_LAM} を切り上げた 3 ${unit}`, `1 ${unit}`],
+          answer: modeK === 3 ? `平均 ${MODE_LAM} を切り上げた 3 ${unit}` : `${modeK} ${unit}`,
         };
       case "limit":
         return {
@@ -363,13 +398,15 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
                 : "0 時間に近づく",
         };
       case "cap": {
+        // 上限なしの側の数を変えて並べる（数も確かめる。公開前のレビュー）。答えは理論の数に近いもの
+        const cands = [1, Math.round(capTail[1]! * 100), 20];
         const c1 = "どちらも 0 時間",
-          c2 = `上限 ${CAP_N} ${unit}は 0 時間・上限なしは約 ${Math.round(capTail[1]! * 100)} 時間`,
-          c3 = `どちらも約 ${Math.round(capTail[1]! * 100)} 時間`;
+          c2 = `上限なしは約 ${cands[0]} 時間（上限 ${CAP_N} ${unit}は 0 時間）`,
+          c3 = `上限なしは約 ${cands[1]} 時間（上限 ${CAP_N} ${unit}は 0 時間）`;
         return {
           ask: `どちらも 1時間に平均 ${LAM} ${unit}。上限のある数え方（${CAP_N} 回の機会に、それぞれ確率 ${LAM / CAP_N} で来る）と、上限のない数え方。${CAP_K} ${unit}以上の時間は、100 時間あたり何時間？`,
           choices: [c2, c3, c1],
-          answer: capTail[0]! === 0 && capTail[1]! > 0.01 ? c2 : capTail[1]! < 0.01 ? c1 : c3,
+          answer: capTail[0]! < 1e-9 && capTail[1]! > 0.04 ? c3 : capTail[0]! < 1e-9 && capTail[1]! > 0.005 ? c2 : c1,
         };
       }
       case "mv": {
@@ -379,16 +416,16 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
         return {
           ask: `1時間に平均 ${MV_LAMS[0]} ${unit}と、平均 ${MV_LAMS[1]} ${unit}。件数のばらつき（分散）は、それぞれいくつくらい？`,
           choices: [
-            `平均によらず同じくらい`,
             `平均の2乗（${MV_LAMS[0]! ** 2} と ${MV_LAMS[1]! ** 2}）`,
             `平均と同じ（${MV_LAMS[0]} と ${MV_LAMS[1]}）`,
+            `平均によらず同じくらい`,
           ],
           answer: same ? `平均と同じ（${MV_LAMS[0]} と ${MV_LAMS[1]}）` : "平均によらず同じくらい",
         };
       }
       case "apply":
         return {
-          ask: `窓口に 1時間に平均 ${APPLY_LAM / 2} ${unit}（2時間の枠に平均 ${APPLY_LAM} ${unit}）。枠ごとに何${unit}まで受けられる体制にすれば、受けきれない枠が 5% 以下になる？（いちばん少ない件数）`,
+          ask: `窓口への問い合わせは 1時間に平均 ${APPLY_LAM / 2} ${unit}（時間帯によらず同じ割合で、互いに関係なく来る。2時間の枠では平均 ${APPLY_LAM} ${unit}）。枠ごとに何${unit}まで受けられる体制にすれば、受けきれない枠が 5% 以下になる？（いちばん少ない件数）`,
           choices: APPLY_C.map((c) => `${c} ${unit}`),
           answer: `${needC} ${unit}`,
         };
@@ -396,7 +433,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
         return cx?.mechanism.kind === "schedule"
           ? {
               ask: `${cx.name}：昼の ${noon.length} 時間は 1時間に平均 ${rateAt(breakProc!, noon[0] ?? 0)} ${unit}、ほかの時間は平均 ${rateAt(breakProc!, dayLen - 1)} ${unit}（1日の平均は ${r2(countMoments(breakProc!).mean)} ${unit}）。全部の時間をまとめて数えると、件数の分散は？`,
-              choices: [`平均（${r2(countMoments(breakProc!).mean)}）と同じくらい`, "平均より大きい", "平均より小さい"],
+              choices: ["平均より大きい", `平均（${r2(countMoments(breakProc!).mean)}）と同じくらい`, "平均より小さい"],
               answer:
                 ratio > 1.3
                   ? "平均より大きい"
@@ -407,7 +444,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
           : {
               ask:
                 cx?.mechanism.kind === "excite"
-                  ? `${cx.name}：ふだんは 1時間に ${cx.mechanism.lo} ${unit}の割合。1${unit}来ると、その後 ${cx.mechanism.minutes} 分は 1時間に ${cx.mechanism.hi} ${unit}の割合に上がる（1時間の平均は約 ${r2(countMoments(breakProc!).mean)} ${unit}。どの時間帯も同じ）。昼の時間とほかの時間に分けて数えると、それぞれの分散は平均に戻る？`
+                  ? `1${unit}来ると、そのあと ${cx.mechanism.minutes} 分は来やすくなる（どの時間帯も同じ起き方で、1時間の平均は約 ${r2(countMoments(breakProc!).mean)} ${unit}）。昼の時間（1日10時間のうち最初の5時間）とほかの時間に分けて数えると、それぞれの分散は平均に戻る？`
                   : `${cx?.name ?? ""}：1${unit}来ると、続けてもう1${unit}来やすい（1時間の平均は ${LAM} ${unit}のまま）。昼の時間とほかの時間に分けて数えると、それぞれの分散は平均に戻る？`,
               choices: ["戻る（平均と同じくらい）", "平均より小さくなる", "戻らない（平均より大きいまま）"],
               answer:
@@ -438,15 +475,34 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
         {c.name}
         <span data-testid={testid}>{I.H ? `${I.H.toLocaleString()} ${per}` : `0 ${per}`}</span>
       </p>
-      <Bars xs={I.xs} th={pmfs[i]!} kmax={kmax} hi={hiOf.hi} hiLabel={hiOf.label} label={c.name} unit={unit} />
+      <Bars
+        xs={I.xs}
+        th={pmfs[i]!}
+        kmax={kmax}
+        hi={hiOf.hi}
+        hiLabel={hiOf.label}
+        label={c.name}
+        unit={unit}
+        axis={
+          form === "apply"
+            ? `2時間の枠の${unit === "人" ? "人数" : "件数"}`
+            : `1時間の${unit === "人" ? "人数" : "件数"}`
+        }
+      />
     </section>
   );
-  const story = theme.story ? `${theme.story}` : "";
+  // 場面の文：反例はその反例の文、応用は問いの文に場面を書く。ほかはテーマの文に「時間帯によらず同じ割合で、互いに関係なく来るとする」を添える
+  const story =
+    form === "break"
+      ? (cx?.story ?? "")
+      : form === "apply"
+        ? ""
+        : `${theme.story ?? ""}時間帯によらず同じ割合で、互いに関係なく来るとする。`;
   let body: ReactNode, cta: ReactNode;
   if (stage === 0) {
     body = (
       <>
-        {def.themes.length > 1 && (
+        {!ownScene && def.themes.length > 1 && (
           <div className={s.themes} role="radiogroup" aria-label="テーマ">
             {def.themes.map((t) => (
               <button key={t.id} type="button" role="radio" aria-checked={t.id === theme.id} onClick={() => pick(t)}>
@@ -457,7 +513,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
         )}
         <section className={s.card}>
           <p className={s.h}>
-            場面<span>{theme.name}</span>
+            場面<span>{form === "break" ? (cx?.name ?? "") : form === "apply" ? "窓口" : theme.name}</span>
           </p>
           {story && (
             <p className={s.story} data-testid="count-story">
@@ -540,11 +596,11 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
         case "mode":
           return `いちばん起こりやすいのは ${modeK} ${unit}（確率 ${pct(countPmf(slots(MODE_LAM), modeK)[modeK]!)}）`;
         case "limit":
-          return `0 ${unit}の時間は 100 時間あたり ${per100(p0Coarse)} → ${per100(p0Fine)} 時間（e⁻³＝${per100(Math.exp(-3))}）`;
+          return `0 ${unit}の時間は 100 時間あたり ${per100(p0Coarse)} → ${per100(p0Fine)} 時間（e⁻³≒${Math.round(Math.exp(-3) * 10000) / 10000}）`;
         case "cap":
           return `${CAP_K} ${unit}以上は 100 時間あたり 上限 ${CAP_N}：${per100(capTail[0]!)}・上限なし：${per100(capTail[1]!)} 時間`;
         case "mv":
-          return `分散は ${MV_LAMS.map((l) => r2(countMoments(slots(l)).variance)).join(" と ")}（平均と同じ λ）`;
+          return `ポアソン分布の分散は λ：${MV_LAMS.join(" と ")}（平均と同じ）`;
         case "apply":
           return `${needC} ${unit}までなら受けきれない枠は ${pct(tailOf(slots(APPLY_LAM, FINE * 2), needC + 1))}（${needC - 1} ${unit}では ${pct(tailOf(slots(APPLY_LAM, FINE * 2), needC))}）`;
         case "break":
@@ -564,10 +620,13 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
     const shareOf = (I: ReturnType<typeof useCounts>, f: (k: number) => boolean) =>
       I.H ? I.xs.filter(f).length / I.H : undefined;
     // 揺れの目安：その件数の時間の数は二項分布 B(時間数, 確率) に従う（正確な分布で出す。docs/rollout.md 6）
+    // タイルと同じ単位で書く（100 時間あたり。応用は % ）。範囲は二項分布で数えた時間の数を、いまの時間数で割ったもの
     const band = (p: number, name: string, I: ReturnType<typeof useCounts>) => {
       if (I.H < 1) return undefined;
       const b = countBand(I.H, p);
-      return `${name}：${b.lo === b.hi ? b.lo : `${b.lo}〜${b.hi}`} ${per}／${I.H.toLocaleString()} ${per}（入る確率 ${pct(b.prob)}）`;
+      const f = (c: number) => (form === "apply" ? pct(c / I.H) : per100(c / I.H));
+      const r = b.lo === b.hi ? f(b.lo) : `${f(b.lo)}〜${f(b.hi)}`;
+      return `${name}：${r}${form === "apply" ? "" : " 時間（100 時間あたり）"}（入る確率 ${pct(b.prob)}）`;
     };
     const bandLines: (string | undefined)[] = (() => {
       switch (form) {
@@ -630,7 +689,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
             </label>
             <p className={s.muted} data-testid="count-now">
               いまの {LIMIT_N[limitI]!.toLocaleString()} 個では、0 {unit}の時間は理論 100 時間あたり{" "}
-              {per100(pmfs[1]![0]!)} 時間。照らしは予測で聞いた {FINE.toLocaleString()} 個のまま
+              {per100(pmfs[1]![0]!)} 時間。答え合わせは、予測で聞いた {FINE.toLocaleString()} 個で行った
             </p>
           </section>
         )}
@@ -727,7 +786,13 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
               const I = i === 0 ? A : Bc;
               return [
                 tile(`count-mean-${i + 1}`, `平均（${c.name}）`, num(I.mean), r2(mom[i]!.mean)),
-                tile(`count-var-${i + 1}`, `分散（${c.name}）`, num(I.variance), r2(mom[i]!.variance)),
+                tile(
+                  `count-var-${i + 1}`,
+                  `分散（${c.name}）`,
+                  num(I.variance),
+                  // 細かく区切った一定の割合は、ポアソン分布の理論 λ を出す（区切りの二項分布の 8.98 などを出さない）
+                  c.proc.kind === "slots" && c.proc.n >= FINE ? r2(c.proc.lam) : r2(mom[i]!.variance),
+                ),
               ];
             })}
           {form === "break" &&
@@ -756,9 +821,26 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
               ))}
             </>
           )}
-          {form === "mv" || form === "break"
-            ? "平均と分散も、数えるたびに少し揺れる。時間数を増やすと理論に近づく。"
-            : ""}
+          {bandLines.length === 2 ? "（2つのどちらかが外に出ることは、理論どおりでも最大で約 10% ある）" : ""}
+          {form === "mode" &&
+            A.H > 0 &&
+            (() => {
+              // いちばん高い棒が頂（2 件）から隣（3 件）にずれる確率（多項分布で正確に。時間数が多いと数えない）
+              const pm = countPmf(slots(MODE_LAM), 4);
+              const a = aheadProb(A.H, pm[modeK]!, pm[modeK + 1]!);
+              return a === undefined
+                ? ""
+                : `いちばん高い棒が ${modeK + 1} ${unit}にずれることも、理論どおりで約 ${pct(a)} ある（いまの ${A.H.toLocaleString()} 時間。100 時間なら約 ${pct(aheadProb(100, pm[modeK]!, pm[modeK + 1]!)!)}）。`;
+            })()}
+          {(form === "mv" || form === "break") &&
+            (() => {
+              // 分散の揺れの目安（おおよそ）：s² の標準偏差 ≒ √{(μ4 − σ⁴(H−3)/(H−1))/H}。ポアソン分布は μ4＝λ＋3λ²。±2 個ぶん
+              const lam = form === "mv" ? MV_LAMS[0]! : LAM;
+              const n0 = A.H;
+              if (n0 < 4) return "";
+              const sd = Math.sqrt((lam + 3 * lam * lam - (lam * lam * (n0 - 3)) / (n0 - 1)) / n0);
+              return `分散も数えるたびに揺れる。平均 ${lam} ${unit}のポアソン分布をいまの ${n0.toLocaleString()} 時間で数えると、分散はおおよそ ${r2(lam - 2 * sd)}〜${r2(lam + 2 * sd)}（4次の積率から求めたおおよその幅）。`;
+            })()}
         </p>
       </>
     );

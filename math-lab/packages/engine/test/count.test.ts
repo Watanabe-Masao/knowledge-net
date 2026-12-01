@@ -8,6 +8,7 @@
 // 6 つながる起き方（excite）の確率の DP と、起こした件数がずれる（状態の進め方・前の1時間を回す所の取り違え）→ 種つきで何千時間起こした平均・分散と比べる
 import { describe, expect, it } from "vitest";
 import {
+  aheadProb,
   checkCount,
   countHour,
   countMoments,
@@ -110,5 +111,29 @@ describe("件数の実験", () => {
     expect(Math.abs(m - th.mean)).toBeLessThan(5 * Math.sqrt(th.variance / H));
     expect(Math.abs(v - th.variance)).toBeLessThan(5 * Math.sqrt(2 / (H - 1)) * th.variance * 1.5);
     expect(checkCount({ ...EXCITE, m: 600 } as CountProc)).toMatch(/m/);
+  });
+
+  it("7 いちばん高い棒がずれる確率（aheadProb）：小さい H で多項分布を数え上げた値と同じ", () => {
+    // 別の道：H 回の (Np, Nq, その他) を全部数え上げる
+    const brute = (H: number, p: number, q: number) => {
+      const f = (n: number): number => (n <= 1 ? 1 : n * f(n - 1));
+      let t = 0;
+      for (let a = 0; a <= H; a++)
+        for (let b = 0; b + a <= H; b++)
+          if (b >= a) t += (f(H) / (f(a) * f(b) * f(H - a - b))) * p ** a * q ** b * (1 - p - q) ** (H - a - b);
+      return t;
+    };
+    for (const [H, p, q] of [
+      [10, 0.257, 0.214],
+      [15, 0.3, 0.3],
+      [12, 0.5, 0.1],
+    ] as const)
+      expect(aheadProb(H, p, q)!).toBeCloseTo(brute(H, p, q), 10);
+    // A-01：λ＝2.5 で 1000 時間なら、3 件の棒が 2 件以上になる確率は約 2〜3%
+    const pm = countPmf({ kind: "slots", lam: 2.5, n: 3600 }, 4);
+    const a = aheadProb(1000, pm[2]!, pm[3]!)!;
+    expect(a).toBeGreaterThan(0.01);
+    expect(a).toBeLessThan(0.05);
+    expect(aheadProb(5000, 0.2, 0.2)).toBeUndefined();
   });
 });
