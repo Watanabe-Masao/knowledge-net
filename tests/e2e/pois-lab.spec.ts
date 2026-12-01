@@ -8,11 +8,8 @@
 //   分散 1・9、受けきれない枠 4.3%、昼の分散 5・ほか 1、続けて来る時間の分散 約 9.4）を見る。
 // 既存との違い：件数の起き方と理論の正しさは engine の count.test.ts。ここは画面が理論の値を正しい所に出し、照らしを決めているか。
 // 検出の確かめ（2026-12-02）：観察のつまみの作り直しを外す・昼の時間の分け方を取り違える・上側の確率を 1−Σ にして 0 とちょうど比べる形（公開前のレビューで見つかった形）に戻すと落ちることを見た。
-// 見本にはまだ EXP-pois がないので、教材の build が書き出した定義（fixtures/exp-pois.json）を見本に足して読む。教材の公開後に見本を取り込み、写しを外す。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 
-const pois = JSON.parse(readFileSync("tests/e2e/fixtures/exp-pois.json", "utf8")) as { id: string };
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-pois");
 const errorsOf = (page: Page) => {
@@ -23,11 +20,6 @@ const errorsOf = (page: Page) => {
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    if (!d.experiments.some((e: { id: string }) => e.id === pois.id)) d.experiments.push(pois);
-    await r.fulfill({ json: d });
-  });
 });
 
 const open = async (page: Page, q: string) => {
