@@ -15,7 +15,7 @@ import {
   type FormulaNode,
 } from "../src";
 
-const all = formulas as (Formula & { concept: string; index: number })[];
+const all = formulas as (Formula & { concept: string; index: number; id?: string })[];
 const parses = (tex: string, trust = false) => katex.renderToString(tex, { throwOnError: true, trust, strict: false });
 const find = (id: string, i: number) => all.find((f) => f.concept === id && f.index === i)!;
 
@@ -37,7 +37,9 @@ describe("教材の式（stats2-course の35式）", () => {
     expect(t("TERM-binom", 1)).toBe("E(X)=np");
     expect(t("TERM-binom", 2)).toBe("V(X)=np(1-p)");
     expect(t("TERM-binom", 0)).toBe("P(X=k)={}_{n}\\mathrm{C}_{k}p^{k}(1-p)^{n-k}");
-    expect(t("TERM-uniform", 2)).toBe("V(X)=\\dfrac{(b-a)^{2}}{12}");
+    // 一様分布は区間の確率の式が入って並びが変わったので id で引く（2026-12-02）
+    const u = all.find((f) => f.id === "F-uniform-var")!;
+    expect(toTex(u.tree, { symbols: u.symbols })).toBe("V(X)=\\dfrac{(b-a)^{2}}{12}");
     expect(t("TERM-expo", 1)).toBe("P(X>x)=e^{-\\lambda x}");
     expect(t("TERM-cov", 1)).toBe("V(X+Y)=V(X)+V(Y)+2\\mathrm{Cov}(X,\\,Y)");
   });

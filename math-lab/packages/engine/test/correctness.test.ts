@@ -22,7 +22,7 @@ import {
   type FormulaSymbol,
 } from "../src";
 
-const all = formulas as (Formula & { concept: string; index: number })[];
+const all = formulas as (Formula & { concept: string; index: number; id?: string })[];
 const find = (id: string, i: number) => all.find((f) => f.concept === id && f.index === i)!;
 const rhsOf = (f: Formula) => (f.tree as { args: FormulaNode[] }).args[1]!;
 const resolve = (s: FormulaSymbol) =>
@@ -290,11 +290,13 @@ describe("式の中身：確率の和は1・期待値と分散は定義と一致
       for (let i = 0; i < n; i++) s += g(a + (i + 0.5) * h) * h;
       return s;
     };
-    const fu = find("TERM-uniform", 0),
-      Eu = find("TERM-uniform", 1),
-      Vu = find("TERM-uniform", 2);
-    const fe = find("TERM-expo", 0),
-      Ee = find("TERM-expo", 2);
+    // 式は id で引く（概念の中の並びは教材で式が増えると変わる。区間の確率の式が入って番号がずれた。2026-12-02）
+    const byId = (id: string) => all.find((f) => f.id === id)!;
+    const fu = byId("F-uniform-pdf"),
+      Eu = byId("F-uniform-mean"),
+      Vu = byId("F-uniform-var");
+    const fe = byId("F-expo-pdf"),
+      Ee = byId("F-expo-mean");
     fc.assert(
       fc.property(fc.double({ min: -5, max: 5, noNaN: true }), fc.double({ min: 0.1, max: 5, noNaN: true }), (a, w) => {
         const b = a + w,
