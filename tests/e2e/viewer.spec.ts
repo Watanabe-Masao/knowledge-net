@@ -480,14 +480,17 @@ test("分類のライブラリから分類を開き、骨格の概念は定義1�
       }).length,
   );
   expect(small).toBe(0);
-  // 実験の問いの数は、実験室のタブと同じ（使わない問いを除く）。見本では二項分布の問い 24 のうち 2 つが使わない印
+  // 実験の問いの数は、実験室のタブと同じ（使わない問いを除く）。見本では二項分布の問い 24 のうち 2 つが使わない印。
+  // 分類の数は、つなぐ概念の先頭がその分類の実験室すべての問いの和（二項分布とポアソン分布の実験室。2026-12-02 に足した）
   const items = await page.evaluate(async () => {
     const d = await (await fetch("sample/stats2.json")).json();
-    const x = d.experiments.find((e: any) => e.id === "stats2:EXP-binom-p");
-    const all = x.catalog.flatMap((g: any) => g.items);
-    return { all: all.length, live: all.filter((it: any) => !it.retired).length };
+    const cat = new Map(d.concepts.map((c: any) => [c.id, c.category]));
+    const xs = d.experiments.filter((e: any) => cat.get(e.links?.concepts?.[0]) === "確率分布");
+    const all = xs.flatMap((x: any) => (x.catalog ?? []).flatMap((g: any) => g.items));
+    return { all: all.length, live: all.filter((it: any) => !it.retired).length, labs: xs.length };
   });
   expect(items.all).toBeGreaterThan(items.live); // 使わない問いがある見本で確かめている
+  expect(items.labs).toBeGreaterThan(1); // 2つ以上の実験室の和で確かめている
   await expect(lib.getByTestId("lib-確率分布")).toContainText(`実験 ${items.live}`);
   // 語の印：教材のデータの icon（教材のサイトの icons/ の下）を mask で読み、ブラウザが実際に取り寄せる（分類を開いた中の一覧。issue 601）
   await lib.getByTestId("lib-確率分布").click();
