@@ -6,10 +6,13 @@
 // 3 偏りの反例：σ 既知の正規で偏り b があると、含む確率は Φ(z−b√n/σ)−Φ(−z−b√n/σ) で、n を増やすほど下がる
 // 4 再現できない：同じ種なら同じ区間
 // 5 範囲の外は理由を言って止まる
+// 6 含む本数の揺れ（countBand）の誤り：範囲に入る確率を、二項の確率を別の道（掛け算を1つずつ）で足した値と比べ、mass 以上で、端を1本削ると mass を下回る（いちばん狭い）こと、
+//   p が 0 に近いとき 0 本より下に出ないこと（正規の近似の故障。12-01 の指摘：380 人の反例で「約95%」が約84%）
 // 検出の確かめ（2026-12-01）：s を n で割る・t の自由度を n にする・Wald の √ を外すと 1 か 2 が、偏りの b√n/σ を bn/σ にすると 3 が落ちることを見た
 import { describe, expect, it } from "vitest";
 import {
   checkCiSpec,
+  countBand,
   ciCoverage,
   ciPoint,
   ciWidth,
@@ -100,5 +103,40 @@ describe("信頼区間の実験", () => {
     expect(checkCiSpec({ pop: NORM, n: 5, level: 1, method: "t" })).toMatch(/信頼係数/);
     expect(checkCiSpec({ pop: NORM, n: 5, level: 0.95, method: "wald" })).toMatch(/割合/);
     expect(() => makeInterval(createRandom(1), { pop: BUY, n: 5, level: 0.95, method: "t" })).toThrow(/範囲の外/);
+  });
+  it("6 含む本数の揺れは、二項の確率で範囲に入る確率が mass 以上のいちばん狭い範囲", () => {
+    // 二項の確率を、掛け算で1つずつ作る（countBand は対数の足し算。同じ誤りを共有しない）
+    // p が大きいときは 1−p で作って逆に並べる（(1−p)^k が 0 にあふれないように）
+    const pmf = (k: number, p: number): number[] => {
+      if (p > 0.5) return pmf(k, 1 - p).reverse();
+      const out = [Math.pow(1 - p, k)];
+      for (let j = 1; j <= k; j++) out.push((out[j - 1]! * (k - j + 1) * p) / (j * (1 - p)));
+      return out;
+    };
+    const sum = (a: number[], lo: number, hi: number) => a.slice(lo, hi + 1).reduce((x, y) => x + y, 0);
+    for (const [k, p] of [
+      [100, 0.95],
+      [100, 0.0018],
+      [100, 0.115],
+      [1000, 0.95],
+      [40, 0.5],
+      [100, 0.99],
+    ] as const) {
+      const b = countBand(k, p);
+      const f = pmf(k, p);
+      expect(b.lo).toBeGreaterThanOrEqual(0);
+      expect(b.hi).toBeLessThanOrEqual(k);
+      expect(b.prob).toBeCloseTo(sum(f, b.lo, b.hi), 10);
+      expect(b.prob).toBeGreaterThanOrEqual(0.95);
+      // 端を1本削ると 0.95 を下回る（範囲がいちばん狭い）
+      if (b.hi > b.lo) {
+        expect(sum(f, b.lo + 1, b.hi)).toBeLessThan(0.95);
+        expect(sum(f, b.lo, b.hi - 1)).toBeLessThan(0.95);
+      }
+    }
+    // 偏った取り方の 380 人（含む確率 0.18%）を 100 本：0〜1 本で、入る確率は約 98.6%（正規の近似なら 0 本だけで約 84%）
+    const p380 = ciCoverage({ pop: NORM, n: 380, level: 0.95, method: "z-known", bias: 200 })!;
+    expect(countBand(100, p380)).toMatchObject({ lo: 0, hi: 1 });
+    expect(() => countBand(0, 0.5)).toThrow(/本数/);
   });
 });
