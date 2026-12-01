@@ -99,6 +99,7 @@ const APPLY_C = [10, 11, 9]; // 境目の下（9 件：8.4%）を入れ、いち
 const FINE = 3600;
 const DEFAULT_SPLIT = [0, 1, 2, 3, 4];
 
+const r2n = (x: number) => Math.round(x * 100) / 100;
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 const per100 = (p: number) => `${Math.round(p * 1000) / 10}`;
 
@@ -209,14 +210,13 @@ function Bars({
         (() => {
           // 名前は目立たせた棒の真上（理論の点と棒の高い方の上）。右の端なら右に寄せる
           const k0 = hiKs[0]!;
-          const top = Math.min(...hiKs.map((k) => Math.min(Y(th[k] ?? 0), Y(share[k] ?? 0))));
           const x0 = X(k0) + bw / 2;
           // 右の端に寄せると名前が左の高い棒に重なるので、そのときは図のいちばん上に置く
           const end = x0 > W - 90;
           return (
             <text
               x={end ? W : x0}
-              y={end ? 11 : Math.max(11, top - 7)}
+              y={11}
               textAnchor={end ? "end" : x0 < 30 ? "start" : "middle"}
               className={s.tick}
               data-testid="count-hi-label"
@@ -473,7 +473,9 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
     <section className={s.card}>
       <p className={s.h}>
         {c.name}
-        <span data-testid={testid}>{I.H ? `${I.H.toLocaleString()} ${per}` : `0 ${per}`}</span>
+        <span data-testid={testid} style={{ whiteSpace: "nowrap" }}>
+          {I.H ? `${I.H.toLocaleString()} ${per}` : `0 ${per}`}
+        </span>
       </p>
       <Bars
         xs={I.xs}
@@ -496,7 +498,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
     form === "break"
       ? (cx?.story ?? "")
       : form === "apply"
-        ? ""
+        ? "窓口への問い合わせ。2時間ごとの枠に分けて件数を数えることを、何日分もくり返す。"
         : `${theme.story ?? ""}時間帯によらず同じ割合で、互いに関係なく来るとする。`;
   let body: ReactNode, cta: ReactNode;
   if (stage === 0) {
@@ -663,7 +665,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
           {ch.choices[guess!]}」。
           <span className={s.shape}>
             {form === "mode"
-              ? "棒の高い所と、点（理論）の高い所を比べる。100 時間くらいでは、いちばん高い棒が隣の件数にずれることもある（下の目安）"
+              ? "棒の高い所と、点（理論）の高い所を比べる"
               : form === "mv" || form === "break"
                 ? "下のタイルの平均と分散を、理論と比べる"
                 : "目立たせた棒の高さを、点（理論）と下のタイルで比べる"}
@@ -821,7 +823,11 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
               ))}
             </>
           )}
-          {bandLines.length === 2 ? "（2つのどちらかが外に出ることは、理論どおりでも最大で約 10% ある）" : ""}
+          {bandLines.length === 2
+            ? form === "limit"
+              ? "（2つは別々に数えているので、どちらかが外に出ることも理論どおりで約 9% ある）"
+              : "（2つのどちらかが外に出ることは、理論どおりでも最大で約 10% ある）"
+            : ""}
           {form === "mode" &&
             A.H > 0 &&
             (() => {
@@ -830,16 +836,46 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
               const a = aheadProb(A.H, pm[modeK]!, pm[modeK + 1]!);
               return a === undefined
                 ? ""
-                : `いちばん高い棒が ${modeK + 1} ${unit}にずれることも、理論どおりで約 ${pct(a)} ある（いまの ${A.H.toLocaleString()} 時間。100 時間なら約 ${pct(aheadProb(100, pm[modeK]!, pm[modeK + 1]!)!)}）。`;
+                : `${modeK + 1} ${unit}の棒が ${modeK} ${unit}の棒より高くなることも、理論どおりで約 ${pct(a)} ある（いまの ${A.H.toLocaleString()} 時間。100 時間なら約 ${pct(aheadProb(100, pm[modeK]!, pm[modeK + 1]!)!)}）。`;
             })()}
           {(form === "mv" || form === "break") &&
             (() => {
-              // 分散の揺れの目安（おおよそ）：s² の標準偏差 ≒ √{(μ4 − σ⁴(H−3)/(H−1))/H}。ポアソン分布は μ4＝λ＋3λ²。±2 個ぶん
-              const lam = form === "mv" ? MV_LAMS[0]! : LAM;
-              const n0 = A.H;
-              if (n0 < 4) return "";
-              const sd = Math.sqrt((lam + 3 * lam * lam - (lam * lam * (n0 - 3)) / (n0 - 1)) / n0);
-              return `分散も数えるたびに揺れる。平均 ${lam} ${unit}のポアソン分布をいまの ${n0.toLocaleString()} 時間で数えると、分散はおおよそ ${r2(lam - 2 * sd)}〜${r2(lam + 2 * sd)}（4次の積率から求めたおおよその幅）。`;
+              // 分散の揺れの目安（おおよそ）：s² の標準偏差 ≒ √{(μ4 − σ⁴(n−3)/(n−1))/n}。ポアソン分布は μ4＝λ＋3λ²。±2 個ぶん。
+              // タイルと同じ群・同じ時間数で出す（分けて数えたときは、その群の時間数。公開前のレビュー 2026-12-02）
+              const rng = (lam: number, n0: number) => {
+                const sd = Math.sqrt((lam + 3 * lam * lam - (lam * lam * (n0 - 3)) / (n0 - 1)) / n0);
+                return `${r2(Math.max(0, lam - 2 * sd))}〜${r2(lam + 2 * sd)}`;
+              };
+              const groups: { name: string; lam: number; n: number }[] =
+                form === "mv"
+                  ? [
+                      { name: `平均 ${MV_LAMS[0]} ${unit}`, lam: MV_LAMS[0]!, n: A.H },
+                      { name: `平均 ${mvLam} ${unit}`, lam: mvLam, n: Bc.H },
+                    ]
+                  : split
+                    ? [true, false].map((nn) => {
+                        const hour = nn
+                          ? (noon[0] ?? 0)
+                          : (Array.from({ length: dayLen }, (_, h) => h).find((h) => !isNoon(h)) ?? 0);
+                        return {
+                          name: nn ? "昼の時間" : "ほかの時間",
+                          lam: r2n(countMomentsAt(breakProc!, hour).mean),
+                          n: Bc.xs.filter((_, h) => isNoon(h) === nn).length,
+                        };
+                      })
+                    : [{ name: "比べる側", lam: LAM, n: A.H }];
+              const ok = groups.filter((g) => g.n >= 4);
+              if (!ok.length) return "";
+              return (
+                <>
+                  分散も数えるたびに揺れる。同じ平均のポアソン分布なら、分散はおおよそこの範囲（4次の積率から求めたおおよその幅）：
+                  {ok.map((g) => (
+                    <span key={g.name} className={s.bandLine}>
+                      {`${g.name}（平均 ${g.lam}・${g.n.toLocaleString()} 時間）：${rng(g.lam, g.n)}`}
+                    </span>
+                  ))}
+                </>
+              );
             })()}
         </p>
       </>

@@ -120,7 +120,7 @@ describe("件数の実験", () => {
       let t = 0;
       for (let a = 0; a <= H; a++)
         for (let b = 0; b + a <= H; b++)
-          if (b >= a) t += (f(H) / (f(a) * f(b) * f(H - a - b))) * p ** a * q ** b * (1 - p - q) ** (H - a - b);
+          if (b > a) t += (f(H) / (f(a) * f(b) * f(H - a - b))) * p ** a * q ** b * (1 - p - q) ** (H - a - b);
       return t;
     };
     for (const [H, p, q] of [

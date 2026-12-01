@@ -240,7 +240,7 @@ function excitePmf(p: Extract<CountProc, { kind: "excite" }>, kmax: number): num
   return out;
 }
 
-/** H 回のうち、確率 p の目が出た回数 Np と、確率 q の目が出た回数 Nq（同じ H 回の多項分布）で、Nq が Np 以上になる確率 P(Nq ≧ Np)。
+/** H 回のうち、確率 p の目が出た回数 Np と、確率 q の目が出た回数 Nq（同じ H 回の多項分布）で、Nq が Np を上回る確率 P(Nq ＞ Np)（引き分けは含めない）。
  *  「いちばん高い棒が、理論の頂（確率 p の件数）から隣（確率 q）にずれる」ことの、正確な確率の目安（ほかの件数が追い越すことは含めない）。
  *  Np＋Nq＝M は B(H, p＋q)、M を決めると Nq は B(M, q÷(p＋q))。H が大きいときは計算を打ち切り、undefined を返す（画面は数を出さない） */
 export function aheadProb(H: number, p: number, q: number, maxH = 4000): number | undefined {
@@ -255,9 +255,9 @@ export function aheadProb(H: number, p: number, q: number, maxH = 4000): number 
   for (let M = 0; M <= H; M++) {
     const pm = s === 1 ? (M === H ? 1 : 0) : Math.exp(lnB(H, M, s));
     if (pm < 1e-15) continue;
-    // P(Nq ≧ M/2 | M)
+    // P(Nq ＞ M/2 | M)
     let tail = 0;
-    for (let k = Math.ceil(M / 2); k <= M; k++) tail += Math.exp(lnB(M, k, r));
+    for (let k = Math.floor(M / 2) + 1; k <= M; k++) tail += Math.exp(lnB(M, k, r));
     total += pm * tail;
   }
   return Math.min(1, total);
