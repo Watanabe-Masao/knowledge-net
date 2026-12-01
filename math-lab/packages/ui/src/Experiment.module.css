@@ -2263,3 +2263,9 @@
 .ciMiss circle {
   fill: var(--data-2);
 }
+/* 枠の外まで続く区間の切り口の印（線の色のまま。区間の色ではなく中立の字の色。原則 18） */
+.ciClip {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.2;
+}

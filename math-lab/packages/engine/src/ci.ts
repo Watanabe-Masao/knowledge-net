@@ -150,3 +150,36 @@ export function ciCoverage(sp: CiSpec): number | undefined {
   }
   return undefined;
 }
+
+/**
+ * 区間を k 本作ったとき、母数を含む本数がどこまで揺れるか（含む確率 p、本数は二項分布 B(k, p)）。
+ * 確率の高い本数から順に足していき、mass 以上になった本数の範囲 [lo, hi] と、その範囲に入る確率 prob を返す
+ * （二項分布は山が1つなので、範囲は続いた本数になる）。正規分布で近似しないので、p が 0 や 1 に近くても範囲が 0 本より下や k 本より上に出ない。
+ * 信頼区間の実験室の「含む本数の揺れ」の目安（stats2-course の issue 609、12-01 の指摘：正規の近似では 380 人の反例で約95% のはずが約84%）。
+ */
+export function countBand(k: number, p: number, mass = 0.95): { lo: number; hi: number; prob: number } {
+  if (!Number.isInteger(k) || k < 1) throw new Error(`countBand：本数 k は1以上の整数（${k}）`);
+  if (!(p >= 0 && p <= 1)) throw new Error(`countBand：含む確率 p は 0〜1（${p}）`);
+  if (p === 0) return { lo: 0, hi: 0, prob: 1 };
+  if (p === 1) return { lo: k, hi: k, prob: 1 };
+  // 対数で二項の確率を作る（k が何千でもあふれない）
+  const lq = Math.log(1 - p),
+    lr = Math.log(p / (1 - p));
+  const pmf: number[] = new Array(k + 1);
+  let lp = k * lq;
+  for (let j = 0; j <= k; j++) {
+    if (j > 0) lp += Math.log((k - j + 1) / j) + lr;
+    pmf[j] = Math.exp(lp);
+  }
+  const at = (j: number) => pmf[j] ?? 0;
+  let lo = Math.min(k, Math.floor((k + 1) * p)); // 最頻値
+  let hi = lo,
+    prob = at(lo);
+  while (prob < mass && (lo > 0 || hi < k)) {
+    const left = lo > 0 ? at(lo - 1) : -1,
+      right = hi < k ? at(hi + 1) : -1;
+    if (left >= right) prob += at(--lo);
+    else prob += at(++hi);
+  }
+  return { lo, hi, prob: Math.min(1, prob) };
+}

@@ -10,6 +10,7 @@ import {
   ciPoint,
   ciPopMoments,
   ciWidth,
+  countBand,
   createRandom,
   makeInterval,
   type CiMethod,
@@ -152,6 +153,8 @@ function Stack({
   const [lo, hi] = win;
   const X = (x: number) => Math.max(0, Math.min(W, ((x - lo) / (hi - lo)) * W));
   const shown = ivs.slice(-N).reverse();
+  // 枠の外まで続く区間は、線を枠で切り、切った端に開いた印（‹ ›）を付ける。印のない切り口で短く見せない（12-01 の指摘：99% が 95% より短く見えた）
+  const clipped = shown.some((v) => v.lo < lo || v.hi > hi);
   const anchor = (x: number) => (X(x) < 40 ? "start" : X(x) > W - 40 ? "end" : "middle");
   return (
     <svg viewBox={`0 0 ${W} ${B + 18}`} className={s.svg} role="img" aria-label={label} data-testid="ci-stack">
@@ -159,6 +162,20 @@ function Stack({
         <g key={i} className={v.covers ? s.ciHit : s.ciMiss} data-covers={v.covers ? "1" : "0"}>
           <line x1={X(v.lo)} x2={X(v.hi)} y1={T + i * ROW + ROW / 2} y2={T + i * ROW + ROW / 2} />
           <circle cx={X(v.center)} cy={T + i * ROW + ROW / 2} r={1.6} />
+          {v.lo < lo && (
+            <polyline
+              data-testid="ci-clip"
+              points={`5,${T + i * ROW + 1} 1,${T + i * ROW + ROW / 2} 5,${T + i * ROW + ROW - 1}`}
+              className={s.ciClip}
+            />
+          )}
+          {v.hi > hi && (
+            <polyline
+              data-testid="ci-clip"
+              points={`${W - 5},${T + i * ROW + 1} ${W - 1},${T + i * ROW + ROW / 2} ${W - 5},${T + i * ROW + ROW - 1}`}
+              className={s.ciClip}
+            />
+          )}
         </g>
       ))}
       <g className={s.refLine}>
@@ -174,6 +191,11 @@ function Stack({
           {sig(t)}
         </text>
       ))}
+      {clipped && (
+        <text x={W / 2} y={B + 14} textAnchor="middle" className={s.tick}>
+          ‹ › は枠の外まで続く区間
+        </text>
+      )}
     </svg>
   );
 }
@@ -261,7 +283,10 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
   const [cA, cB] = conds;
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
   const A = useIntervals(popA, cA.n, cA.level, cA.method, seed0, cA.bias ?? 0, stage === 2);
-  const Bv = useIntervals(popB, cB.n, cB.level, cB.method, seed0 + 1, cB.bias ?? 0, stage === 2);
+  // 母集団と n が同じ2つの条件は、同じ標本から作る（同じ種）。作り方・信頼係数・偏りだけの違いが、1本ずつ並べて見える
+  // （B-02 の「同じ 25 人から」。12-01 の指摘）。n が違う条件は標本の数が違うので、別の種にする
+  const paired = cA.n === cB.n && JSON.stringify(popA) === JSON.stringify(popB);
+  const Bv = useIntervals(popB, cB.n, cB.level, cB.method, paired ? seed0 : seed0 + 1, cB.bias ?? 0, stage === 2);
   const go = (i: number) => {
     haptic();
     if (i === 0) {
@@ -292,7 +317,14 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
   // 図の横の窓：比べる2つで同じ横軸（割合の問いは p が違うので、条件ごとに 0 から）
   const winOf = (mu: number): [number, number] => {
     if (wald) return [0, Math.min(1, mu * 3.5 + 0.08)];
-    const h = (3.2 * sigma) / Math.sqrt(Math.min(cA.n, cB.n));
+    // 横の窓は理論から決めて、作った区間で動かさない（原則 1）。標本の平均は μ から標準誤差の 3.3 個ぶん（99.9%）まで、
+    // そこに誤差幅を足す。s で作る区間は s が大きく出る分（上の 99% のおおよそ）も足す。それでも外に出る区間は端に印を付ける
+    const reach = (c: Cond) => {
+      const se = sigma / Math.sqrt(c.n);
+      const sUp = c.method === "z-known" ? 1 : 1 + 2.33 / Math.sqrt(2 * (c.n - 1));
+      return 3.3 * se + ciPoint(c) * se * sUp;
+    };
+    const h = Math.max(reach(cA), reach(cB));
     const shift = Math.max(cA.bias ?? 0, cB.bias ?? 0);
     const lo = muA - h,
       hi = muA + h + shift;
@@ -488,8 +520,13 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
       </div>
     );
     const cov = (I: ReturnType<typeof useIntervals>) => (I.ivs.length ? pct(I.hits / I.ivs.length) : "—");
-    const pts = (p: number | undefined) =>
-      p === undefined ? "—" : `±${Math.round(2000 * Math.sqrt((p * (1 - p)) / Math.max(1, k))) / 10} ポイント`;
+    // 含む本数の揺れは二項分布で数える（正規の近似は、含む確率が 0 や 1 に近いと外れる。12-01 の指摘）。
+    // 「95%」を区間の信頼係数と混ぜないよう、本数の範囲と、その範囲に入る確率を書く
+    const band = (p: number | undefined, name: string) => {
+      if (p === undefined || k < 1) return undefined;
+      const b = countBand(k, p);
+      return `${name}は ${b.lo === b.hi ? b.lo : `${b.lo}〜${b.hi}`} 本（この範囲に入る確率 ${pct(b.prob)}）`;
+    };
     const range = (r: [number, number] | undefined) => (r ? `${v(r[0])}〜${v(r[1])}` : "—");
     const showCov = form !== "width" && form !== "apply" && form !== "move";
     const showHalf = form === "width" || form === "apply" || form === "level";
@@ -557,7 +594,13 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
         <p className={s.muted} data-testid="ci-band">
           {showHalf ? "σ を知っている作り方なので、誤差幅はどの標本でも同じ（理論の値そのもの）。" : ""}
           {showCov
-            ? `含む割合は、理論どおりでも、いまの各 ${k.toLocaleString()} 本では理論の上下 ${pts(covA)}（${cA.name}）・${pts(covB)}（${cB.name}）に約95% が入る（ずれの目安。おおよそ）。`
+            ? (() => {
+                const a = band(covA, cA.name),
+                  b = band(covB, cB.name);
+                return a && b
+                  ? `含む本数は、理論どおりでも作るたびに揺れる。いまの各 ${k.toLocaleString()} 本なら、${a}、${b}に入るのがふつう（二項分布から）。`
+                  : "";
+              })()
             : ""}
           {form === "move" ? "σ を知らない区間は、標本の標準偏差 s が標本ごとに違うので、誤差幅も1本ずつ違う。" : ""}
         </p>

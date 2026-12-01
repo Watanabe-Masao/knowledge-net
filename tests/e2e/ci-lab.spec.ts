@@ -5,6 +5,8 @@
 //   偏りを足し忘れる・つまみを離したあとに 0 本に戻る・つまみで反例の照らしが変わる・割合の区間で p を取り違える・予測し直しで前の区間が残る。
 // 見つけ方：各問いで違う選び肢を選び、✗ と理論の文、タイルの理論の数（購入額 σ＝800円：誤差幅 314円・157円・412円、246 人で 99.9円、含む割合 95%・99%・87.8%・11.5%、割合 45.4%）。
 // 既存との違い：中心極限定理の実験室（xbar-shape.spec.ts）は別の model。区間の作り方と含む確率の正しさは engine の ci.test.ts。
+// 12-01 の指摘（B-02 の線が枠で切られて 99% が短く見える・E-01 の揺れの目安が正規の近似で外れる）の直しも、B-01・B-02 と E-01 で見る。
+// 検出の確かめ（2026-12-01 夜）：同じ種をやめると B-02 の中心がずれて、切り口の印を外すと印の数が合わずに落ちることを見た。
 // 検出の確かめ（2026-12-01）：level の 99% 区間を 95% のまま作る・偏りを渡さない・つまみの作り直しを外す・反例の照らしをいまの n で決める・予測し直しで空にしないと落ちることを見た
 import { test, expect, type Page } from "@playwright/test";
 
@@ -81,6 +83,34 @@ test("B-01・B-02：誤差幅の理論（σ＝800円：314円 → 157円、99% �
   await expect(x.getByTestId("ci-w-2")).toContainText("理論 412円");
   await expect(x.getByTestId("ci-cov-1")).toContainText("理論 95%");
   await expect(x.getByTestId("ci-cov-2")).toContainText("理論 99%");
+  // 同じ 25 人から作るので、上から同じ行は同じ標本。99% の線はどの行でも 95% の線より長く、枠で切らない（12-01 の指摘：
+  // 窓が狭く、はみ出した 99% の線が印なしで切られて 95% より短く見えた。窓を広げ、それでも切る線には印を付けた）
+  const lens = async (i: number) =>
+    x
+      .getByTestId("ci-stack")
+      .nth(i)
+      .locator("g[data-covers] > line")
+      .evaluateAll((ls) => ls.map((l) => Number(l.getAttribute("x2")) - Number(l.getAttribute("x1"))));
+  const [l95, l99] = [await lens(0), await lens(1)];
+  expect(l95.length).toBe(40);
+  l95.forEach((w, i) => expect(l99[i]).toBeGreaterThan(w));
+  const centers = (i: number) =>
+    x
+      .getByTestId("ci-stack")
+      .nth(i)
+      .locator("g[data-covers] > circle")
+      .evaluateAll((cs) => cs.map((c) => c.getAttribute("cx")));
+  expect(await centers(1)).toEqual(await centers(0));
+  // 枠で切った線には、どの行にも切り口の印がある（種は毎回違うので、切る本数は決めない）
+  for (const i of [0, 1]) {
+    const st = x.getByTestId("ci-stack").nth(i);
+    const cut = await st
+      .locator("g[data-covers] > line")
+      .evaluateAll(
+        (ls) => ls.filter((l) => Number(l.getAttribute("x1")) <= 0 || Number(l.getAttribute("x2")) >= 320).length,
+      );
+    await expect(st.getByTestId("ci-clip")).toHaveCount(cut);
+  }
 });
 
 test("F-01：誤差幅を 100円以下にするには 246 人。選んだ 100 人では 157円", async ({ page }) => {
@@ -137,5 +167,12 @@ test("E-01（反例）：偏った取り方の 160 人は 11.5%。つまみを�
   await expect(v).toContainText("「20 本より少ない」");
   await expect(v).toContainText("160 人");
   await expect(x.getByTestId("ci-now")).toContainText(`いまの ${n} 人`);
+  // 400 人まで動かすと含む確率は 0.12%。1000 本の含む本数の揺れは二項分布で「0〜3 本」（96.8%。0〜2 本では 88% で足りない。正規の近似は p が0に近いと範囲が0より下に出る。12-01 の指摘）
+  await page.mouse.move(xAt(n), y);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width + 20, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(x.getByTestId("ci-n")).toHaveText("400 人");
+  await expect(x.getByTestId("ci-band")).toContainText("偏った取り方（400 人）は 0〜3 本");
   expect(errs).toEqual([]);
 });
