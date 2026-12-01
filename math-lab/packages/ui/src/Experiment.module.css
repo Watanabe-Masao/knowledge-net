@@ -2269,3 +2269,8 @@
   stroke: var(--ink-2);
   stroke-width: 1.2;
 }
+
+/* 信頼区間の実験室の、含む本数の揺れの目安：条件ごとに1行 */
+.bandLine {
+  display: block;
+}

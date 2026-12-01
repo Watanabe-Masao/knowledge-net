@@ -173,6 +173,6 @@ test("E-01（反例）：偏った取り方の 160 人は 11.5%。つまみを�
   await page.mouse.move(b.x + b.width + 20, y, { steps: 8 });
   await page.mouse.up();
   await expect(x.getByTestId("ci-n")).toHaveText("400 人");
-  await expect(x.getByTestId("ci-band")).toContainText("偏った取り方（400 人）は 0〜3 本");
+  await expect(x.getByTestId("ci-band")).toContainText("偏った取り方（400 人）：0〜3 本／1,000 本");
   expect(errs).toEqual([]);
 });

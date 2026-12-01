@@ -525,7 +525,8 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
     const band = (p: number | undefined, name: string) => {
       if (p === undefined || k < 1) return undefined;
       const b = countBand(k, p);
-      return `${name}は ${b.lo === b.hi ? b.lo : `${b.lo}〜${b.hi}`} 本（この範囲に入る確率 ${pct(b.prob)}）`;
+      // スマホで読めるよう、条件ごとに1行（12-01：1文に2つの条件を並べると長い）
+      return `${name}：${b.lo === b.hi ? b.lo : `${b.lo}〜${b.hi}`} 本／${k.toLocaleString()} 本（入る確率 ${pct(b.prob)}）`;
     };
     const range = (r: [number, number] | undefined) => (r ? `${v(r[0])}〜${v(r[1])}` : "—");
     const showCov = form !== "width" && form !== "apply" && form !== "move";
@@ -597,9 +598,15 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
             ? (() => {
                 const a = band(covA, cA.name),
                   b = band(covB, cB.name);
-                return a && b
-                  ? `含む本数は、理論どおりでも作るたびに揺れる。いまの各 ${k.toLocaleString()} 本なら、${a}、${b}に入るのがふつう（二項分布から）。`
-                  : "";
+                return a && b ? (
+                  <>
+                    {`含む本数は、理論どおりでも作るたびに揺れる。いまの各 ${k.toLocaleString()} 本なら、ふつうはこの範囲（二項分布から）：`}
+                    <span className={s.bandLine}>{a}</span>
+                    <span className={s.bandLine}>{b}</span>
+                  </>
+                ) : (
+                  ""
+                );
               })()
             : ""}
           {form === "move" ? "σ を知らない区間は、標本の標準偏差 s が標本ごとに違うので、誤差幅も1本ずつ違う。" : ""}
