@@ -2280,3 +2280,33 @@
   fill: var(--data-2);
   fill-opacity: 0.85;
 }
+
+/* 相関・回帰の実験室（stats2-course の issue 609）：散布図の点・当てはめた直線・本当の平均・気温の群（形も変える。色だけで伝えない。原則 7） */
+.scPt {
+  fill: var(--data-1);
+  fill-opacity: 0.8;
+}
+.scOut {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.2;
+}
+.scFit {
+  stroke: var(--data-1);
+  stroke-width: 2;
+}
+.scTruth {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.scG0 {
+  fill: var(--data-1);
+}
+.scG1 {
+  fill: var(--data-2);
+}
+.scG2 {
+  fill: var(--data-3);
+}
