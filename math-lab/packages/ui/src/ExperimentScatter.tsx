@@ -196,6 +196,7 @@ function Plot({
   label,
   pointName = "1組の点",
   fitName = "当てはめた直線",
+  truthName = "本当の平均",
 }: {
   set?: ScatterSet;
   fit?: Fit;
@@ -209,6 +210,7 @@ function Plot({
   label: string;
   pointName?: string;
   fitName?: string;
+  truthName?: string;
 }) {
   const W = 320,
     H = 216,
@@ -290,7 +292,7 @@ function Plot({
           ? `点：${pointName}（形は${lv.map((v, i) => `${["●", "■", "▲"][i % 3]}${v}${groupUnit}`).join(" ")}）`
           : `●：${pointName}`}
         {fit ? `　実線：${fitName}` : ""}
-        {truth ? "　点線：本当の平均" : ""}
+        {truth ? `　点線：${truthName}` : ""}
         {anyOut ? "　○：枠の外（端に寄せた）" : ""}
       </text>
     </svg>
@@ -306,6 +308,7 @@ function Hist({
   bins,
   dens,
   mark,
+  markName = "理論の値",
   hiPred,
   label,
   axis,
@@ -316,6 +319,7 @@ function Hist({
   bins: number;
   dens?: (v: number) => number;
   mark?: number;
+  markName?: string;
   hiPred?: (v: number) => boolean;
   label: string;
   axis: string;
@@ -381,7 +385,7 @@ function Hist({
       </text>
       <text x={0} y={B + 28} className={s.tick}>
         棒：組の割合{dens ? "　点線：理論" : ""}
-        {mark !== undefined ? "　縦線：理論の値" : ""}
+        {mark !== undefined ? `　縦線：${markName}` : ""}
         {under + over > 0 ? `　枠の外 ${under + over} 組（端に数えない）` : ""}
       </text>
     </svg>
@@ -514,13 +518,19 @@ export function ScatterQ({
           answer: nullP[1]! < nullP[0]! / 5 ? c3 : Math.abs(nullP[0]! - 0.05) < 0.02 ? c1 : c2,
         };
       }
-      case "partial":
+      case "partial": {
+        // 実験の作り方（気温だけでつながる）は予測の段に出し、全体と気温をそろえた中の両方を聞く。
+        // 作り方だけでは「全体も 0」と取り違えうるので、擬相関の発見が予測に入る（⑦ 2。公開前のレビュー 2回目 2026-12-02）。
+        // 「偏相関」の名前は観察の段で出す
+        const c1 = `全体も、気温をそろえた中も約 ${confR.toFixed(1)}`,
+          c2 = `全体は約 ${confR.toFixed(1)}、気温をそろえた中は 0 のまわり`,
+          c3 = "全体も、気温をそろえた中も 0 のまわり";
         return {
-          // 答えを言う前提（気温だけでつながる）は予測の段に書かず、考察で明かす（公開前のレビュー 2026-12-02）
-          ask: "全体ではアイスの売上と水の事故の件数の相関は正になる。同じ気温の日どうし（気温をそろえた中。気温を取り除いた偏相関）で相関係数を出すと、作った組の中央値は？",
-          choices: ["0 のまわり", "約 0.4", `約 ${r2(confR)}（全体と同じくらい）`],
-          answer: "0 のまわり",
+          ask: "30 日分を何組も作り、組ごとに、アイスの売上と水の事故の件数の相関係数を2通りに出す：30 日の全体で1つと、同じ気温の日どうし（気温をそろえた中）で1つ。作った組の中央値は？",
+          choices: [c1, c2, c3],
+          answer: confR > 0.3 ? c2 : c3,
         };
+      }
       case "design": {
         const c1 = "x の幅を2倍に広げる（0〜20 に 10 点）",
           c2 = "同じ幅で点を2倍に増やす（0〜10 に 20 点）",
@@ -599,7 +609,7 @@ export function ScatterQ({
         : form === "null"
           ? "関係がない2つの量（たとえば、別々の店のある日の来店客数と、別の町の気温）を、同じ日の組にして並べる。"
           : form === "partial"
-            ? "夏の30日。気温は 20・25・30℃ の3通りで、10 日ずつ。気温が高い日ほどアイスがよく売れ、水の事故も多い。"
+            ? "夏の30日。気温は 20・25・30℃ の3通りで、10 日ずつ。この実験の作り方：気温が高い日ほどアイスがよく売れ、水の事故も多い。アイスと事故は、気温を通してだけつながる（アイスが事故を起こすことはない）。"
             : form === "design"
               ? "回帰直線の傾きを、組ごとの揺れが小さくなるように調べたい。"
               : (theme.story ?? "");
@@ -710,9 +720,9 @@ export function ScatterQ({
         case "r2":
           return "単回帰では R²＝r²（④-15）。r＝0.5 なら 0.25";
         case "null":
-          return `P(|r|≧${CUT}) は 10 組で ${pct(nullP[0]!)}、30 組で ${pct(nullP[1]!)}（④-59：t 分布から）`;
+          return `P(|r|≧${CUT}) は 10 点で ${pct(nullP[0]!)}、30 点で ${pct(nullP[1]!)}（④-59：t 分布から）`;
         case "partial":
-          return `気温をそろえた中の偏相関は 0（全体の相関は、日数を限りなく増やすと ${r2(confR)}）`;
+          return `気温をそろえた中の相関（偏相関）は 0、全体の相関は正（日数を限りなく増やすと ${r2(confR)}）`;
         case "design":
           return `b の標準偏差は 幅2倍：${r2(sdA)}（${r2(sdA / sd0)} 倍）・点2倍：${r2(sdB)}（${r2(sdB / sd0)} 倍）`;
         case "break":
@@ -771,6 +781,7 @@ export function ScatterQ({
                 xr={[-0.2, 1]}
                 yr={[0, 1]}
                 truth={(r) => r * r}
+                truthName="R²＝r²"
                 xLabel="r"
                 yLabel="R²"
                 label="組ごとの r と R² の散布図"
@@ -834,7 +845,16 @@ export function ScatterQ({
             {plotCard(conds[0]!, A, "sc-h1")}
             <section className={s.card}>
               <p className={s.h}>組ごとの r（上：全体、下：気温をそろえた中）</p>
-              <Hist xs={rs(A)} lo={-1} hi={1} bins={40} mark={confR} label="全体の r の分かれ方" axis="全体の r" />
+              <Hist
+                xs={rs(A)}
+                lo={-1}
+                hi={1}
+                bins={40}
+                mark={confR}
+                markName="日数を限りなく増やしたときの値"
+                label="全体の r の分かれ方"
+                axis="全体の r"
+              />
               <Hist
                 xs={ex(A)}
                 lo={-1}
@@ -943,7 +963,11 @@ export function ScatterQ({
         case "identity":
           return [`b の中央値：${rng2(...bMed({ ...BASE, sigma: 3 }, n1))}`];
         case "partial":
-          return [`気温をそろえた中の r の中央値：${rng2(...medianBand(n1, (q) => partialNullCdf(30, q), -1, 1))}`];
+          {
+          // 0 をはさむ狭い範囲なので、2けたでは丸めで左右が非対称に見える。3けたで出す
+          const [lo, hi] = medianBand(n1, (q) => partialNullCdf(30, q), -1, 1);
+          return [`気温をそろえた中の r の中央値：${lo.toFixed(3)}〜${hi.toFixed(3)}`];
+        }
         case "design":
           return [
             `b の標準偏差（幅2倍）：${rng2(...sdBand(n1, sdA))}`,
@@ -962,6 +986,14 @@ export function ScatterQ({
           return [];
       }
     })();
+    // 行が多いと、どれかが外に出ることは珍しくない（⑦ 2）。同じ乱数から出た行は互いに独立でないので、和で上から抑えた「最大で」を出す。
+    // 別々の乱数で作った行は独立なので 1−0.95^k
+    const bandAll =
+      bandX.length < 2
+        ? ""
+        : paired || conds.length === 1 || bandX.length > conds.length
+          ? `。${bandX.length} 行のどれかが外に出るのは、最大で約 ${bandX.length * 5}%`
+          : `。${bandX.length} 行は別々に作るので、どれかが外に出るのは約 ${Math.round((1 - 0.95 ** bandX.length) * 100)}%`;
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
@@ -983,7 +1015,7 @@ export function ScatterQ({
           )}
           {band.length === 0 && bandX.length > 0 && (
             <>
-              {`理論どおりでも、作るたびに揺れる。いまの ${H.toLocaleString()} 組なら、ふつうはこの範囲（約 95%。正確な分布から）：`}
+              {`理論どおりでも、作るたびに揺れる。いまの ${H.toLocaleString()} 組なら、ふつうはこの範囲（1行ごとに約 95%。正確な分布から${bandAll}）：`}
               {bandX.map((l) => (
                 <span key={l} className={s.bandLine}>
                   {l}
@@ -1028,19 +1060,19 @@ export function ScatterQ({
           ];
         case "null":
           return [
-            "関係がない（独立な）2つの量でも、組の数が少ないと、偶然で点が斜めに並んで r が大きく出ることがある",
-            `独立で正規分布に従うなら、T＝r√(n−2)／√(1−r²) は自由度 n−2 の t 分布に従う（④-59）。そこから P(|r|≧${CUT}) は 10 組で ${pct(nullP[0]!)}、30 組で ${pct(nullP[1]!)}`,
-            "r の分散は 1／(n−1)。組を増やすほど 0 の近くに集まる",
-            "少ない組で大きな r が出ても、それだけで関係があるとは言えない（無相関の検定は、この分布で考える）。ただし「無相関ならいつでも同じ分布」ではない（独立でない・時系列のつながりがあると違う）",
-            `題の問いへの答え：10 組で約 ${Math.round(nullP[0]! * 100)}%、30 組で約 ${r2(nullP[1]! * 100)}%`,
+            "関係がない（独立な）2つの量でも、点の数が少ないと、偶然で点が斜めに並んで r が大きく出ることがある",
+            `独立で正規分布に従うなら、T＝r√(n−2)／√(1−r²) は自由度 n−2 の t 分布に従う（④-59）。そこから P(|r|≧${CUT}) は 10 点で ${pct(nullP[0]!)}、30 点で ${pct(nullP[1]!)}`,
+            "r の分散は 1／(n−1)。1組の点を増やすほど 0 の近くに集まる",
+            "少ない点で大きな r が出ても、それだけで関係があるとは言えない（無相関の検定は、この分布で考える）。ただし「無相関ならいつでも同じ分布」ではない（独立でない・時系列のつながりがあると違う）",
+            `題の問いへの答え：10 点で約 ${Math.round(nullP[0]! * 100)}%、30 点で約 ${r2(nullP[1]! * 100)}%`,
           ];
         case "partial":
           return [
             "全体では、気温が高い日はアイスも事故も多いので、アイスと事故の相関は正になる",
-            "この実験では、アイスと事故は気温だけでつながるように作った。同じ気温の日どうしで見ると（気温を取り除くと）、残る相関は 0 のまわり（偏相関係数。④-49）",
+            "この実験では、アイスと事故は気温だけでつながるように作った。同じ気温の日どうしで見ると（気温を取り除くと）、残る相関は 0 のまわり。これを偏相関係数と呼ぶ（④-49）",
             "ただし 30 日のデータでは、そろえた中の r も揺れる（上の目安）。統計で言えるのは「この 30 日では、気温を除いたあとの相関は 0 と区別できない」まで",
             "現実のデータでは、気温だけでつながるかは分からない。気温が共通の原因かどうか、ほかの変数がないかは、データの外の知識で考える（擬相関と呼ぶのは、その見立てのとき。一般には、z が x から y への途中の通り道のこともある）",
-            "題の問いへの答え：0 のまわり",
+            "題の問いへの答え：全体は正（約 0.8）、気温をそろえた中は 0 のまわり。全体の相関だけでは、アイスと事故が直接つながるかは分からない",
           ];
         case "design":
           return [

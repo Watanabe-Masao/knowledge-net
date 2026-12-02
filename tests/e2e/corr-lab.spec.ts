@@ -64,6 +64,8 @@ test("A-01 散らばりを2倍にすると r は約 0.78 に下がり、b の真
   expect(await lastR("sc-h2-last")).toBeLessThan(await lastR("sc-h1-last"));
   await expect(x.getByTestId("sc-plot").first()).toBeVisible();
   await expect(x.getByTestId("sc-band")).toContainText("b の標準偏差（σ＝3）：");
+  // 行が多いので、どれかが外に出る確率も出す（同じ乱数の 6 行なので、和で抑えた最大）
+  await expect(x.getByTestId("sc-band")).toContainText("6 行のどれかが外に出るのは、最大で約 30%");
   expect(errs).toEqual([]);
 });
 
@@ -80,6 +82,7 @@ test("B-01 r が 0.5 くらいの組の R² は約 25%", async ({ page }) => {
   await run(x, "約 25%", false);
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   await expect(x.getByTestId("sc-r2eq").locator("b")).toHaveText("0");
+  await expect(x.getByTestId("sc-legend").nth(1)).toContainText("点線：R²＝r²");
   expect(Math.abs((await num(x, "sc-r2near")) - 0.25)).toBeLessThan(0.03);
 });
 
@@ -88,19 +91,27 @@ test("C-01 関係がないとき |r|≧0.5 は 10 点で 14.1%、30 点で 0.49%
   const x = await open(page, "C-01");
   await run(x, "10 点で約 14%、30 点で約 0.49%");
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
+  await expect(x.getByTestId("exp-verdict")).toContainText("10 点で 14.1%");
   await expect(x.getByTestId("sc-tail-1")).toContainText("理論 14.1%");
   await expect(x.getByTestId("sc-tail-2")).toContainText("理論 0.5%");
   await expect(x.getByTestId("sc-band")).toContainText("二項分布から");
   expect(errs).toEqual([]);
 });
 
-test("D-01 気温をそろえた中の相関は 0 のまわり、全体は正", async ({ page }) => {
+test("D-01 全体の相関は正、気温をそろえた中の相関は 0 のまわり", async ({ page }) => {
   const x = await open(page, "D-01");
-  await run(x, "0 のまわり", false);
+  // 予測の段に実験の作り方（気温だけでつながる）を出し、「偏相関」の名前は観察まで出さない（公開前のレビュー 2回目）
+  await expect(x.getByTestId("sc-story")).toContainText("気温を通してだけつながる");
+  await expect(x).not.toContainText("偏相関");
+  await run(x, "全体は約 0.8、気温をそろえた中は 0 のまわり", false);
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   expect(Math.abs(await num(x, "sc-within"))).toBeLessThan(0.05);
   // 揺れの目安は正確な分布（偏相関は t(n−3)）から、数を持って出す
   await expect(x.getByTestId("sc-band")).toContainText("気温をそろえた中の r の中央値：");
+  // 0 をはさむ範囲は3けたで出す
+  await expect(x.getByTestId("sc-band")).toContainText(/中央値：-0\.\d{3}〜0\.\d{3}/);
+  // 全体の r の縦線は、日数を限りなく増やしたときの値と名乗る（30 日の理論と取り違えない）
+  await expect(x.getByTestId("sc-hist").first()).toContainText("縦線：日数を限りなく増やしたときの値");
   expect(await num(x, "sc-all")).toBeGreaterThan(0.3);
   // 気温の群は形でも分ける（色だけで伝えない）
   await expect(x.getByTestId("sc-legend").first()).toContainText("形は●20℃");
