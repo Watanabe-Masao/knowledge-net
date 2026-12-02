@@ -211,18 +211,34 @@ function ZPlot({
           className={s.scTruth}
         />
       )}
-      {/* いちばん新しい回の z は実線（点線は理論の曲線に使うので、形を分ける。原則 8） */}
-      {last?.map((z, i) => (
-        <g className={s.refLine} data-testid="ht-last-mark" key={i}>
+      {/* いちばん新しい回の z は実線（点線は理論の曲線に使うので、形を分ける。原則 8）。
+          10 台のときは台ごとに段を分けて点で置く（z が近い台の線が重なって、10 本に見えなかった。iPhone の確かめ 2026-12-02） */}
+      {last && last.length === 1 && (
+        <g className={s.refLine} data-testid="ht-last-mark">
           <line
-            x1={X(Math.max(lo, Math.min(hi, z)))}
-            x2={X(Math.max(lo, Math.min(hi, z)))}
+            x1={X(Math.max(lo, Math.min(hi, last[0]!)))}
+            x2={X(Math.max(lo, Math.min(hi, last[0]!)))}
             y1={T}
             y2={B}
             style={{ strokeWidth: 2, strokeDasharray: "none" }}
           />
         </g>
-      ))}
+      )}
+      {last &&
+        last.length > 1 &&
+        last.map((z, i) => {
+          const y = T + ((i + 0.5) * (B - T)) / last.length;
+          return (
+            <circle
+              key={i}
+              cx={X(Math.max(lo, Math.min(hi, z)))}
+              cy={y}
+              r={4}
+              className={Math.abs(z) >= c ? s.cntHi : s.bar}
+              data-testid="ht-last-mark"
+            />
+          );
+        })}
       <line x1={0} x2={W} y1={B} y2={B} className={s.base} />
       <text x={0} y={B + 13} className={s.tick}>
         {r2(lo)}
@@ -235,7 +251,11 @@ function ZPlot({
       </text>
       <text x={0} y={B + 26} className={s.tick}>
         {`塗った所：棄却域（|z|≧${r2(c)}）`}
-        {last !== undefined && zs === undefined ? "　実線：いちばん新しい回の z" : ""}
+        {last !== undefined && zs === undefined
+          ? last.length > 1
+            ? `　点：${last.length} 台の z（1段に1台）`
+            : "　実線：いちばん新しい回の z"
+          : ""}
       </text>
       {zs && (
         <text x={0} y={B + 38} className={s.tick}>
@@ -476,7 +496,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         {last && lastRun && (
           <p className={s.muted} data-testid={`${testid}-last`}>
             {form === "multi"
-              ? `いちばん新しい回：${MACHINES} 台のうち棄却 ${lastRun.filter((x) => x.reject).length} 台（縦線は 10 台の z）`
+              ? `いちばん新しい回：${MACHINES} 台のうち棄却 ${lastRun.filter((x) => x.reject).length} 台（点は 10 台の z。棄却域の点は色を変えた）`
               : `いちばん新しい回：X̄＝${last.xbar.toFixed(2)} ${unit}　z＝(${last.xbar.toFixed(2)}−${MU0})÷(${SIG}÷√${c.spec.n})＝${last.z.toFixed(2)}　p 値＝${pFmt(last.p)}　→ ${last.reject ? "棄却する" : "棄却しない"}`}
             {form === "share" ? `（選んだ台は本当は${last.shifted ? "ずれている" : "ずれていない"}）` : ""}
           </p>

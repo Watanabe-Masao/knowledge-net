@@ -96,6 +96,23 @@ test("D-01 10 台を別々に 5% で検定すると、どれかが棄却され�
   near(await pctOf(x, "ht-any"), 0.4013);
 });
 
+test("D-01 実験の段：いちばん新しい回の 10 台は、z が近くても重ならないよう1段に1台の点で出る", async ({ page }) => {
+  // iPhone の確かめ（2026-12-02）：10 本の縦線が重なって 7 本に見えた
+  const x = await open(page, "D-01");
+  await x.getByTestId("ht-pred").getByRole("radio").first().click();
+  await x.getByTestId("ht-to-run").click();
+  await x.getByTestId("ht-run-1").click();
+  const marks = x.getByTestId("ht-last-mark");
+  await expect(marks).toHaveCount(10);
+  const ys = await marks.evaluateAll((els) => els.map((e) => Number(e.getAttribute("cy"))));
+  expect(new Set(ys).size).toBe(10);
+  // 棄却の台数と、棄却域（横軸 −4〜4 の |z|≧1.96）にある点の数が合う
+  const k = Number((await x.getByTestId("ht-h1-last").textContent())!.match(/棄却 (\d+) 台/)![1]);
+  const cxs = await marks.evaluateAll((els) => els.map((e) => Number(e.getAttribute("cx"))));
+  const X = (v: number) => ((v + 4) / 8) * 320;
+  expect(cxs.filter((v) => v <= X(-1.96) || v >= X(1.96)).length).toBe(k);
+});
+
 test("E-01 同じロットの 16 袋では 5% より大きい（約 37%）。袋の数を指で 1 袋にすると、同じ回数で作り直してちょうど 5%", async ({
   page,
 }) => {
