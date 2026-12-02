@@ -89,6 +89,9 @@ test("C-01 10 台中 1 台がずれているとき、棄却された台のうち
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   await expect(x.getByTestId("ht-share")).toContainText("理論 46.6%");
   await expect(x.getByTestId("ht-rej")).toContainText("理論 9.7%");
+  // 理論と並べたタイルには、どれにも目安の行（iPhone の確かめ：棄却された回の割合に範囲がなかった）
+  await expect(x.getByTestId("ht-band")).toContainText("棄却された回の割合：");
+  await expect(x.getByTestId("ht-band")).toContainText("同じデータから出した 2 行なので");
 });
 
 test("D-01 10 台を別々に 5% で検定すると、どれかが棄却されるのは約 40%（足した 50% ではない）", async ({ page }) => {
@@ -98,6 +101,7 @@ test("D-01 10 台を別々に 5% で検定すると、どれかが棄却され�
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 40%」");
   await expect(x.getByTestId("ht-any")).toContainText("理論 40.1%");
   near(await pctOf(x, "ht-any"), 0.4013);
+  await expect(x.getByTestId("ht-band")).toContainText("1台ずつの棄却の割合：");
 });
 
 test("D-01 実験の段：いちばん新しい回の 10 台は、z が近くても重ならないよう1段に1台の点で出る", async ({ page }) => {

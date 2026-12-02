@@ -675,8 +675,10 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           ),
         ];
         // 1回ごとに台を無作為に選ぶので回どうしは独立。棄却された回の数 R を決めると、ずれていなかった回の数は二項分布 B(R, 理論の割合) に従う
+        // 理論と並べたタイルには、どれにも目安の行を付ける（iPhone の確かめ 2026-12-03：棄却された回の割合 11.7%〔理論 9.7%〕に範囲がなく、揺れか分からなかった）
         rows = rej.length
           ? [
+              bandRow("棄却された回の割合", A.H, rejectProb(conds[0]!.spec)),
               bandRow(
                 `棄却された ${rej.length.toLocaleString()} 回のうち選んだ台がずれていなかった回`,
                 rej.length,
@@ -684,6 +686,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
               ),
             ]
           : [];
+        together = true;
         break;
       }
       case "multi": {
@@ -710,7 +713,11 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           tile("ht-any", "どれか1台でも棄却された回", num(anyGot), pct(anyM)),
           tile("ht-rate-1", "1台ずつの棄却の割合", num(rate(A, MACHINES)), pct(q)),
         ];
-        rows = A.H ? [bandRow("どれか1台でも棄却された回", A.H, anyM)] : [];
+        // 1台ずつの棄却の割合にも目安を付ける。台はみな独立なので、棄却された台の数は二項分布 B(回数×${MACHINES}, 5%)
+        rows = A.H
+          ? [bandRow("どれか1台でも棄却された回", A.H, anyM), bandRow("1台ずつの棄却の割合", A.H * MACHINES, q)]
+          : [];
+        together = true;
         break;
       }
       case "size": {
