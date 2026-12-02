@@ -6,6 +6,7 @@
 // design（傾きの揺れ）・break:<反例>（曲がった平均）。
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
+  anyOut,
   countBand,
   createRandom,
   designX,
@@ -737,6 +738,7 @@ export function ScatterQ({
     let charts: ReactNode = null;
     let tiles: ReactNode[] = [];
     let band: string[] = [];
+    let bandOut: number[] = [];
     switch (form) {
       case "spread":
         charts = (
@@ -836,6 +838,7 @@ export function ScatterQ({
             pct(nullP[i]!),
           );
         });
+        bandOut = [A, Bc].filter((I) => I.H > 0).map((I, i) => 1 - countBand(I.H, nullP[i]!).prob);
         band = [A, Bc]
           .map((I, i) => {
             if (!I.H) return "";
@@ -990,14 +993,28 @@ export function ScatterQ({
           return [];
       }
     })();
-    // 行が多いと、どれかが外に出ることは珍しくない（⑦ 2）。同じ乱数から出た行は互いに独立でないので、和で上から抑えた「最大で」を出す。
-    // 別々の乱数で作った行は独立なので 1−0.95^k
+    // 行が多いと、どれかが外に出ることは珍しくない（⑦ 2。stats2-course の issue 659）。行ごとの外に出る確率は正確に言える
+    // （中央値は 5% 以下の上限、標準偏差は χ² でちょうど 5%、見込みの平均は正規でちょうど 5%）ので、
+    // 同じ乱数から出た行は和で抑えた上限（「最大で」）、別々の乱数で作った行は余事象 1−Π(1−外に出る確率) を出す（engine の anyOut）
+    const together = paired || conds.length === 1 || bandX.length > conds.length;
     const bandAll =
       bandX.length < 2
         ? ""
-        : paired || conds.length === 1 || bandX.length > conds.length
-          ? `。${bandX.length} 行のどれかが外に出るのは、最大で約 ${bandX.length * 5}%`
-          : `。${bandX.length} 行は別々に作るので、どれかが外に出るのは約 ${Math.round((1 - 0.95 ** bandX.length) * 100)}%`;
+        : together
+          ? `。${bandX.length} 行のどれかが外に出るのは、最大で約 ${Math.round(
+              anyOut(
+                bandX.map(() => 0.05),
+                true,
+              ) * 100,
+            )}%`
+          : `。${bandX.length} 行は別々に作るので、どれかが外に出るのは約 ${pct(
+              anyOut(
+                bandX.map(() => 0.05),
+                false,
+              ),
+            )}`;
+    // C-01 の2行は別々の乱数で作る。行ごとの入る確率は二項分布で正確に出しているので、その値から余事象を出す（固定の「約 9%」にしない）
+    const nullAll = bandOut.length === 2 ? `どちらかが外に出るのは約 ${pct(anyOut(bandOut, false))}` : "";
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
@@ -1009,7 +1026,7 @@ export function ScatterQ({
         <p className={s.muted} data-testid="sc-band">
           {band.length > 0 && (
             <>
-              {`理論どおりでも、作るたびに揺れる。いまの ${H.toLocaleString()} 組なら、|r|≧${CUT} の割合はふつうこの範囲（二項分布から。2つは別々に作るので、どちらかが外に出るのは約 9%）：`}
+              {`理論どおりでも、作るたびに揺れる。いまの ${H.toLocaleString()} 組なら、|r|≧${CUT} の割合はふつうこの範囲（二項分布から。2つは別々に作るので、${nullAll}）：`}
               {band.map((l) => (
                 <span key={l} className={s.bandLine}>
                   {l}
@@ -1019,7 +1036,7 @@ export function ScatterQ({
           )}
           {band.length === 0 && bandX.length > 0 && (
             <>
-              {`理論どおりでも、作るたびに揺れる。いまの ${H.toLocaleString()} 組なら、ふつうはこの範囲（1行ごとに約 95%。正確な分布から${bandAll}）：`}
+              {`理論どおりでも、作るたびに揺れる。いまの ${H.toLocaleString()} 組なら、ふつうはこの範囲（1行ごとに外に出るのは 5% 以下。正確な分布から${bandAll}）：`}
               {bandX.map((l) => (
                 <span key={l} className={s.bandLine}>
                   {l}

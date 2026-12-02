@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 // 確かめる対象：E-01 の流れ。
 //   予測：表と値段は見せ、期待値は見せない（期待値で決まること自体が発見）。三択（得・損得なし・損）。
 //   観察：照らしは理論（くじは 38−30＝+8円 で得）で、理由（引き算）は言わない。損得の平均と損した回の割合（はずれ 80%）を引いた値と理論で並べる。
-//     ずれの目安は 損得 2√(20356/N)・損した回の割合 200√(0.16/N) ポイント。2行のどちらかが外に出るのは「最大で」。
+//     ずれの目安は 損得 2√(20356/N)・損した回の割合 200√(0.16/N) ポイント。2行のどちらかが外に出るのは、近似の和なので「最大で」と言わず目安と書く（issue 659）。
 //   考察：損得の表を項に開き（+8円）、変換の式は C-01 へ、まれな大きい額は A-03 へ、題を添えて案内する。
 //   応用：評価。期待値で選ぶと C、値段の安さで選ぶと B で、答えは A（+10円。損する割合はいちばん大きい 87%）。
 // 想定する故障：予測の前に期待値を出す・値段を引き忘れて照らす（38 で「得」には変わらないが、さいころでは 3.5 で得になる）・
@@ -49,7 +49,9 @@ test("E-01：値段を払って引く。予測（得・損）→ 1000 回 → �
   const [, w1, w2] = mg.match(/損得の平均 ±([\d.]+)円・損した回の割合 ±([\d.]+) ポイント/)!;
   expect(w1).toBe(fmt(2 * Math.sqrt(20356 / n)));
   expect(w2).toBe(fmt(200 * Math.sqrt(0.16 / n)));
-  await expect(x.getByTestId("exp-flip-freq")).toContainText("最大で約9.8%");
+  // 1行ずつの約5%は正規分布の近似なので、2行合わせた値を「最大で」と言わない（stats2-course の issue 659）
+  await expect(x.getByTestId("exp-flip-freq")).toContainText("約10%が目安（近似なので、上限とは言えない）");
+  await expect(x.getByTestId("exp-flip-freq")).not.toContainText("最大で");
   await x.getByRole("button", { name: /理由を考える/ }).click();
   await expect(x.getByTestId("exp-net-why")).toContainText("+8円");
   await expect(x.getByTestId("exp-net-why")).toContainText("「C-01 ");

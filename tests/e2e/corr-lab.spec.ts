@@ -112,6 +112,8 @@ test("C-01 関係がないとき |r|≧0.5 は 10 点で 14.1%、30 点で 0.49%
   await expect(x.getByTestId("sc-tail-1")).toContainText("理論 14.1%");
   await expect(x.getByTestId("sc-tail-2")).toContainText("理論 0.5%");
   await expect(x.getByTestId("sc-band")).toContainText("二項分布から");
+  // 2行は別々に作るので、行ごとの入る確率（二項分布で正確）の余事象。1,000 組で約 7.9%（渡辺さんの別の計算で 7.93%。固定の「約 9%」にしない。issue 659）
+  await expect(x.getByTestId("sc-band")).toContainText("どちらかが外に出るのは約 7.9%");
   expect(errs).toEqual([]);
 });
 
@@ -166,4 +168,6 @@ test("F-01 傾きの揺れは x の幅を2倍にするほうが小さい（0.5 �
   await expect(x.getByTestId("exp-verdict")).toContainText("✗");
   await expect(x.getByTestId("exp-verdict")).toContainText("「x の幅を2倍に広げる（0〜20 に 10 点）」");
   expect(await num(x, "sc-bsd-1")).toBeLessThan(await num(x, "sc-bsd-2"));
+  // 2行は別々の乱数で、標準偏差の目安はそれぞれちょうど 5% 外に出る（χ²）ので、余事象 1−0.95²＝9.75%（issue 659）
+  await expect(x.getByTestId("sc-band")).toContainText("2 行は別々に作るので、どれかが外に出るのは約 9.8%");
 });

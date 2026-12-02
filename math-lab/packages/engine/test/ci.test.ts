@@ -8,11 +8,16 @@
 // 5 範囲の外は理由を言って止まる
 // 6 含む本数の揺れ（countBand）の誤り：範囲に入る確率を、二項の確率を別の道（掛け算を1つずつ）で足した値と比べ、mass 以上で、端を1本削ると mass を下回る（いちばん狭い）こと、
 //   p が 0 に近いとき 0 本より下に出ないこと（正規の近似の故障。12-01 の指摘：380 人の反例で「約95%」が約84%）
+// 7 目安の行を合わせた「どれかが外に出る」（anyOut）の誤り：独立な行の余事象を和にする・同じデータの行を 1−0.95^k にする（従属では上限にならない。
+//   stats2-course の issue 659）。独立な行は、外・中の組み合わせを全部並べた確率の和（別の道）と比べる。
+//   C-01（④-59）の2行は、渡辺さんが現行の行ごとの確率から別に計算した値（100 組で約 5.59%、1,000 組で約 7.93%。2026-12-02）と比べる
 // 検出の確かめ（2026-12-01）：s を n で割る・t の自由度を n にする・Wald の √ を外すと 1 か 2 が、偏りの b√n/σ を bn/σ にすると 3 が落ちることを見た
 import { describe, expect, it } from "vitest";
 import {
   checkCiSpec,
+  anyOut,
   countBand,
+  rNullTail,
   ciCoverage,
   ciPoint,
   ciWidth,
@@ -138,5 +143,33 @@ describe("信頼区間の実験", () => {
     const p380 = ciCoverage({ pop: NORM, n: 380, level: 0.95, method: "z-known", bias: 200 })!;
     expect(countBand(100, p380)).toMatchObject({ lo: 0, hi: 1 });
     expect(() => countBand(0, 0.5)).toThrow(/本数/);
+  });
+});
+
+describe("目安の行を合わせた、どれかが外に出る確率（anyOut）", () => {
+  it("独立な行は、外・中の組み合わせを全部並べて足した確率と同じ。同じデータの行は和で抑え、1 を超えない", () => {
+    const out = [0.05, 0.02, 0.1, 0.03];
+    let allIn = 0;
+    for (let m = 0; m < 1 << out.length; m++) {
+      let p = 1;
+      out.forEach((q, i) => (p *= m & (1 << i) ? q : 1 - q));
+      if (m === 0) allIn = p;
+    }
+    expect(anyOut(out, false)).toBeCloseTo(1 - allIn, 12);
+    expect(anyOut(out, true)).toBeCloseTo(0.2, 12);
+    expect(anyOut([0.6, 0.7], true)).toBe(1);
+    // 和は、どんな従属でも独立の値以上（上限であること）
+    expect(anyOut(out, true)).toBeGreaterThanOrEqual(anyOut(out, false));
+    expect(() => anyOut([1.2], true)).toThrow(/0〜1/);
+  });
+  it("C-01 の2行（10 点・30 点、|r|≧0.5 の組の数）：100 組で約 5.59%、1,000 組で約 7.93%", () => {
+    const ps = [rNullTail(10, 0.5), rNullTail(30, 0.5)];
+    const at = (H: number) =>
+      anyOut(
+        ps.map((p) => 1 - countBand(H, p).prob),
+        false,
+      );
+    expect(at(100)).toBeCloseTo(0.0559, 3);
+    expect(at(1000)).toBeCloseTo(0.0793, 3);
   });
 });

@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   aheadProb,
+  anyOut,
   countBand,
   countHour,
   countMoments,
@@ -635,9 +636,12 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
       const b = countBand(I.H, p);
       const f = (c: number) => (form === "apply" ? pct(c / I.H) : per100(c / I.H));
       const r = b.lo === b.hi ? f(b.lo) : `${f(b.lo)}〜${f(b.hi)}`;
-      return `${name}：${r}${form === "apply" ? "" : " 時間（100 時間あたり）"}（入る確率 ${pct(b.prob)}）`;
+      return {
+        text: `${name}：${r}${form === "apply" ? "" : " 時間（100 時間あたり）"}（入る確率 ${pct(b.prob)}）`,
+        out: 1 - b.prob,
+      };
     };
-    const bandLines: (string | undefined)[] = (() => {
+    const bandRows = (() => {
       switch (form) {
         case "mode": {
           const pm = countPmf(slots(MODE_LAM), 4);
@@ -657,7 +661,17 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
         default:
           return [];
       }
-    })().filter(Boolean);
+    })().filter((r): r is { text: string; out: number } => r !== undefined);
+    const bandLines = bandRows.map((r) => r.text);
+    // 2行のどちらかが外に出る確率（⑦ の 2。stats2-course の issue 659）。行ごとの入る確率は二項分布で正確に出しているので、その値から：
+    // 別々に数えた2つ（limit）は余事象 1−Π(入る確率)、同じ時間から数えた2行（mode）は和で抑えた上限（engine の anyOut）
+    const bandAny =
+      bandRows.length === 2
+        ? anyOut(
+            bandRows.map((r) => r.out),
+            form !== "limit",
+          )
+        : undefined;
     // 時間帯で分けて数える（反例の観察）
     const bandOf = (I: ReturnType<typeof useCounts>, f: (h: number) => boolean) => {
       const ys = I.xs.filter((_, h) => f(h));
@@ -848,11 +862,11 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
               ))}
             </>
           )}
-          {bandLines.length === 2
-            ? form === "limit"
-              ? "（2つは別々に数えているので、どちらかが外に出ることも理論どおりで約 9% ある）"
-              : "（2つのどちらかが外に出ることは、理論どおりでも最大で約 10% ある）"
-            : ""}
+          {bandAny === undefined
+            ? ""
+            : form === "limit"
+              ? `（2つは別々に数えているので、どちらかが外に出ることも理論どおりで約 ${pct(bandAny)} ある）`
+              : `（同じ時間から数えた2行なので、どちらかが外に出ることは、理論どおりでも最大で約 ${pct(bandAny)} ある）`}
           {form === "mode" &&
             A.H > 0 &&
             (() => {
