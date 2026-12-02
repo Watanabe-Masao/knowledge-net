@@ -44,7 +44,7 @@ const run = async (x: X, pred: string | RegExp, two = false, unit = "回") => {
   await x.getByTestId("ht-to-observe").click();
 };
 const pctOf = async (x: X, id: string) =>
-  Number((await x.getByTestId(id).locator("b").textContent())!.replace("%", "")) / 100;
+  Number((await x.getByTestId(id).locator("b").textContent())!.match(/^([\d.]+)%/)![1]) / 100;
 // 1,000 回の割合の標準誤差の5倍
 const near = (got: number, p: number) => expect(Math.abs(got - p)).toBeLessThan(5 * Math.sqrt((p * (1 - p)) / 1000));
 
@@ -89,13 +89,13 @@ test("B-02 有意水準を 1% にすると見逃しは約 48% → 約 72%。同�
 
 test("C-01 10 台中 1 台がずれているとき、棄却された台のうちずれていない台は約 47%", async ({ page }) => {
   const x = await open(page, "C-01");
-  await run(x, "約 47%", false, "台");
+  await run(x, "約 47%");
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   await expect(x.getByTestId("ht-share")).toContainText("理論 46.6%");
   await expect(x.getByTestId("ht-rej")).toContainText("理論 9.7%");
 });
 
-test("D-01 10 台を別々に 5% で検定すると、どれかが有意になるのは約 40%（足した 50% ではない）", async ({ page }) => {
+test("D-01 10 台を別々に 5% で検定すると、どれかが棄却されるのは約 40%（足した 50% ではない）", async ({ page }) => {
   const x = await open(page, "D-01");
   await run(x, "約 50%（5% の 10 台分）");
   await expect(x.getByTestId("exp-verdict")).toContainText("✗");
@@ -104,14 +104,14 @@ test("D-01 10 台を別々に 5% で検定すると、どれかが有意にな�
   near(await pctOf(x, "ht-any"), 0.4013);
 });
 
-test("E-01 同じロットの 16 袋では約 37%。袋の数を指で 1 袋にすると、同じ回数で作り直してちょうど 5%", async ({
+test("E-01 同じロットの 16 袋では 5% より大きい（約 37%）。袋の数を指で 1 袋にすると、同じ回数で作り直してちょうど 5%", async ({
   page,
 }) => {
   const errs = errorsOf(page);
   const x = await open(page, "E-01");
   // 予測の段に、結果を言う反例の文を出さない
   await expect(x).not.toContainText("1 に近づく");
-  await run(x, "約 37%", true);
+  await run(x, "5% より大きい", true);
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   await expect(x.getByTestId("ht-rate-2")).toContainText("理論 36.8%");
   near(await pctOf(x, "ht-rate-2"), 0.3685);
@@ -128,7 +128,7 @@ test("E-01 同じロットの 16 袋では約 37%。袋の数を指で 1 袋に�
   await expect(x.getByTestId("ht-h2")).toContainText("1,000 回");
   await expect(x.getByTestId("ht-rate-2")).toContainText("理論 5%");
   // 照らしは予測で聞いた 16 袋のまま
-  await expect(x.getByTestId("exp-verdict")).toContainText("「約 37%」");
+  await expect(x.getByTestId("exp-verdict")).toContainText("「5% より大きい」");
   expect(errs).toEqual([]);
 });
 
@@ -137,7 +137,11 @@ test("F-01 2 g を 80% で見つけるいちばん少ない袋の数は 32（24 
   await run(x, "40 袋");
   await expect(x.getByTestId("exp-verdict")).toContainText("✗");
   await expect(x.getByTestId("exp-verdict")).toContainText("「32 袋」");
-  await expect(x.getByTestId("ht-sizes")).toContainText("24 袋 68.8%・32 袋 80.7%・40 袋 88.5%");
-  // 予測で選んだ 40 袋で検定している
-  await expect(x.getByTestId("ht-rate-1")).toContainText("理論 88.5%");
+  // 3つの袋の数を同じ回数ずつ検定して並べる（選んだ条件だけにしない）
+  await expect(x.getByTestId("ht-h3")).toContainText("1,000 回");
+  await expect(x.getByTestId("ht-size-24")).toContainText("理論 68.8%");
+  await expect(x.getByTestId("ht-size-32")).toContainText("理論 80.7%");
+  await expect(x.getByTestId("ht-size-40")).toContainText("理論 88.5%");
+  // 32 袋は理論どおりでも 80% を下回ることがよくあると書く（1,000 回で約 27%）
+  await expect(x.getByTestId("ht-below")).toContainText(/80% を下回ることが約 2\d% ある/);
 });

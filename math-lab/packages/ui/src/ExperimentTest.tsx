@@ -11,6 +11,7 @@ import {
   countBand,
   createRandom,
   falseShareAmongRejected,
+  incBeta,
   levelOf,
   nForPower,
   normalQuantile,
@@ -92,7 +93,10 @@ const LOT_NS = [1, 2, 4, 8, 16, 32, 64];
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 const pct0 = (p: number) => `${Math.round(p * 100)}%`;
 /** p 値の出し方：0 に丸めない・境目（0.05）の近くで丸めて判定と食い違って見せない（⑦ の 2） */
-const pFmt = (p: number) => (p >= 0.1 ? p.toFixed(2) : p >= 0.001 ? p.toFixed(3) : "0.001 未満");
+const pFmt = (p: number) =>
+  p >= 0.1 ? p.toFixed(2) : p >= 0.045 && p <= 0.055 ? p.toFixed(4) : p >= 0.001 ? p.toFixed(3) : "0.001 未満";
+/** 目安の範囲の % は小数1けたにそろえる（69%〜74.5% のように桁が混ざらない） */
+const pct1 = (p: number) => `${(p * 100).toFixed(1)}%`;
 
 /** 検定を起こし続けるフック。条件が変わったら、keep のときは前と同じ回数をすぐ起こし直す（観察の段のつまみ） */
 function useTests(spec: TestSpec, seed: number, keep = false) {
@@ -151,7 +155,7 @@ function ZPlot({
   c: number;
   lo: number;
   hi: number;
-  last?: number;
+  last?: number[];
   zs?: number[];
   d?: number;
   k?: number;
@@ -161,7 +165,7 @@ function ZPlot({
   unit: string;
 }) {
   const W = 320,
-    H = 150,
+    H = 158,
     T = 10,
     B = 112;
   const X = (v: number) => ((v - lo) / (hi - lo)) * W;
@@ -207,17 +211,18 @@ function ZPlot({
           className={s.scTruth}
         />
       )}
-      {last !== undefined && (
-        <g className={s.refLine} data-testid="ht-last-mark">
+      {/* いちばん新しい回の z は実線（点線は理論の曲線に使うので、形を分ける。原則 8） */}
+      {last?.map((z, i) => (
+        <g className={s.refLine} data-testid="ht-last-mark" key={i}>
           <line
-            x1={X(Math.max(lo, Math.min(hi, last)))}
-            x2={X(Math.max(lo, Math.min(hi, last)))}
+            x1={X(Math.max(lo, Math.min(hi, z)))}
+            x2={X(Math.max(lo, Math.min(hi, z)))}
             y1={T}
             y2={B}
-            style={{ strokeWidth: 2 }}
+            style={{ strokeWidth: 2, strokeDasharray: "none" }}
           />
         </g>
-      )}
+      ))}
       <line x1={0} x2={W} y1={B} y2={B} className={s.base} />
       <text x={0} y={B + 13} className={s.tick}>
         {r2(lo)}
@@ -230,7 +235,7 @@ function ZPlot({
       </text>
       <text x={0} y={B + 26} className={s.tick}>
         {`塗った所：棄却域（|z|≧${r2(c)}）`}
-        {last !== undefined && zs === undefined ? "　縦線：いちばん新しい回の z" : ""}
+        {last !== undefined && zs === undefined ? "　実線：いちばん新しい回の z" : ""}
       </text>
       {zs && (
         <text x={0} y={B + 38} className={s.tick}>
@@ -285,7 +290,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
   const [guess, setGuess] = useState<number | undefined>(undefined);
   const [lotN, setLotN] = useState(16);
   const lotSd = cx?.mechanism.lotSd ?? 2;
-  const runUnit = form === "share" ? "台" : "回";
+  const runUnit = "回";
   const conds: { spec: TestSpec; name: string }[] = (() => {
     switch (form) {
       case "alpha":
@@ -298,16 +303,12 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           name: `有意水準 ${pct0(a)}（本当は ${SHIFT} ${unit}・${BASE.n} ${bag}）`,
         }));
       case "share":
-        return [{ spec: { ...BASE, mu: SHIFT, mix: MIX }, name: `10 台中 1 台がずれている・1台 ${BASE.n} ${bag}` }];
+        return [{ spec: { ...BASE, mu: SHIFT, mix: MIX }, name: `10 台から1台を選んで検定・1台 ${BASE.n} ${bag}` }];
       case "multi":
         return [{ spec: { ...BASE, tests: MACHINES }, name: `${MACHINES} 台を別々に検定（どれも H₀ どおり）` }];
       case "size":
-        return [
-          {
-            spec: { ...BASE, mu: SHIFT, n: SIZES[guess ?? 1]! },
-            name: `本当は ${SHIFT} ${unit}・${SIZES[guess ?? 1]} ${bag}`,
-          },
-        ];
+        // 3つの袋の数を同じ回数ずつ検定して並べる（⑦ の 2：選んだ条件だけでなく、比べる条件も起こす）
+        return SIZES.map((n) => ({ spec: { ...BASE, mu: SHIFT, n }, name: `本当は ${SHIFT} ${unit}・${n} ${bag}` }));
       case "break":
         return [
           { spec: { ...BASE, n: lotN }, name: `比べる側（ばらばらのロット）・${lotN} ${bag}` },
@@ -321,13 +322,15 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
   const paired = form === "level";
   const A = useTests(conds[0]!.spec, seed0, keep);
   const Bc = useTests((conds[1] ?? conds[0]!).spec, paired ? seed0 : seed0 + 1, keep);
-  const two = conds.length === 2;
-  const H = two ? Math.min(A.H, Bc.H) : A.H;
+  const Cc = useTests((conds[2] ?? conds[0]!).spec, seed0 + 2, keep);
+  const hooks = [A, Bc, Cc].slice(0, conds.length);
+  const H = Math.min(...hooks.map((I) => I.H));
   const go = (i: number) => {
     haptic();
     if (i === 0) {
       A.clear();
       Bc.clear();
+      Cc.clear();
       setLotN(16);
     }
     setStage(i);
@@ -350,7 +353,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           c2 = "0 回（H₀ が正しいなら棄却しない）",
           c3 = "約 50 回";
         return {
-          ask: `本当の平均はちょうど ${MU0} ${unit}（H₀ が正しい）。${sigmaNote}。${BASE.n} ${bag}を取って有意水準 5% の両側の検定をすることを 100 回くり返すと、棄却するのは何回くらい？`,
+          ask: `H₀：平均＝${MU0} ${unit}。本当の平均はちょうど ${MU0} ${unit}（H₀ が正しい）。${sigmaNote}。${BASE.n} ${bag}を取って有意水準 5% の両側の検定をすることを 100 回くり返すと、棄却するのは何回くらい？`,
           choices: [c1, c2, c3],
           answer: pA > 0.02 && pA < 0.2 ? c1 : pA <= 0.02 ? c2 : c3,
         };
@@ -376,11 +379,14 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         };
       }
       case "share": {
-        const c1 = "約 5%",
+        // 引っかけも別の誤ったモデルから計算した数にする（見当で「半端な数」を選べないように。公開前のレビュー 2026-12-02）：
+        // 約 5%＝有意水準をそのまま誤りの割合と読む、約 31%＝ずれた台は必ず棄却されると考える（0.45÷1.45）
+        const wrongAll = ((1 - MIX) * BASE.alpha) / ((1 - MIX) * BASE.alpha + MIX);
+        const c1 = "約 5%（有意水準と同じ）",
           c2 = `約 ${pct0(share)}`,
-          c3 = "約 90%";
+          c3 = `約 ${pct0(wrongAll)}（ずれた台は必ず棄却されるとして）`;
         return {
-          ask: `機械が 10 台あり、この場面では 1 台だけが本当は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。どれがずれているかは分からない。${sigmaNote}。1台ずつ ${BASE.n} ${bag}で有意水準 5% の検定をする。棄却された台のうち、本当はずれていない台の割合は？`,
+          ask: `機械が 10 台あり、この場面では 1 台だけが本当は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。どれがずれているかは分からない。${sigmaNote}。1回ごとに 10 台から1台を無作為に選び、その台の ${BASE.n} ${bag}で H₀：平均＝${MU0} ${unit}を有意水準 5% で検定する。棄却された回のうち、選んだ台が本当はずれていなかった割合は？`,
           choices: [c1, c2, c3],
           answer: share > 0.2 && share < 0.75 ? c2 : share <= 0.2 ? c1 : c3,
         };
@@ -404,13 +410,15 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         };
       }
       case "break": {
-        const c1 = "約 5%（比べる側と同じ）",
-          c2 = `約 ${pct0(rejectProb({ ...BASE, n: 4, lotSd }))}`,
-          c3 = `約 ${pct0(pLotAsked)}`;
+        // 予測の段には τ を出さないので、数でなく向きで聞く（どれも予測の段の情報から決まる。公開前のレビュー 2026-12-02）。
+        // 「似ている → 散らばりが小さい → 棄却が減る」はよくある誤解なので、1つ目に置く
+        const c1 = "5% より小さい（袋が似ていて散らばりが小さいので）",
+          c2 = "約 5%（比べる側と同じ）",
+          c3 = "5% より大きい";
         return {
-          ask: `どの${bag}も1つずつ見れば平均 ${MU0} ${unit}・標準偏差 ${SIG} ${unit}（ロットの違いも含めた全部の${bag}の散らばり）。H₀ は「どのロットも合わせた機械全体の平均が ${MU0} ${unit}」で、これは正しい。1回の検定の 16 ${bag}を同じロットから取ると、棄却される割合は？（比べる側は、ばらばらのロットから 16 ${bag}）`,
+          ask: `どの${bag}も1つずつ見れば平均 ${MU0} ${unit}・標準偏差 ${SIG} ${unit}（ロットの違いも含めた全部の${bag}の散らばり）。検定は σ＝${SIG} ${unit}を使う（分かっている）。H₀ は「どのロットも合わせた機械全体の平均が ${MU0} ${unit}」で、これは正しい。1回の検定の 16 ${bag}を同じロットから取ると、棄却される割合は？（比べる側は、ばらばらのロットから 16 ${bag}）`,
           choices: [c1, c2, c3],
-          answer: pLotAsked > 0.25 ? c3 : pLotAsked > 0.08 ? c2 : c1,
+          answer: pLotAsked > 0.07 ? c3 : pLotAsked < 0.03 ? c1 : c2,
         };
       }
     }
@@ -431,17 +439,18 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
   });
   const crit = (sp: TestSpec) => normalQuantile(1 - levelOf(sp) / 2);
   const rejOf = (I: ReturnType<typeof useTests>) => I.recs.reduce((a, r) => a + r.filter((x) => x.reject).length, 0);
-  const lastOf = (I: ReturnType<typeof useTests>) => I.recs.at(-1)?.[0];
+  const lastOf = (I: ReturnType<typeof useTests>) => I.recs.at(-1);
   const card = (
     c: { spec: TestSpec; name: string },
     I: ReturnType<typeof useTests>,
     testid: string,
     withZs = false,
   ) => {
-    // 反例は2つの図を同じ横軸で並べる（ロットの側の広がりに合わせる）
-    const [lo, hi] = zRange(form === "break" ? conds[conds.length - 1]!.spec : c.spec);
+    // 反例と袋の数を比べる問いは、図を同じ横軸で並べる（いちばん広い条件に合わせる）
+    const [lo, hi] = zRange(form === "break" || form === "size" ? conds[conds.length - 1]!.spec : c.spec);
     const zz = zOf(c.spec);
-    const last = lastOf(I);
+    const lastRun = lastOf(I);
+    const last = lastRun?.[0];
     const all = I.recs.flatMap((r) => r.map((x) => x.z));
     return (
       <section className={s.card} key={testid}>
@@ -455,7 +464,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           c={crit(c.spec)}
           lo={lo}
           hi={hi}
-          last={withZs ? undefined : last?.z}
+          last={withZs ? undefined : lastRun?.map((x) => x.z)}
           zs={withZs ? all : undefined}
           d={zz.d}
           k={zz.k}
@@ -463,11 +472,12 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           unit={form === "multi" ? "台" : runUnit}
           label={`${c.name}の検定統計量 z`}
         />
-        {last && (
+        {last && lastRun && (
           <p className={s.muted} data-testid={`${testid}-last`}>
-            いちばん新しい{runUnit}：X̄＝{r2(last.xbar)} {unit}　z＝{last.z.toFixed(2)}　p 値＝{pFmt(last.p)}　→{" "}
-            {last.reject ? "棄却する" : "棄却しない"}
-            {form === "share" ? `（この台は本当は${last.shifted ? "ずれている" : "ずれていない"}）` : ""}
+            {form === "multi"
+              ? `いちばん新しい回：${MACHINES} 台のうち棄却 ${lastRun.filter((x) => x.reject).length} 台（縦線は 10 台の z）`
+              : `いちばん新しい回：X̄＝${last.xbar.toFixed(2)} ${unit}　z＝(${last.xbar.toFixed(2)}−${MU0})÷(${SIG}÷√${c.spec.n})＝${last.z.toFixed(2)}　p 値＝${pFmt(last.p)}　→ ${last.reject ? "棄却する" : "棄却しない"}`}
+            {form === "share" ? `（選んだ台は本当は${last.shifted ? "ずれている" : "ずれていない"}）` : ""}
           </p>
         )}
         {I.H > 0 && (
@@ -524,16 +534,8 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
       </button>
     );
   } else if (stage === 1) {
-    body = (
-      <>
-        {card(conds[0]!, A, "ht-h1")}
-        {two && card(conds[1]!, Bc, "ht-h2")}
-      </>
-    );
-    const runBoth = (c: number) => {
-      A.run(c);
-      if (two) Bc.run(c);
-    };
+    body = <>{conds.map((c, i) => card(c, hooks[i]!, `ht-h${i + 1}`))}</>;
+    const runBoth = (c: number) => hooks.forEach((I) => I.run(c));
     cta = (
       <>
         <div className={s.two}>
@@ -563,19 +565,19 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
     const theory = (() => {
       switch (form) {
         case "alpha":
-          return `H₀ が正しいとき、棄却する確率はちょうど有意水準 ${pct0(BASE.alpha)}（④-60。第1種の過誤の確率）`;
+          return `H₀ が正しいとき、棄却する確率は ${pct0(BASE.alpha)}（100 回で約 ${Math.round(pA * 100)} 回）`;
         case "n":
           return `検出力は ${N_PAIR[0]} ${bag}で ${pct(pN[0]!)}、${N_PAIR[1]} ${bag}で ${pct(pN[1]!)}`;
         case "level":
           return `見逃しは有意水準 5% で ${pct(miss[0]!)}、1% で ${pct(miss[1]!)}`;
         case "share":
-          return `棄却された台のうち、ずれていない台は ${pct(share)}（条件付き確率）`;
+          return `棄却された回のうち、選んだ台がずれていなかったのは ${pct(share)}`;
         case "multi":
-          return `どれか1台でも棄却されるのは 1−0.95^${MACHINES}＝${pct(anyM)}（台どうしは独立）`;
+          return `どれか1台でも棄却されるのは ${pct(anyM)}`;
         case "size":
           return `検出力 ${pct0(POWER_GOAL)} 以上になるいちばん少ない${bag}の数は ${need}（${SIZES.map((n, i) => `${n} ${bag}で ${pct(pSizes[i]!)}`).join("・")}）`;
         case "break":
-          return `同じロットの 16 ${bag}では、棄却される割合は ${pct(pLotAsked)}（崩れているのは「${bag}どうしが独立」）`;
+          return `同じロットの 16 ${bag}では、棄却される割合は ${pct(pLotAsked)}（比べる側は ${pct(BASE.alpha)}）`;
       }
     })();
     let charts: ReactNode = null;
@@ -585,16 +587,23 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
     let together = false;
     const bandRow = (name: string, N: number, p: number) => {
       const b = countBand(N, p);
-      const f = (x: number) => pct(x / N);
+      const f = (x: number) => pct1(x / N);
       return {
-        text: `${name}：${b.lo === b.hi ? f(b.lo) : `${f(b.lo)}〜${f(b.hi)}`}（入る確率 ${pct(b.prob)}）`,
+        text: `${name}：${b.lo === b.hi ? f(b.lo) : `${f(b.lo)}〜${f(b.hi)}`}（入る確率 ${pct1(b.prob)}）`,
         out: 1 - b.prob,
       };
     };
     switch (form) {
       case "alpha":
         charts = card(conds[0]!, A, "ht-h1", true);
-        tiles = [tile("ht-rate-1", "棄却した回の割合", num(rate(A)), pct(pA))];
+        tiles = [
+          tile(
+            "ht-rate-1",
+            "棄却した回の割合",
+            A.H ? `${pct(rate(A)!)}（100 回あたり ${Math.round(rate(A)! * 100)} 回）` : "—",
+            `${pct(pA)}（100 回あたり ${Math.round(pA * 100)} 回）`,
+          ),
+        ];
         rows = A.H ? [bandRow("棄却した回の割合", A.H, pA)] : [];
         break;
       case "n":
@@ -634,12 +643,23 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         const rej = A.recs.filter((r) => r[0]!.reject);
         const fal = rej.filter((r) => !r[0]!.shifted).length;
         tiles = [
-          tile("ht-rej", "棄却された台の割合", A.H ? pct(rej.length / A.H) : "—", pct(rejectProb(conds[0]!.spec))),
-          tile("ht-share", "そのうちずれていない台", rej.length ? pct(fal / rej.length) : "—", pct(share)),
+          tile("ht-rej", "棄却された回の割合", A.H ? pct(rej.length / A.H) : "—", pct(rejectProb(conds[0]!.spec))),
+          tile(
+            "ht-share",
+            "そのうち選んだ台がずれていなかった回",
+            rej.length ? pct(fal / rej.length) : "—",
+            pct(share),
+          ),
         ];
-        // 棄却された台の数 R を決めると、ずれていない台の数は二項分布 B(R, 理論の割合) に従う
+        // 1回ごとに台を無作為に選ぶので回どうしは独立。棄却された回の数 R を決めると、ずれていなかった回の数は二項分布 B(R, 理論の割合) に従う
         rows = rej.length
-          ? [bandRow(`棄却された ${rej.length.toLocaleString()} 台のうちずれていない台`, rej.length, share)]
+          ? [
+              bandRow(
+                `棄却された ${rej.length.toLocaleString()} 回のうち選んだ台がずれていなかった回`,
+                rej.length,
+                share,
+              ),
+            ]
           : [];
         break;
       }
@@ -670,21 +690,29 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         rows = A.H ? [bandRow("どれか1台でも棄却された回", A.H, anyM)] : [];
         break;
       }
-      case "size":
-        charts = card(conds[0]!, A, "ht-h1", true);
-        tiles = [
-          tile("ht-rate-1", `棄却の割合（${conds[0]!.spec.n} ${bag}）`, num(rate(A)), pct(rejectProb(conds[0]!.spec))),
-        ];
-        charts = (
-          <>
-            {charts}
-            <p className={s.muted} data-testid="ht-sizes">
-              理論の検出力：{SIZES.map((n, i) => `${n} ${bag} ${pct(pSizes[i]!)}`).join("・")}
-            </p>
-          </>
+      case "size": {
+        charts = <>{conds.map((c, i) => card(c, hooks[i]!, `ht-h${i + 1}`, true))}</>;
+        tiles = SIZES.map((n, i) =>
+          tile(`ht-size-${n}`, `棄却の割合（${n} ${bag}）`, num(rate(hooks[i]!)), pct(pSizes[i]!)),
         );
-        rows = A.H ? [bandRow(`${conds[0]!.spec.n} ${bag}の棄却の割合`, A.H, rejectProb(conds[0]!.spec))] : [];
+        rows = hooks.every((I) => I.H) ? SIZES.map((n, i) => bandRow(`${n} ${bag}`, hooks[i]!.H, pSizes[i]!)) : [];
+        // 32 袋の理論は 80% をわずかに超えるだけなので、起こした割合が 80% を下回ることがよくある（⑦ の 2：食い違って見える頻度を書く）
+        const i32 = SIZES.indexOf(need);
+        if (i32 >= 0 && hooks[i32]!.H) {
+          const Hn = hooks[i32]!.H,
+            k = Math.ceil(POWER_GOAL * Hn) - 1;
+          const below = incBeta(Hn - k, k + 1, 1 - pSizes[i32]!);
+          charts = (
+            <>
+              {charts}
+              <p className={s.muted} data-testid="ht-below">
+                {`${need} ${bag}の理論は ${pct(pSizes[i32]!)} で、${pct0(POWER_GOAL)} をわずかに超えるだけ。いまの ${Hn.toLocaleString()} 回では、理論どおりでも起こした割合が ${pct0(POWER_GOAL)} を下回ることが約 ${pct0(below)} ある。「いちばん少ない」は、起こした割合ではなく理論の検出力で決める`}
+              </p>
+            </>
+          );
+        }
         break;
+      }
       case "break": {
         const pNow = rejectProb(conds[1]!.spec);
         const idx = LOT_NS.indexOf(lotN);
@@ -775,9 +803,9 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         case "alpha":
           return [
             `H₀ が正しく、${bag}どうしが独立で σ が分かっていれば、z＝(X̄−${MU0})／(σ／√n) は標準正規分布に従う`,
-            `棄却域 |z|≧${r2(crit(BASE))} に入る確率は、ちょうど有意水準 5%。だから H₀ が正しくても、100 回のうち約 5 回は棄却してしまう（第1種の過誤。④-60）`,
-            "p 値も回ごとに揺れる。H₀ が正しくても小さな p 値が出る回があり、p≦0.05 になる回がちょうど棄却した回（p 値と棄却域は同じ判定。④-22）",
-            `σ が分かっている平均の信頼区間で言えば、「${MU0} を棄却する」は「95% 区間が ${MU0} を含まない」と同じこと（信頼区間の実験室の A-01 の裏返し）`,
+            `棄却域 |z|≧${r2(crit(BASE))} に入る確率は、ちょうど有意水準 5%。だから H₀ が正しくても、100 回のうち約 5 回は棄却してしまう（第1種の過誤）`,
+            "p 値も回ごとに揺れる。H₀ が正しくても小さな p 値が出る回があり、p≦0.05 になる回がちょうど棄却した回（p 値と棄却域は同じ判定）",
+            `σ が分かっている平均の信頼区間で言えば、「${MU0} を棄却する」は「95% 区間が ${MU0} を含まない」と同じこと（信頼区間の実験室の A-01「95% 区間を何本も作ると、母平均を含むのは何本？」の裏返し）`,
             `題の問いへの答え：約 ${Math.round(pA * 100)} 回`,
           ];
         case "n":
@@ -791,31 +819,31 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         case "level":
           return [
             `有意水準を 1% に下げると、棄却域の境目が |z|≧${r2(crit({ ...BASE, alpha: 0.05 }))} から |z|≧${r2(crit({ ...BASE, alpha: 0.01 }))} へ外に動く`,
-            "H₀ が正しいときに誤って棄却する確率（第1種の過誤）は 5% から 1% に減る（A-01 の問い）",
+            "H₀ が正しいときに誤って棄却する確率（第1種の過誤）は 5% から 1% に減る（A-01「H₀ が正しいのに 100 回検定すると、棄却するのは何回？」）",
             `ただし本当にずれているときも棄却しにくくなるので、同じ ${BASE.n} ${bag}では見逃し（第2種の過誤）が増える：${pct(miss[0]!)} → ${pct(miss[1]!)}`,
-            `片方を厳しくすると、もう片方が起こりやすくなる。両方を小さくしたいなら、${bag}を増やす（前の問い）`,
+            `片方を厳しくすると、もう片方が起こりやすくなる。両方を小さくしたいなら、${bag}を増やす（B-01「2 g 重いとき、10 袋で約 35% 棄却される。40 袋では？」）`,
             `題の問いへの答え：約 ${pct0(miss[1]!)} に増える`,
           ];
         case "share":
           return [
             `10 台中 9 台はずれていないので、その 9 台からも 5% の割合で棄却が出る（9 台×5%＝0.45 台分）`,
-            `ずれている 1 台は検出力 ${pct(rejectProbAt({ ...BASE, mu: SHIFT }, SHIFT))} で棄却される（0.52 台分）`,
-            `棄却された台の中では、ずれていない台が 0.45÷(0.45＋0.52)≒${pct(share)}（条件付き確率。ベイズの定理と同じ計算）`,
+            `ずれている 1 台は検出力 ${pct(rejectProbAt({ ...BASE, mu: SHIFT }, SHIFT))} で棄却される（${(MIX * rejectProbAt({ ...BASE, mu: SHIFT }, SHIFT) * 10).toFixed(3)} 台分）`,
+            `棄却された中では、ずれていない台が 0.45÷(0.45＋${(MIX * rejectProbAt({ ...BASE, mu: SHIFT }, SHIFT) * 10).toFixed(3)})≒${pct(share)}（条件付き確率。ベイズの定理と同じ計算）`,
             "「有意水準 5% なら、棄却した結論の 5% が誤り」ではない。誤りの割合は、ずれている台がどれくらいあるか（この場面で決めた 10 台中 1 台）と検出力で変わる",
             `題の問いへの答え：約 ${pct0(share)}`,
           ];
         case "multi":
           return [
             `1台ずつは、H₀ が正しいとき 5% の確率で棄却される`,
-            `台ごとに別々の${bag}で検定するので、台どうしは独立。どの台も棄却されない確率は 0.95^${MACHINES}≒${pct(1 - anyM)}`,
-            `だから、どれか1台でも棄却されるのは 1−0.95^${MACHINES}≒${pct(anyM)}。5% の ${MACHINES} 台分（50%）を足すのは重なりを数えすぎ（独立でないときは、足した値が上限）`,
-            `全体で 5% にしたいなら、1台ずつを 5%÷${MACHINES}＝0.5% で検定する（ボンフェローニの方法。④-55）。全体では ${pct(anyRejectProb({ ...BASE, tests: MACHINES, adjust: true }))}`,
+            `台ごとに別々の${bag}で検定するので、台どうしは独立。どの台も棄却されない確率は 0.95¹⁰≒${pct(1 - anyM)}`,
+            `だから、どれか1台でも棄却されるのは 1−0.95¹⁰≒${pct(anyM)}。5% の ${MACHINES} 台分（50%）を足すのは重なりを数えすぎ（独立でないときは、足した値が上限）`,
+            `全体で 5% にしたいなら、1台ずつを 5%÷${MACHINES}＝0.5% で検定する（ボンフェローニの方法）。全体では ${pct(anyRejectProb({ ...BASE, tests: MACHINES, adjust: true }))}`,
             `題の問いへの答え：約 ${pct0(anyM)}`,
           ];
         case "size":
           return [
-            `検出力は Φ(d−z_{0.025})（反対側の裾はほぼ 0）。d＝${SHIFT - MU0}√n／${SIG}`,
-            `${pct0(POWER_GOAL)} にするには d−1.96≧0.84、つまり √n≧(1.96＋0.84)×${SIG}／${SHIFT - MU0}≒5.60、n≧31.4`,
+            `z の中心は d＝${SHIFT - MU0}×√n÷${SIG}。棄却されるのは z が 1.96（両側 5% の境目）を超えるときで、反対側の裾はほぼ 0 なので、検出力は「標準正規分布で d−1.96 以下になる確率」`,
+            `${pct0(POWER_GOAL)} にするには d−1.96≧0.84（標準正規分布で 0.84 以下になる確率が 80%）、つまり √n≧(1.96＋0.84)×${SIG}÷${SHIFT - MU0}≒5.60、n≧31.4`,
             `n は整数なので切り上げて 32。31 ${bag}では ${pct(rejectProb({ ...BASE, mu: SHIFT, n: 31 }))} で届かない`,
             `24 ${bag}では ${pct(pSizes[0]!)}、40 ${bag}では ${pct(pSizes[2]!)}。40 でも 80% を超えるが、いちばん少ないのは 32`,
             `題の問いへの答え：${need} ${bag}`,
@@ -824,9 +852,9 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           return [
             `同じロットの${bag}は、ロットのずれ L をみな共有する。1${bag}ずつ見れば平均 ${MU0}・標準偏差 ${SIG} のままだが、${bag}どうしが独立でない`,
             `X̄ の分散は σ²／n ではなく τ²＋(σ²−τ²)／n（τ＝${lotSd} はロットのずれの標準偏差）。検定は σ²／n だと思って割るので、z が大きく出すぎる`,
-            `${bag}を増やすと (σ²−τ²)／n は小さくなるが、τ² は残る。だから増やすほど z の広がりは大きくなり、棄却の割合は 1 に近づく（1 ${bag}ならちょうど 5%）`,
-            `崩れているのは「${bag}どうしが独立」（④-60 の条件）。中心極限定理の実験室の E-01（共通の上乗せ）と同じ仕組みで、ここでは検定の判定が狂う`,
-            `題の問いへの答え：約 ${pct0(pLotAsked)}（5% を大きく超える）`,
+            `${bag}を増やすと、検定が割る σ²／n は 0 に近づくが、X̄ の分散には τ² が残る。だから z の分散は 1＋(n−1)τ²÷σ² で増え（16 ${bag}で ${r2(1 + (15 * lotSd ** 2) / SIG ** 2)}）、棄却の割合は 1 に近づく（1 ${bag}ならちょうど 5%）`,
+            `崩れているのは「${bag}どうしが独立」という条件。中心極限定理の実験室の E-01「同じ時刻に来た客」と同じ仕組み（共通の上乗せ）で、ここでは検定の判定が狂う。「似ているから散らばりが小さい」は1つのロットの中だけの話で、ロットごとのずれが X̄ をまるごと動かす`,
+            `題の問いへの答え：5% より大きい（16 ${bag}で約 ${pct0(pLotAsked)}）`,
           ];
       }
     })();
