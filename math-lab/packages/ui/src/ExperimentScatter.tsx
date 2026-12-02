@@ -11,6 +11,12 @@ import {
   designX,
   fitLine,
   fitMeanAt,
+  fitSdAt,
+  medianBand,
+  normalCdf,
+  partialNullCdf,
+  rCdf,
+  sdBand,
   meanY,
   rMedian,
   rNullDensity,
@@ -176,6 +182,7 @@ function useSets(spec: ScatterSpec, seed: number, extraOf: (set: ScatterSet, fit
 
 /** 散布図：点・当てはめた直線（実線）・本当の平均（点線）。物差しは理論から決め、起こした値で動かさない（原則 1）。
  *  枠の外の点は端に寄せて白抜きで描く（黙って切らない。docs/rollout.md 6） */
+let plotSeq = 0;
 function Plot({
   set,
   fit,
@@ -183,9 +190,12 @@ function Plot({
   yr,
   truth,
   groups,
+  groupUnit = "",
   xLabel,
   yLabel,
   label,
+  pointName = "1組の点",
+  fitName = "当てはめた直線",
 }: {
   set?: ScatterSet;
   fit?: Fit;
@@ -193,42 +203,69 @@ function Plot({
   yr: [number, number];
   truth?: (x: number) => number;
   groups?: number[];
+  groupUnit?: string;
   xLabel: string;
   yLabel: string;
   label: string;
+  pointName?: string;
+  fitName?: string;
 }) {
   const W = 320,
-    H = 200,
-    L = 8,
+    H = 216,
+    L = 26,
     T = 10,
     R = W - 8,
     B = 168;
+  const [clip] = useState(() => `sc-clip-${++plotSeq}`);
   const X = (v: number) => L + ((v - xr[0]) / (xr[1] - xr[0])) * (R - L);
   const Y = (v: number) => B - ((v - yr[0]) / (yr[1] - yr[0])) * (B - T);
   const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
   const steps = 40;
   const truthPts = truth
     ? Array.from({ length: steps + 1 }, (_, i) => xr[0] + ((xr[1] - xr[0]) * i) / steps)
-        .map((x) => `${X(x)},${clamp(Y(truth(x)), T, B)}`)
+        .map((x) => `${X(x)},${Y(truth(x))}`)
         .join(" ")
     : "";
   const shapes = ["circle", "rect", "tri"] as const;
   const lv = groups ? [...new Set(groups)].sort((a, b) => a - b) : [];
+  const anyOut = !!set?.x.some((x, i) => x < xr[0] || x > xr[1] || set.y[i]! < yr[0] || set.y[i]! > yr[1]);
+  const fmt = (v: number) => (Math.abs(v) >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={s.svg} role="img" aria-label={label} data-testid="sc-plot">
+      <defs>
+        <clipPath id={clip}>
+          <rect x={L} y={T} width={R - L} height={B - T} />
+        </clipPath>
+      </defs>
       <line x1={L} x2={R} y1={B} y2={B} className={s.base} />
       <line x1={L} x2={L} y1={T} y2={B} className={s.base} />
-      {truth && <polyline points={truthPts} className={s.scTruth} data-testid="sc-truth" />}
-      {fit && (
-        <line
-          x1={X(xr[0])}
-          x2={X(xr[1])}
-          y1={clamp(Y(fit.a + fit.b * xr[0]), T, B)}
-          y2={clamp(Y(fit.a + fit.b * xr[1]), T, B)}
-          className={s.scFit}
-          data-testid="sc-fit"
-        />
-      )}
+      {/* 目盛り：両端の値（傾きや範囲を図から読めるように） */}
+      <text x={L} y={B + 12} textAnchor="start" className={s.tick}>
+        {fmt(xr[0])}
+      </text>
+      <text x={R} y={B + 12} textAnchor="end" className={s.tick}>
+        {fmt(xr[1])}
+      </text>
+      <text x={L - 3} y={B} textAnchor="end" className={s.tick}>
+        {fmt(yr[0])}
+      </text>
+      <text x={L - 3} y={T + 8} textAnchor="end" className={s.tick}>
+        {fmt(yr[1])}
+      </text>
+      {/* 線は枠で切る（端を縦に寄せると傾きが変わって見える） */}
+      <g clipPath={`url(#${clip})`}>
+        {truth && <polyline points={truthPts} className={s.scTruth} data-testid="sc-truth" />}
+        {fit && (
+          <line
+            x1={X(xr[0])}
+            x2={X(xr[1])}
+            y1={Y(fit.a + fit.b * xr[0])}
+            y2={Y(fit.a + fit.b * xr[1])}
+            className={s.scFit}
+            data-testid="sc-fit"
+          />
+        )}
+      </g>
       {set?.x.map((x, i) => {
         const y = set.y[i]!;
         const out = x < xr[0] || x > xr[1] || y < yr[0] || y > yr[1];
@@ -245,18 +282,22 @@ function Plot({
           <circle key={i} cx={cx} cy={cy} r={3.2} className={cls} />
         );
       })}
-      <text x={L} y={B + 14} className={s.tick}>
+      <text x={L} y={B + 26} className={s.tick}>
         横：{xLabel}　縦：{yLabel}
       </text>
-      <text x={L} y={B + 28} className={s.tick} data-testid="sc-legend">
-        ●：1組の点　実線：当てはめた直線{truth ? "　点線：本当の平均" : ""}
-        {groups ? `　形：${lv.map((v, i) => `${["●", "■", "▲"][i % 3]}${v}`).join(" ")}` : ""}
+      <text x={L} y={B + 40} className={s.tick} data-testid="sc-legend">
+        {groups
+          ? `点：${pointName}（形は${lv.map((v, i) => `${["●", "■", "▲"][i % 3]}${v}${groupUnit}`).join(" ")}）`
+          : `●：${pointName}`}
+        {fit ? `　実線：${fitName}` : ""}
+        {truth ? "　点線：本当の平均" : ""}
+        {anyOut ? "　○：枠の外（端に寄せた）" : ""}
       </text>
     </svg>
   );
 }
 
-/** 組ごとの値の分かれ方。横は理論から決めた範囲で固定し、外に出た値は端の棒に「以下・以上」として数える（黙って切らない）。
+/** 組ごとの値の分かれ方。横は理論から決めた範囲で固定し、外に出た値は棒に入れず、凡例に「枠の外 N 組」と数を出す（黙って切らない）。
  *  dens があれば理論の密度を点線で重ね、mark があれば理論の値に縦の線を引く */
 function Hist({
   xs,
@@ -378,7 +419,8 @@ export function ScatterQ({
       case "r2":
         return [{ spec: R2_SPEC, name: "相関係数が 0.5 くらいの組" }];
       case "null":
-        return NULL_N.map((n) => ({ spec: { kind: "indep", n } as ScatterSpec, name: `${n} 組` }));
+        // 「組」は作ったデータの数に使うので、1つのデータの数は「点（日分）」と呼ぶ（⑦ の 4）
+        return NULL_N.map((n) => ({ spec: { kind: "indep", n } as ScatterSpec, name: `1組 ${n} 点（${n} 日分）` }));
       case "partial":
         return [{ spec: CONF, name: "30 日（気温 20・25・30℃ を 10 日ずつ）" }];
       case "design":
@@ -440,11 +482,12 @@ export function ScatterQ({
   const ch: { ask: string; choices: string[]; answer: string } = (() => {
     switch (form) {
       case "spread": {
-        const c1 = `r は約 ${r2(mB)} に下がり、b の真ん中は変わらない`,
-          c2 = `r も b の真ん中も半分くらいになる`,
-          c3 = `r は変わらず（約 ${r2(mA)}）、b の真ん中が下がる`;
+        // 選び肢はどれも数を持たせ、よくある誤り（r が半分）も入れる（公開前のレビュー 2026-12-02）
+        const c1 = `r は約 ${r2(mB)} に下がり、b の中央値は変わらない`,
+          c2 = `r は半分（約 ${r2(mA / 2)}）になり、b の中央値は変わらない`,
+          c3 = `r は変わらず（約 ${r2(mA)}）、b の中央値が半分（約 0.5）になる`;
         return {
-          ask: `x を 0〜10 に 10 点置き、y の平均は傾き 1 の直線（${yL} が x 1 あたり 1 増える）。直線のまわりの散らばり σ を ${BASE.sigma} から ${SPREAD_B.sigma} に2倍にすると、相関係数 r の真ん中（いまは約 ${r2(mA)}）と、回帰直線の傾き b の真ん中は？`,
+          ask: `${xL}（0〜10）を 10 点決め、${yL}の平均は傾き 1 の直線（${xL}が 1 増えると平均 1 増える）とする。直線のまわりの散らばり σ を ${BASE.sigma} から ${SPREAD_B.sigma} に2倍にすると、作った組の相関係数 r の中央値（いまは約 ${r2(mA)}）と、回帰直線の傾き b の中央値は？`,
           choices: [c1, c2, c3],
           answer: mB < mA - 0.05 && mB > mA * 0.6 ? c1 : mB <= mA * 0.6 ? c2 : c3,
         };
@@ -457,24 +500,25 @@ export function ScatterQ({
         };
       case "r2":
         return {
-          ask: "相関係数 r が 0.5 くらいの組では、y のばらつきのうち回帰直線で説明できる割合（決定係数 R²）は？",
+          ask: `相関係数 r が 0.5 くらいの組では、${yL}の平方和（平均からのずれの2乗の和）のうち、回帰直線で説明できる割合（決定係数 R²）は？`,
           choices: ["約 50%", "約 25%", "約 71%"],
           answer: "約 25%",
         };
       case "null": {
         const c1 = "どちらも約 5%",
-          c2 = `10 組でも 30 組でも約 ${Math.round(nullP[0]! * 100)}%`,
-          c3 = `10 組で約 ${Math.round(nullP[0]! * 100)}%、30 組で約 ${r2(nullP[1]! * 100)}%`;
+          c2 = `10 点で約 ${Math.round(nullP[0]! * 100)}%、30 点で約 5%`,
+          c3 = `10 点で約 ${Math.round(nullP[0]! * 100)}%、30 点で約 ${r2(nullP[1]! * 100)}%`;
         return {
-          ask: `関係がない（独立な）2つの量を、10 組と 30 組ずつ取って相関係数 r を出すことをくり返す。|r| が ${CUT} 以上（${CUT} 以上か −${CUT} 以下）になる割合は？`,
+          ask: `関係がない（独立な）2つの量を、10 日分（10 点）と 30 日分（30 点）ずつ取って相関係数 r を出すことを、何組もくり返す。|r| が ${CUT} 以上（${CUT} 以上か −${CUT} 以下）になる組の割合は？`,
           choices: [c1, c2, c3],
           answer: nullP[1]! < nullP[0]! / 5 ? c3 : Math.abs(nullP[0]! - 0.05) < 0.02 ? c1 : c2,
         };
       }
       case "partial":
         return {
-          ask: "気温 z がアイスの売上 x と水の事故の件数 y を両方動かす（x と y は気温だけでつながる）。同じ気温の日どうし（気温をそろえた中）で x と y の相関係数を出すと？",
-          choices: ["0 のまわり", `全体と同じくらい正（約 ${r2(confR)}）`, "負になる"],
+          // 答えを言う前提（気温だけでつながる）は予測の段に書かず、考察で明かす（公開前のレビュー 2026-12-02）
+          ask: "全体ではアイスの売上と水の事故の件数の相関は正になる。同じ気温の日どうし（気温をそろえた中。気温を取り除いた偏相関）で相関係数を出すと、作った組の中央値は？",
+          choices: ["0 のまわり", "約 0.4", `約 ${r2(confR)}（全体と同じくらい）`],
           answer: "0 のまわり",
         };
       case "design": {
@@ -489,7 +533,7 @@ export function ScatterQ({
       }
       case "break":
         return {
-          ask: `${cx?.name ?? ""}：y の平均が x について曲がっている（x＝${CURVE_X0} の本当の平均は ${r2(curvedAsked ? meanY(curvedAsked, CURVE_X0) : 0)}）。10 点に直線を当てはめ、x＝${CURVE_X0} での見込み ŷ を出すことをくり返すと、多くの組の平均で、本当の平均より？`,
+          ask: `${cx?.name ?? ""}：y の平均が x について曲がっている（y の平均＝x＋${cx?.mechanism.curve}x²。x＝${CURVE_X0} の本当の平均は ${r2(curvedAsked ? meanY(curvedAsked, CURVE_X0) : 0)}）。10 点に直線を当てはめ、x＝${CURVE_X0} での見込み ŷ を出すことをくり返すと、多くの組の平均で、本当の平均より？`,
           choices: ["同じ（ずれない）", "高い", "低い"],
           answer: gap < -0.5 ? "低い" : gap > 0.5 ? "高い" : "同じ（ずれない）",
         };
@@ -529,13 +573,19 @@ export function ScatterQ({
           yr={rg.yr}
           truth={sp.kind === "line" ? (x) => meanY(sp, x) : undefined}
           groups={sp.kind === "confound" ? I.last?.z : undefined}
-          xLabel={sp.kind === "confound" ? "アイスの売上" : xL}
-          yLabel={sp.kind === "confound" ? "水の事故" : yL}
+          groupUnit="℃"
+          pointName={sp.kind === "confound" ? "1日" : "1組の点"}
+          xLabel={sp.kind === "confound" ? "アイスの売上（万円）" : xL}
+          yLabel={sp.kind === "confound" ? "水の事故（件）" : yL}
           label={`${c.name}のいちばん新しい組の散布図`}
         />
         {I.recs.length > 0 && (
           <p className={s.muted} data-testid={`${testid}-last`}>
-            いちばん新しい組：r＝{r2(I.recs.at(-1)!.fit.r)}　b＝{r2(I.recs.at(-1)!.fit.b)}　R²＝
+            いちばん新しい組：r＝{r2(I.recs.at(-1)!.fit.r)}　b＝{r2(I.recs.at(-1)!.fit.b)}
+            {form === "identity"
+              ? `　s_x＝${r2(I.recs.at(-1)!.fit.sx)}　s_y＝${r2(I.recs.at(-1)!.fit.sy)}　r·s_y/s_x＝${r2((I.recs.at(-1)!.fit.r * I.recs.at(-1)!.fit.sy) / I.recs.at(-1)!.fit.sx)}`
+              : ""}
+            　R²＝
             {r2(I.recs.at(-1)!.fit.r2)}
           </p>
         )}
@@ -550,7 +600,7 @@ export function ScatterQ({
         : form === "null"
           ? "関係がない2つの量（たとえば、別々の店のある日の来店客数と、別の町の気温）を、同じ日の組にして並べる。"
           : form === "partial"
-            ? "夏の30日。気温が高い日ほどアイスがよく売れ、水の事故も多い。アイスと事故のあいだに直接のつながりはない。"
+            ? "夏の30日。気温は 20・25・30℃ の3通りで、10 日ずつ。気温が高い日ほどアイスがよく売れ、水の事故も多い。"
             : form === "design"
               ? "回帰直線の傾きを、組ごとの揺れが小さくなるように調べたい。"
               : (theme.story ?? "");
@@ -655,7 +705,7 @@ export function ScatterQ({
     const theory = (() => {
       switch (form) {
         case "spread":
-          return `r の真ん中は ${r2(mA)} → ${r2(mB)}、b の真ん中はどちらも 1（b の揺れは2倍）`;
+          return `r の中央値は ${r2(mA)} → ${r2(mB)}、b の中央値はどちらも 1（b の揺れは2倍）`;
         case "identity":
           return "b＝r·s_y/s_x はデータの値についての恒等式（④-37）";
         case "r2":
@@ -663,7 +713,7 @@ export function ScatterQ({
         case "null":
           return `P(|r|≧${CUT}) は 10 組で ${pct(nullP[0]!)}、30 組で ${pct(nullP[1]!)}（④-59：t 分布から）`;
         case "partial":
-          return `全体の相関は約 ${r2(confR)}、気温をそろえた中は 0`;
+          return `気温をそろえた中の偏相関は 0（全体の相関は、日数を限りなく増やすと ${r2(confR)}）`;
         case "design":
           return `b の標準偏差は 幅2倍：${r2(sdA)}（${r2(sdA / sd0)} 倍）・点2倍：${r2(sdB)}（${r2(sdB / sd0)} 倍）`;
         case "break":
@@ -689,10 +739,10 @@ export function ScatterQ({
           </>
         );
         tiles = [
-          tile("sc-rmed-1", `r の真ん中（σ＝${BASE.sigma}）`, num(med(rs(A))), r2(mA)),
-          tile("sc-rmed-2", `r の真ん中（σ＝${SPREAD_B.sigma}）`, num(med(rs(Bc))), r2(mB)),
-          tile("sc-bmed-1", `b の真ん中（σ＝${BASE.sigma}）`, num(med(bs(A))), "1"),
-          tile("sc-bmed-2", `b の真ん中（σ＝${SPREAD_B.sigma}）`, num(med(bs(Bc))), "1"),
+          tile("sc-rmed-1", `r の中央値（σ＝${BASE.sigma}）`, num(med(rs(A))), r2(mA)),
+          tile("sc-rmed-2", `r の中央値（σ＝${SPREAD_B.sigma}）`, num(med(rs(Bc))), r2(mB)),
+          tile("sc-bmed-1", `b の中央値（σ＝${BASE.sigma}）`, num(med(bs(A))), "1"),
+          tile("sc-bmed-2", `b の中央値（σ＝${SPREAD_B.sigma}）`, num(med(bs(Bc))), "1"),
           tile("sc-bsd-1", `b の標準偏差（σ＝${BASE.sigma}）`, num(sdOf(bs(A))), r2(slopeSd(BASE))),
           tile("sc-bsd-2", `b の標準偏差（σ＝${SPREAD_B.sigma}）`, num(sdOf(bs(Bc))), r2(slopeSd(SPREAD_B))),
         ];
@@ -706,7 +756,7 @@ export function ScatterQ({
             A.H ? (Math.max(...ex(A)) < 1e-9 ? "0" : r2(Math.max(...ex(A)))) : "—",
             "0（どの組でも）",
           ),
-          tile("sc-bmed-1", "b の真ん中", num(med(bs(A))), "1"),
+          tile("sc-bmed-1", "b の中央値", num(med(bs(A))), "1"),
         ];
         break;
       case "r2": {
@@ -716,8 +766,17 @@ export function ScatterQ({
           <>
             {plotCard(conds[0]!, A, "sc-h1")}
             <section className={s.card}>
-              <p className={s.h}>組ごとの R²（縦線は r＝0.5 のときの 0.25）</p>
-              <Hist xs={ex(A)} lo={0} hi={1} bins={40} mark={0.25} label="R² の分かれ方" axis="R²" />
+              <p className={s.h}>組ごとの (r, R²)（いちばん新しい 300 組。点線は R²＝r²）</p>
+              <Plot
+                set={{ x: A.recs.slice(-300).map((x) => x.fit.r), y: A.recs.slice(-300).map((x) => x.fit.r2) }}
+                xr={[-0.2, 1]}
+                yr={[0, 1]}
+                truth={(r) => r * r}
+                xLabel="r"
+                yLabel="R²"
+                label="組ごとの r と R² の散布図"
+                pointName="1組"
+              />
             </section>
           </>
         );
@@ -790,8 +849,9 @@ export function ScatterQ({
           </>
         );
         tiles = [
-          tile("sc-all", "全体の r の真ん中", num(med(rs(A))), `約 ${r2(confR)}`),
-          tile("sc-within", "気温をそろえた中の r の真ん中", num(med(ex(A))), "0"),
+          // 全体の r の理論 0.81 は日数を限りなく増やしたときの値（30 日の中央値は少し大きい）。照らしには使わない
+          tile("sc-all", "全体の r の中央値", num(med(rs(A))), `日数を限りなく増やすと ${r2(confR)}`),
+          tile("sc-within", "気温をそろえた中の r の中央値", num(med(ex(A))), "0"),
         ];
         break;
       case "design":
@@ -861,6 +921,48 @@ export function ScatterQ({
         break;
       }
     }
+    // 揺れの目安（タイルと同じ量・同じ組の数で。正確な分布から。docs/rollout.md 6）
+    const rng2 = (a: number, b: number) => `${r2(a)}〜${r2(b)}`;
+    const bandX: string[] = (() => {
+      const n1 = A.H,
+        n2 = Bc.H;
+      if (n1 < 2) return [];
+      const bMed = (sp: Line, n: number) => {
+        const sd = slopeSd(sp);
+        return medianBand(n, (q) => normalCdf((q - sp.beta) / sd), sp.beta - 5 * sd, sp.beta + 5 * sd);
+      };
+      switch (form) {
+        case "spread":
+          return [
+            `r の中央値（σ＝${BASE.sigma}）：${rng2(...medianBand(n1, (q) => rCdf(BASE, q), 0, 1))}`,
+            `r の中央値（σ＝${SPREAD_B.sigma}）：${rng2(...medianBand(n2, (q) => rCdf(SPREAD_B, q), 0, 1))}`,
+            `b の中央値（σ＝${BASE.sigma}）：${rng2(...bMed(BASE, n1))}`,
+            `b の中央値（σ＝${SPREAD_B.sigma}）：${rng2(...bMed(SPREAD_B, n2))}`,
+            `b の標準偏差（σ＝${BASE.sigma}）：${rng2(...sdBand(n1, slopeSd(BASE)))}`,
+            `b の標準偏差（σ＝${SPREAD_B.sigma}）：${rng2(...sdBand(n2, slopeSd(SPREAD_B)))}`,
+          ];
+        case "identity":
+          return [`b の中央値：${rng2(...bMed({ ...BASE, sigma: 3 }, n1))}`];
+        case "partial":
+          return [`気温をそろえた中の r の中央値：${rng2(...medianBand(n1, (q) => partialNullCdf(30, q), -1, 1))}`];
+        case "design":
+          return [
+            `b の標準偏差（幅2倍）：${rng2(...sdBand(n1, sdA))}`,
+            `b の標準偏差（点2倍）：${rng2(...sdBand(n2, sdB))}`,
+          ];
+        case "break": {
+          const tA: Line = { ...BASE, sigma: 2, n: curveN };
+          const mean = (sp: Line, n: number) => {
+            const m = fitMeanAt(sp, CURVE_X0) - meanY(sp, CURVE_X0),
+              e = (1.96 * fitSdAt(sp, CURVE_X0)) / Math.sqrt(n);
+            return rng2(m - e, m + e);
+          };
+          return [`ずれの平均（比べる側）：${mean(tA, n1)}`, `ずれの平均（${cx?.name}）：${mean(curved!, n2)}`];
+        }
+        default:
+          return [];
+      }
+    })();
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
@@ -880,8 +982,16 @@ export function ScatterQ({
               ))}
             </>
           )}
-          {band.length === 0 &&
-            "組ごとの値は作るたびに揺れる。真ん中・標準偏差・平均は、組の数を増やすと理論に近づく。"}
+          {band.length === 0 && bandX.length > 0 && (
+            <>
+              {`理論どおりでも、作るたびに揺れる。いまの ${H.toLocaleString()} 組なら、ふつうはこの範囲（約 95%。正確な分布から）：`}
+              {bandX.map((l) => (
+                <span key={l} className={s.bandLine}>
+                  {l}
+                </span>
+              ))}
+            </>
+          )}
         </p>
       </>
     );
@@ -896,10 +1006,10 @@ export function ScatterQ({
         case "spread":
           return [
             "相関係数 r は「点が直線のまわりにどれだけそろっているか」。散らばり σ を大きくすると、同じ傾きでも点が直線から離れ、r は小さくなる",
-            "回帰直線の傾き b は「x が 1 増えると y がどれだけ増えると見込むか」。散らばりを大きくしても、y の平均の傾き（1）は変わらないので、b の真ん中は 1 のまま",
+            "回帰直線の傾き b は「x が 1 増えると y がどれだけ増えると見込むか」。散らばりを大きくしても、y の平均の傾き（1）は変わらないので、b の中央値は 1 のまま",
             "ただし b の揺れ（組ごとのばらつき）は散らばりに比例して2倍になる。同じ乱数で作った2つの組では、b と 1 のずれはちょうど2倍",
-            `r は σ を2倍にしても半分にはならない：r の真ん中は ${r2(mA)} → ${r2(mB)}（r は x のばらつきと σ の比で決まり、比に比例しない）`,
-            `題の問いへの答え：r は約 ${r2(mB)} に下がり、b の真ん中は変わらない。相関の強さと傾きは別のもの`,
+            `r は σ を2倍にしても半分にはならない：r の中央値は ${r2(mA)} → ${r2(mB)}（r は x のばらつきと σ の比で決まり、比に比例しない）`,
+            `題の問いへの答え：r は約 ${r2(mB)} に下がり、b の中央値は変わらない。相関の強さと傾きは別のもの`,
           ];
         case "identity":
           return [
@@ -928,9 +1038,9 @@ export function ScatterQ({
         case "partial":
           return [
             "全体では、気温が高い日はアイスも事故も多いので、アイスと事故の相関は正になる",
-            "同じ気温の日どうしで見ると（気温をそろえると）、アイスと事故のあいだに残る直線の関係はなく、相関は 0 のまわり",
-            "これは気温を取り除いたあとの相関（偏相関係数。④-49）を見ていることと同じ",
-            "統計で言えるのは「気温を除くと直線の関係が残らない」まで。気温が共通の原因なのか、途中の通り道なのかは、データの外の知識で考える（擬相関と呼ぶのは、その見立てのとき）",
+            "この実験では、アイスと事故は気温だけでつながるように作った。同じ気温の日どうしで見ると（気温を取り除くと）、残る相関は 0 のまわり（偏相関係数。④-49）",
+            "ただし 30 日のデータでは、そろえた中の r も揺れる（上の目安）。統計で言えるのは「この 30 日では、気温を除いたあとの相関は 0 と区別できない」まで",
+            "現実のデータでは、気温だけでつながるかは分からない。気温が共通の原因かどうか、ほかの変数がないかは、データの外の知識で考える（擬相関と呼ぶのは、その見立てのとき。一般には、z が x から y への途中の通り道のこともある）",
             "題の問いへの答え：0 のまわり",
           ];
         case "design":

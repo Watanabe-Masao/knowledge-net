@@ -63,6 +63,7 @@ test("A-01 散らばりを2倍にすると r は約 0.78 に下がり、b の真
   const lastR = async (id: string) => Number((await x.getByTestId(id).textContent())!.match(/r＝(-?[\d.]+)/)![1]);
   expect(await lastR("sc-h2-last")).toBeLessThan(await lastR("sc-h1-last"));
   await expect(x.getByTestId("sc-plot").first()).toBeVisible();
+  await expect(x.getByTestId("sc-band")).toContainText("b の標準偏差（σ＝3）：");
   expect(errs).toEqual([]);
 });
 
@@ -82,10 +83,10 @@ test("B-01 r が 0.5 くらいの組の R² は約 25%", async ({ page }) => {
   expect(Math.abs((await num(x, "sc-r2near")) - 0.25)).toBeLessThan(0.03);
 });
 
-test("C-01 関係がないとき |r|≧0.5 は 10 組で 14.1%、30 組で 0.49%（④-59）", async ({ page }) => {
+test("C-01 関係がないとき |r|≧0.5 は 10 点で 14.1%、30 点で 0.49%（④-59）", async ({ page }) => {
   const errs = errorsOf(page);
   const x = await open(page, "C-01");
-  await run(x, /^10 組で約 14%/);
+  await run(x, "10 点で約 14%、30 点で約 0.49%");
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   await expect(x.getByTestId("sc-tail-1")).toContainText("理論 14.1%");
   await expect(x.getByTestId("sc-tail-2")).toContainText("理論 0.5%");
@@ -98,6 +99,8 @@ test("D-01 気温をそろえた中の相関は 0 のまわり、全体は正", 
   await run(x, "0 のまわり", false);
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   expect(Math.abs(await num(x, "sc-within"))).toBeLessThan(0.05);
+  // 揺れの目安は正確な分布（偏相関は t(n−3)）から、数を持って出す
+  await expect(x.getByTestId("sc-band")).toContainText("気温をそろえた中の r の中央値：");
   expect(await num(x, "sc-all")).toBeGreaterThan(0.3);
   // 気温の群は形でも分ける（色だけで伝えない）
   await expect(x.getByTestId("sc-legend").first()).toContainText("形：");

@@ -7,6 +7,8 @@
 // 5 E-01：曲がった平均での x＝10 の見込みのずれ（射影）→ 起こした ŷ(10) の平均と比べ、曲がり 0 ならずれ 0
 // 6 F-01：傾きの標準偏差 σ/√S_xx → 起こした b の標準偏差と比べ、幅を2倍で 1/2・同じ範囲に点を2倍で約 0.74 倍
 // 7 範囲の外は理由を言って止まる
+// 8 偏相関（withinR）を ④-49 の形で出し、z に直線を当てはめた残差どうしの相関とどの組でも等しい。本当の偏相関が 0 のときの分布（t(n−3)）と起こした割合が合う
+// 9 揺れの目安（medianBand・sdBand・fitSdAt）：何度も作った中央値・標準偏差・見込みが、範囲に約 95% 入る（正規の近似を使わない計算の取り違えを見つける）
 import { describe, expect, it } from "vitest";
 import {
   checkScatter,
@@ -20,6 +22,12 @@ import {
   scatterSet,
   slopeSd,
   withinR,
+  fitSdAt,
+  medianBand,
+  normalCdf,
+  normal,
+  partialNullCdf,
+  sdBand,
   type ScatterSpec,
 } from "../src";
 
@@ -158,5 +166,56 @@ describe("散布図の実験", () => {
     expect(checkScatter({ ...A01, n: 2 })).toMatch(/3以上/);
     expect(checkScatter({ ...A01, sigma: 0 })).toMatch(/σ/);
     expect(() => scatterSet(createRandom(1), { kind: "indep", n: 2 })).toThrow(/範囲の外/);
+  });
+
+  it("8 偏相関：④-49 の形と残差どうしの相関が等しい。本当の偏相関 0 のとき P(|r|≧0.4) は t(n−3) から", () => {
+    const spec: ScatterSpec = { kind: "confound", levels: [20, 25, 30], m: 10, ax: 0, cx: 2, sx: 4, ay: 0, cy: 1, sy: 2 };
+    const r = createRandom(8);
+    let hit = 0;
+    const K = 6000;
+    for (let k = 0; k < K; k++) {
+      const set = scatterSet(r, spec);
+      const fx = fitLine(set.z!, set.x),
+        fy = fitLine(set.z!, set.y);
+      const ex = set.x.map((v, i) => v - fx.a - fx.b * set.z![i]!),
+        ey = set.y.map((v, i) => v - fy.a - fy.b * set.z![i]!);
+      const w = withinR(set);
+      if (k < 30) expect(w).toBeCloseTo(fitLine(ex, ey).r, 10);
+      if (Math.abs(w) >= 0.4) hit++;
+    }
+    const p = 2 * (1 - partialNullCdf(30, 0.4));
+    expect(Math.abs(hit / K - p)).toBeLessThan(5 * Math.sqrt((p * (1 - p)) / K));
+  });
+
+  it("9 揺れの目安：中央値・標準偏差・見込みの平均が、何度作っても約 95% 範囲に入る", () => {
+    const r = createRandom(9);
+    const H = 200,
+      R = 600;
+    const [mlo, mhi] = medianBand(H, normalCdf, -3, 3);
+    const [slo, shi] = sdBand(H, 1);
+    let inMed = 0,
+      inSd = 0;
+    for (let k = 0; k < R; k++) {
+      const xs = Array.from({ length: H }, () => normal(r));
+      const m = median(xs);
+      const mean = xs.reduce((a, v) => a + v, 0) / H;
+      const sd = Math.sqrt(xs.reduce((a, v) => a + (v - mean) ** 2, 0) / (H - 1));
+      if (m >= mlo && m <= mhi) inMed++;
+      if (sd >= slo && sd <= shi) inSd++;
+    }
+    const se = Math.sqrt((0.95 * 0.05) / R);
+    expect(Math.abs(inMed / R - 0.95)).toBeLessThan(5 * se);
+    expect(Math.abs(inSd / R - 0.95)).toBeLessThan(5 * se);
+    // 見込みの標準偏差
+    const spec = { ...A01, sigma: 2 };
+    const ys: number[] = [];
+    for (let k = 0; k < 4000; k++) {
+      const set = scatterSet(r, spec);
+      const f = fitLine(set.x, set.y);
+      ys.push(f.a + f.b * 10);
+    }
+    const m = ys.reduce((a, v) => a + v, 0) / ys.length;
+    const sd = Math.sqrt(ys.reduce((a, v) => a + (v - m) ** 2, 0) / (ys.length - 1));
+    expect(Math.abs(sd / fitSdAt(spec, 10) - 1)).toBeLessThan(5 * Math.sqrt(1 / (2 * 3999)));
   });
 });

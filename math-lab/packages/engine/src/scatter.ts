@@ -1,7 +1,7 @@
 // 散布図の実験（相関・回帰の実験室。stats2-course の issue 609 の段5 の 4。渡辺さん 2026-12-02）：
 // 決めた x に y＝α＋βx＋（曲がり）＋誤差 を種つきで起こし、1組（n 点）ごとに相関係数 r・最小二乗の傾き b・決定係数 R² を出す。
 // 組を何回も作り、r・b の分布を理論と比べる。画面を持たない純粋関数。
-import { incBeta, lnGamma, tCdf } from "./dists";
+import { chi2Quantile, incBeta, lnGamma, tCdf } from "./dists";
 import { normalCdf } from "./lab";
 import { normal, type Random } from "./random";
 
@@ -117,30 +117,63 @@ export function fitLine(x: number[], y: number[]): Fit {
   return { n, r, a, b, r2: 1 - sse / syy, sx: Math.sqrt(sxx / (n - 1)), sy: Math.sqrt(syy / (n - 1)) };
 }
 
-/** 気温（z）の値ごとに平均を引いた残り同士の相関（z をそろえた中の相関。z が質的な値のときの偏相関） */
+/** 気温 z を取り除いたあとの x と y の相関（偏相関係数。④-49 と同じ形：r_xy·z＝(r_xy − r_xz·r_yz)／√((1−r_xz²)(1−r_yz²))。
+ *  x・y をそれぞれ z に直線で当てはめた残差どうしの相関と、どの組でもちょうど等しい） */
 export function withinR(set: ScatterSet): number {
   const z = set.z ?? set.x.map(() => 0);
-  const groups = new Map<number, number[]>();
-  z.forEach((v, i) => groups.set(v, [...(groups.get(v) ?? []), i]));
-  const dx: number[] = [],
-    dy: number[] = [];
-  for (const idx of groups.values()) {
-    const mx = idx.reduce((a, i) => a + set.x[i]!, 0) / idx.length,
-      my = idx.reduce((a, i) => a + set.y[i]!, 0) / idx.length;
-    for (const i of idx) {
-      dx.push(set.x[i]! - mx);
-      dy.push(set.y[i]! - my);
+  const rxy = fitLine(set.x, set.y).r,
+    rxz = fitLine(z, set.x).r,
+    ryz = fitLine(z, set.y).r;
+  return (rxy - rxz * ryz) / Math.sqrt((1 - rxz * rxz) * (1 - ryz * ryz));
+}
+
+/** 偏相関（取り除く変数 1 つ）の、本当の偏相関が 0 のときの分布 P(r≦q)：T＝r√(n−3)／√(1−r²) が t(n−3) に従う */
+export function partialNullCdf(n: number, q: number): number {
+  if (q <= -1) return 0;
+  if (q >= 1) return 1;
+  return tCdf((q * Math.sqrt(n - 3)) / Math.sqrt(1 - q * q), n - 3);
+}
+
+/** H 個の値の中央値（標本の中央値）が、理論の分布関数 F のもとで約 95% 入る範囲 [lo, hi]（両側 2.5% ずつ）。
+ *  中央値≦q は「q 以下の値が ⌈H/2⌉ 個以上」と同じで、その個数は二項分布 B(H, F(q)) に従う（P(B≧k)＝I_F(q)(k, H−k＋1)）。
+ *  分布関数の逆を二分法で解く（a〜b の範囲で）。正規の近似を使わない（docs/rollout.md 6） */
+export function medianBand(H: number, F: (q: number) => number, a: number, b: number): [number, number] {
+  const k = Math.ceil(H / 2);
+  const pMedLe = (q: number) => incBeta(k, H - k + 1, Math.min(1, Math.max(0, F(q))));
+  const solve = (target: number) => {
+    let lo = a,
+      hi = b;
+    for (let i = 0; i < 80; i++) {
+      const mid = (lo + hi) / 2;
+      if (pMedLe(mid) < target) lo = mid;
+      else hi = mid;
     }
-  }
-  let sxx = 0,
-    syy = 0,
-    sxy = 0;
-  for (let i = 0; i < dx.length; i++) {
-    sxx += dx[i]! ** 2;
-    syy += dy[i]! ** 2;
-    sxy += dx[i]! * dy[i]!;
-  }
-  return sxy / Math.sqrt(sxx * syy);
+    return (lo + hi) / 2;
+  };
+  return [solve(0.025), solve(0.975)];
+}
+
+/** 正規分布に従う H 個の値の標本標準偏差（n−1 で割る）が約 95% 入る範囲：(H−1)s²／σ² が χ²(H−1) に従う */
+export function sdBand(H: number, sigma: number): [number, number] {
+  const k = H - 1;
+  return [sigma * Math.sqrt(chi2Quantile(0.025, k) / k), sigma * Math.sqrt(chi2Quantile(0.975, k) / k)];
+}
+
+/** line で、点 x0 の見込み ŷ(x0) の標準偏差（x を決めた正規誤差）：σ√(1/n＋(x0−x̄)²／S_xx） */
+export function fitSdAt(s: Extract<ScatterSpec, { kind: "line" }>, x0: number): number {
+  const x = designX(s);
+  const mx = x.reduce((a, v) => a + v, 0) / x.length;
+  const sxx = x.reduce((a, v) => a + (v - mx) ** 2, 0);
+  return s.sigma * Math.sqrt(1 / x.length + (x0 - mx) ** 2 / sxx);
+}
+
+/** line（曲がりなし）の r の分布関数 P(r≦q)（q＞0。b＜0 の確率は含めない近似。rMedian と同じ前提で、Φ(−δ) が小さいとき） */
+export function rCdf(s: Extract<ScatterSpec, { kind: "line" }>, q: number): number {
+  const x = designX(s);
+  const mx = x.reduce((a, v) => a + v, 0) / x.length;
+  const sxx = x.reduce((a, v) => a + (v - mx) ** 2, 0);
+  const lambda = (s.beta * s.beta * sxx) / (s.sigma * s.sigma);
+  return q <= 0 ? 0 : r2Cdf(s.n, lambda, q * q);
 }
 
 /** ④-59：独立な正規の2変数 n 組の r について P(|r|≧c)（T＝r√(n−2)/√(1−r²) が t(n−2) に従う） */
