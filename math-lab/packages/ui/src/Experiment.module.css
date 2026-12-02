@@ -2310,3 +2310,9 @@
 .scG2 {
   fill: var(--data-3);
 }
+
+/* 仮説検定の実験室（stats2-course の issue 609）：z の数直線の棄却域。棄却域に入った棒（cntHi）と同じ系列の色を薄く敷く */
+.htReject {
+  fill: var(--data-2);
+  fill-opacity: 0.12;
+}

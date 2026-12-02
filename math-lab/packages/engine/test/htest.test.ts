@@ -35,7 +35,8 @@ const rate = (s: TestSpec, R: number, seed: number) => {
   }
   return { one: hit / (R * (s.tests ?? 1)), any: any / R };
 };
-const within = (got: number, p: number, R: number) => expect(Math.abs(got - p)).toBeLessThan(5 * Math.sqrt((p * (1 - p)) / R));
+const within = (got: number, p: number, R: number) =>
+  expect(Math.abs(got - p)).toBeLessThan(5 * Math.sqrt((p * (1 - p)) / R));
 
 describe("仮説検定の実験（htest）", () => {
   it("1 棄却の確率は、別に計算した値（math.erf）と同じ", () => {
