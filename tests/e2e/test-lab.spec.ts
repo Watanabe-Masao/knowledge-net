@@ -5,11 +5,8 @@
 //   条件付きの割合の取り違え・多重の確率を足し算にする・要る袋の数の切り上げ忘れ・ロットの分散の取り違え・p 値を 0 に丸める。
 // 見つけ方：各問いで選び肢を選び、✓／✗ と、タイルの理論の数・起こした割合を見る。
 // 既存との違い：計算の正しさは engine の htest.test.ts。ここは画面が理論の値を正しい所に出し、照らしを決めているか。
-// 見本にはまだ EXP-test がないので、教材の build が書き出した定義（fixtures/exp-test.json）を見本に足して読む。教材の公開後に見本を取り込み、写しを外す。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 
-const ex = JSON.parse(readFileSync("tests/e2e/fixtures/exp-test.json", "utf8")) as { id: string };
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-test");
 const errorsOf = (page: Page) => {
@@ -20,11 +17,6 @@ const errorsOf = (page: Page) => {
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    if (!d.experiments.some((e: { id: string }) => e.id === ex.id)) d.experiments.push(ex);
-    await r.fulfill({ json: d });
-  });
 });
 
 const open = async (page: Page, q: string) => {
