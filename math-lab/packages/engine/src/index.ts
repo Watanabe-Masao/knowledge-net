@@ -122,3 +122,20 @@ export {
   rateAt,
   type CountProc,
 } from "./count";
+export {
+  checkScatter,
+  designX,
+  fitLine,
+  fitMeanAt,
+  meanY,
+  r2Cdf,
+  rMedian,
+  rNullDensity,
+  rNullTail,
+  scatterSet,
+  slopeSd,
+  withinR,
+  type Fit,
+  type ScatterSet,
+  type ScatterSpec,
+} from "./scatter";
