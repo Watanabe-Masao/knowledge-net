@@ -949,7 +949,14 @@ export function ScatterQ({
       }
     }
     // 揺れの目安（タイルと同じ量・同じ組の数で。正確な分布から。docs/rollout.md 6）
-    const rng2 = (a: number, b: number) => `${r2(a)}〜${r2(b)}`;
+    // 範囲の両端は、2けたで同じ数になるなら、違いが出るまでけたを増やす（4けたまで）。
+    // 組を増やすと範囲が狭くなり、「0.15〜0.15」と幅のない範囲に見えた（iPhone の確かめ 2026-12-02）
+    const rng2 = (a: number, b: number) => {
+      let d = 2;
+      while (d < 4 && a.toFixed(d) === b.toFixed(d)) d++;
+      const f = (v: number) => (d === 2 ? r2(v) : v.toFixed(d));
+      return `${f(a)}〜${f(b)}`;
+    };
     const bandX: string[] = (() => {
       const n1 = A.H,
         n2 = Bc.H;

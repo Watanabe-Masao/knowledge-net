@@ -86,6 +86,22 @@ test("散布図の凡例は、枠の外の点があっても右端で切れな�
   await fitsWidth(x);
 });
 
+test("組を増やして目安の範囲が狭くなっても、両端が同じ数の幅のない範囲に見せない", async ({ page }) => {
+  // iPhone の確かめ（2026-12-02）：A-01 を 4,000 組にすると「b の標準偏差（σ＝1.5）：0.15〜0.15」と出た
+  const x = await open(page, "A-01");
+  await x.getByTestId("sc-pred").getByRole("radio").first().click();
+  await x.getByTestId("sc-to-run").click();
+  // 作っている間の押し直しは受け付けないので、1回ずつ作り終わるのを待つ
+  for (let i = 1; i <= 4; i++) {
+    await x.getByTestId("sc-run-1000").click();
+    await expect(x.getByTestId("sc-h1")).toContainText(`${i},000 組`);
+  }
+  await x.getByTestId("sc-to-observe").click();
+  const ranges = [...(await x.getByTestId("sc-band").innerText()).matchAll(/(-?\d+(?:\.\d+)?)〜(-?\d+(?:\.\d+)?)/g)];
+  expect(ranges.length).toBe(6);
+  expect(ranges.filter((m) => m[1] === m[2]).map((m) => m[0])).toEqual([]);
+});
+
 test("A-02 b と r·s_y/s_x は、どの組でもちょうど等しい", async ({ page }) => {
   const x = await open(page, "A-02");
   await run(x, "多くの組の平均でだけ等しい", false);
