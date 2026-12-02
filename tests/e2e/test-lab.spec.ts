@@ -58,6 +58,10 @@ test("B-01 2 g 重いとき、10 袋で約 35%、40 袋で約 89%（倍の約 71
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 89%」");
   await expect(x.getByTestId("ht-rate-1")).toContainText("理論 35.3%");
   await expect(x.getByTestId("ht-rate-2")).toContainText("理論 88.5%");
+  // 2つの図は同じ横軸（中心のずれ d が √n で2倍になるのを、並べて見比べる）
+  const ends = async (i: number) =>
+    (await x.getByTestId("ht-z").nth(i).locator("text").allTextContents()).slice(0, 3).join(",");
+  expect(await ends(0)).toBe(await ends(1));
   near(await pctOf(x, "ht-rate-2"), 0.8854);
 });
 

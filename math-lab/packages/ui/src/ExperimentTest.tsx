@@ -467,8 +467,10 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
     testid: string,
     withZs = false,
   ) => {
-    // 反例と袋の数を比べる問いは、図を同じ横軸で並べる（いちばん広い条件に合わせる）
-    const [lo, hi] = zRange(form === "break" || form === "size" ? conds[conds.length - 1]!.spec : c.spec);
+    // 条件を2つ以上並べる問いは、どれも同じ横軸にする（全部の条件が入る範囲。B-01 は 10 袋と 40 袋で横軸が −4〜6 と −4〜8 に分かれ、中心のずれが比べにくかった。iPhone の確かめ 2026-12-03）
+    const rs = conds.map((cc) => zRange(cc.spec));
+    const lo = Math.min(...rs.map((r) => r[0])),
+      hi = Math.max(...rs.map((r) => r[1]));
     const zz = zOf(c.spec);
     const lastRun = lastOf(I);
     const last = lastRun?.[0];
