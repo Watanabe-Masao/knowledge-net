@@ -1,0 +1,137 @@
+// 相関・回帰の実験室（model: scatter。kn-experiment の改訂19。stats2-course の issue 609）。
+// 確かめる対象：問いごとの照らしが理論（engine の scatter.ts）から決まること、2つの条件を同じ組の数で作ること、
+//   散らばりを2倍する問いは同じ乱数で作ること（組ごとに r は下がる）、観察のつまみを指で動かしても同じ組の数で作り直すこと。
+// 想定する故障：照らしの選び肢と答えがずれる・r の中央値の理論の取り違え・b＝r·s_y/s_x が組ごとに成り立たない計算・
+//   ④-59 の割合（14.1%・0.49%）の取り違え・気温をそろえた中の相関を全体と取り違える・傾きの揺れの比の取り違え・曲がりのずれの向き。
+// 見つけ方：各問いで選び肢を選び、✓／✗ と、タイルの理論の数・起こした数を見る。
+// 既存との違い：計算の正しさは engine の scatter.test.ts。ここは画面が理論の値を正しい所に出し、照らしを決めているか。
+// 見本にはまだ EXP-corr がないので、教材の build が書き出した定義（fixtures/exp-corr.json）を見本に足して読む。教材の公開後に見本を取り込み、写しを外す。
+import { readFileSync } from "node:fs";
+import { test, expect, type Page } from "@playwright/test";
+
+const corr = JSON.parse(readFileSync("tests/e2e/fixtures/exp-corr.json", "utf8")) as { id: string };
+const SRC = "src=sample/stats2.json";
+const X = encodeURIComponent("stats2:EXP-corr");
+const errorsOf = (page: Page) => {
+  const errs: string[] = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  return errs;
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/sample/stats2.json", async (r) => {
+    const d = await (await r.fetch()).json();
+    if (!d.experiments.some((e: { id: string }) => e.id === corr.id)) d.experiments.push(corr);
+    await r.fulfill({ json: d });
+  });
+});
+
+const open = async (page: Page, q: string) => {
+  await page.goto(`./?${SRC}&x=${X}&q=${encodeURIComponent(`stats2:corr-${q}`)}`);
+  return page.getByTestId("experiment");
+};
+const run = async (x: ReturnType<Page["getByTestId"]>, pred: string | RegExp, two = true) => {
+  await x
+    .getByTestId("sc-pred")
+    .getByRole("radio", { name: pred, exact: typeof pred === "string" })
+    .click();
+  await x.getByTestId("sc-to-run").click();
+  await x.getByTestId("sc-run-1000").click();
+  await expect(x.getByTestId("sc-h1")).toContainText("1,000 組");
+  if (two) await expect(x.getByTestId("sc-h2")).toContainText("1,000 組");
+  await x.getByTestId("sc-to-observe").click();
+};
+const num = async (x: ReturnType<Page["getByTestId"]>, id: string) =>
+  Number(await x.getByTestId(id).locator("b").textContent());
+
+test("A-01 散らばりを2倍にすると r は約 0.78 に下がり、b の真ん中は 1 のまま", async ({ page }) => {
+  const errs = errorsOf(page);
+  const x = await open(page, "A-01");
+  await run(x, /^r は約 0\.7\d に下がり/);
+  await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
+  await expect(x.getByTestId("sc-rmed-1")).toContainText("理論 0.9");
+  await expect(x.getByTestId("sc-rmed-2")).toContainText("理論 0.7");
+  // 起こした真ん中も理論の近く（1000 組の中央値。5 標準誤差の目安で 0.03）
+  expect(Math.abs((await num(x, "sc-bmed-1")) - 1)).toBeLessThan(0.03);
+  expect(Math.abs((await num(x, "sc-bmed-2")) - 1)).toBeLessThan(0.05);
+  // 同じ乱数で作るので、b の揺れはちょうど2倍（画面の数は小数2けたに丸めているので、丸めの分だけ幅を見る）
+  const ratio = (await num(x, "sc-bsd-2")) / (await num(x, "sc-bsd-1"));
+  expect(ratio).toBeGreaterThan(1.85);
+  expect(ratio).toBeLessThan(2.15);
+  // いちばん新しい組は同じ乱数なので、r は σ＝3 のほうが必ず小さい
+  const lastR = async (id: string) => Number((await x.getByTestId(id).textContent())!.match(/r＝(-?[\d.]+)/)![1]);
+  expect(await lastR("sc-h2-last")).toBeLessThan(await lastR("sc-h1-last"));
+  await expect(x.getByTestId("sc-plot").first()).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
+test("A-02 b と r·s_y/s_x は、どの組でもちょうど等しい", async ({ page }) => {
+  const x = await open(page, "A-02");
+  await run(x, "多くの組の平均でだけ等しい", false);
+  await expect(x.getByTestId("exp-verdict")).toContainText("✗");
+  await expect(x.getByTestId("exp-verdict")).toContainText("「どの組でもちょうど等しい」");
+  await expect(x.getByTestId("sc-diff").locator("b")).toHaveText("0");
+});
+
+test("B-01 r が 0.5 くらいの組の R² は約 25%", async ({ page }) => {
+  const x = await open(page, "B-01");
+  await run(x, "約 25%", false);
+  await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
+  await expect(x.getByTestId("sc-r2eq").locator("b")).toHaveText("0");
+  expect(Math.abs((await num(x, "sc-r2near")) - 0.25)).toBeLessThan(0.03);
+});
+
+test("C-01 関係がないとき |r|≧0.5 は 10 組で 14.1%、30 組で 0.49%（④-59）", async ({ page }) => {
+  const errs = errorsOf(page);
+  const x = await open(page, "C-01");
+  await run(x, /^10 組で約 14%/);
+  await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
+  await expect(x.getByTestId("sc-tail-1")).toContainText("理論 14.1%");
+  await expect(x.getByTestId("sc-tail-2")).toContainText("理論 0.5%");
+  await expect(x.getByTestId("sc-band")).toContainText("二項分布から");
+  expect(errs).toEqual([]);
+});
+
+test("D-01 気温をそろえた中の相関は 0 のまわり、全体は正", async ({ page }) => {
+  const x = await open(page, "D-01");
+  await run(x, "0 のまわり", false);
+  await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
+  expect(Math.abs(await num(x, "sc-within"))).toBeLessThan(0.05);
+  expect(await num(x, "sc-all")).toBeGreaterThan(0.3);
+  // 気温の群は形でも分ける（色だけで伝えない）
+  await expect(x.getByTestId("sc-legend").first()).toContainText("形：");
+});
+
+test("E-01 曲がった平均では x＝10 の見込みが本当の平均より低いまま。点の数を指で増やしても縮まない", async ({
+  page,
+}) => {
+  const errs = errorsOf(page);
+  const x = await open(page, "E-01");
+  await run(x, "高い");
+  await expect(x.getByTestId("exp-verdict")).toContainText("✗");
+  await expect(x.getByTestId("exp-verdict")).toContainText("「低い」");
+  expect(await num(x, "sc-gap-2")).toBeLessThan(-2);
+  expect(Math.abs(await num(x, "sc-gap-1"))).toBeLessThan(0.5);
+  const slider = x.getByRole("slider", { name: "1組の点の数" });
+  await slider.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const b = (await slider.boundingBox())!;
+  const y = b.y + b.height / 2;
+  await page.mouse.move(b.x + 10, y);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, y, { steps: 4 });
+  await page.mouse.move(b.x + b.width + 20, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(x.getByTestId("sc-n")).toHaveText("40 点");
+  await expect(x.getByTestId("sc-h2")).toContainText("1,000 組");
+  expect(await num(x, "sc-gap-2")).toBeLessThan(-2);
+  expect(errs).toEqual([]);
+});
+
+test("F-01 傾きの揺れは x の幅を2倍にするほうが小さい（0.5 倍と約 0.74 倍）", async ({ page }) => {
+  const x = await open(page, "F-01");
+  await run(x, "同じ幅で点を2倍に増やす（0〜10 に 20 点）");
+  await expect(x.getByTestId("exp-verdict")).toContainText("✗");
+  await expect(x.getByTestId("exp-verdict")).toContainText("「x の幅を2倍に広げる（0〜20 に 10 点）」");
+  expect(await num(x, "sc-bsd-1")).toBeLessThan(await num(x, "sc-bsd-2"));
+});
