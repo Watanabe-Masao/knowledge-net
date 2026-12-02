@@ -103,7 +103,7 @@ test("D-01 気温をそろえた中の相関は 0 のまわり、全体は正", 
   await expect(x.getByTestId("sc-band")).toContainText("気温をそろえた中の r の中央値：");
   expect(await num(x, "sc-all")).toBeGreaterThan(0.3);
   // 気温の群は形でも分ける（色だけで伝えない）
-  await expect(x.getByTestId("sc-legend").first()).toContainText("形：");
+  await expect(x.getByTestId("sc-legend").first()).toContainText("形は●20℃");
 });
 
 test("E-01 曲がった平均では x＝10 の見込みが本当の平均より低いまま。点の数を指で増やしても縮まない", async ({

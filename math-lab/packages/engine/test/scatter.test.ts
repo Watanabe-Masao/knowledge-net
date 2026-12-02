@@ -169,7 +169,17 @@ describe("散布図の実験", () => {
   });
 
   it("8 偏相関：④-49 の形と残差どうしの相関が等しい。本当の偏相関 0 のとき P(|r|≧0.4) は t(n−3) から", () => {
-    const spec: ScatterSpec = { kind: "confound", levels: [20, 25, 30], m: 10, ax: 0, cx: 2, sx: 4, ay: 0, cy: 1, sy: 2 };
+    const spec: ScatterSpec = {
+      kind: "confound",
+      levels: [20, 25, 30],
+      m: 10,
+      ax: 0,
+      cx: 2,
+      sx: 4,
+      ay: 0,
+      cy: 1,
+      sy: 2,
+    };
     const r = createRandom(8);
     let hit = 0;
     const K = 6000;
