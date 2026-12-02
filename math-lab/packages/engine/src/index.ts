@@ -144,3 +144,17 @@ export {
   type ScatterSet,
   type ScatterSpec,
 } from "./scatter";
+export {
+  anyRejectProb,
+  checkTest,
+  falseShareAmongRejected,
+  levelOf,
+  nForPower,
+  pBelowUnderH0,
+  pValue,
+  rejectProb,
+  rejectProbAt,
+  testOnce,
+  type TestOne,
+  type TestSpec,
+} from "./htest";
