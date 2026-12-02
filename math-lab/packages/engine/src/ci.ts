@@ -157,6 +157,23 @@ export function ciCoverage(sp: CiSpec): number | undefined {
  * （二項分布は山が1つなので、範囲は続いた本数になる）。正規分布で近似しないので、p が 0 や 1 に近くても範囲が 0 本より下や k 本より上に出ない。
  * 信頼区間の実験室の「含む本数の揺れ」の目安（stats2-course の issue 609、12-01 の指摘：正規の近似では 380 人の反例で約95% のはずが約84%）。
  */
+/**
+ * 目安の行が k 行あるとき、理論どおりでもどれかが外に出る確率（製本 ⑦ の 2。stats2-course の issue 659）。
+ * out は行ごとの外に出る確率（正確な値か、正確な上限）。
+ * together（同じデータ・同じ乱数から作った行）：行どうしは独立でないので、和で上から抑える（上限は 1）。返す値は上限。
+ * そうでなければ（別々の乱数で作った独立な行）：全部が中に入る確率の余事象 1−Π(1−out)。out が上限なら、これも上限。
+ * 行ごとの確率が近似だけのときは、この関数を使わない（近似の和や積を「最大で」と言わない）。
+ */
+export function anyOut(out: number[], together: boolean): number {
+  if (out.some((q) => !(q >= 0 && q <= 1))) throw new Error(`anyOut：行ごとの確率は 0〜1（${out.join(", ")}）`);
+  return together
+    ? Math.min(
+        1,
+        out.reduce((a, q) => a + q, 0),
+      )
+    : 1 - out.reduce((a, q) => a * (1 - q), 1);
+}
+
 export function countBand(k: number, p: number, mass = 0.95): { lo: number; hi: number; prob: number } {
   if (!Number.isInteger(k) || k < 1) throw new Error(`countBand：本数 k は1以上の整数（${k}）`);
   if (!(p >= 0 && p <= 1)) throw new Error(`countBand：含む確率 p は 0〜1（${p}）`);

@@ -70,7 +70,9 @@ test("A-03：1本を替えた表。予測（倍率の範囲）→ 同じ引き�
   const fmt = (v: number) => (v >= 10 ? String(Math.round(v)) : String(Number(v.toPrecision(2))));
   expect(wb).toBe(fmt(2 * Math.sqrt(20356 / n)));
   expect(wr).toBe(fmt(2 * Math.sqrt(1002931 / n)));
-  await expect(x.getByTestId("exp-mean-margin-freq")).toContainText("最大で約9.8%");
+  // 1つずつの約5%は正規分布の近似なので、2つ合わせた値を「最大で」と言わない（stats2-course の issue 659）
+  await expect(x.getByTestId("exp-mean-margin-freq")).toContainText("約10%が目安（近似なので、上限とは言えない）");
+  await expect(x.getByTestId("exp-mean-margin-freq")).not.toContainText("最大で");
   await expect(x.getByTestId("exp-range-freq")).toContainText("近似したおおよその値");
   await expect(x.getByTestId("exp-look")).not.toContainText("落ち着かない"); // 平均の落ち着き方は B-01・B-02 で
   // 案内は開ける問いだけを番号と題で（#401）。D-01 は開ける、B-01 は上で開けない問いにした

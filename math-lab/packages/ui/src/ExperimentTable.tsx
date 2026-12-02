@@ -1918,7 +1918,7 @@ export function TableRareQ({
           {unit}。
         </p>
         <p className={s.muted} data-testid="exp-mean-margin-freq">
-          理論どおりでも、平均の行の1つの数が目安の外に出るのは約5%、2つの数のどちらかが外に出るのは最大で約9.8%。
+          理論どおりでも、平均の行の1つの数が目安の外に出るのは約5%（正規分布で近似したおおよその値）。2つの数は同じ引きから作るので、どちらかが外に出るのは、1つずつの約5%を足した約10%が目安（近似なので、上限とは言えない）。
         </p>
         <p className={s.muted} data-testid="exp-range-freq">
           理論どおりでも、いまの {n.toLocaleString()} 回で、替えた表の引いた平均が、正しい選び肢と違う範囲に入るのは{" "}
@@ -2546,7 +2546,7 @@ export function TablePriceQ({
         </p>
         <p className={s.muted} data-testid="exp-flip-freq">
           理論どおりでも、いまの {n.toLocaleString()} 回で、損得の平均の得と損が逆に出るのは {about(flip)}
-          （正規分布で近似したおおよその値）。2つの行のどちらかが目安の外に出るのは最大で約9.8%。
+          （正規分布で近似したおおよその値）。2つの行は同じ引きから作るので、どちらかが目安の外に出るのは、1行ずつの約5%を足した約10%が目安（近似なので、上限とは言えない）。
         </p>
         <section className={s.card} data-testid="exp-look">
           <p className={s.h}>見る所</p>

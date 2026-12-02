@@ -46,6 +46,10 @@ test("A-01 平均 2.5 件のいちばん多い件数は 2 件（平均より少�
   await expect(x.getByTestId("count-mode")).toContainText("理論 2 件");
   // 揺れの目安は二項分布（2 件・3 件の時間の数）
   await expect(x.getByTestId("count-band")).toContainText("2 件の時間：");
+  // 同じ時間から数えた2行は、行ごとの外に出る確率（二項分布で正確）の和で抑える（issue 659）
+  await expect(x.getByTestId("count-band")).toContainText(
+    /同じ時間から数えた2行なので、どちらかが外に出ることは、理論どおりでも最大で約 \d+(\.\d)?% ある/,
+  );
   expect(errs).toEqual([]);
 });
 

@@ -295,10 +295,11 @@ export type CmpRow = {
 export function CompareTable({ rows, independent = false }: { rows: CmpRow[]; independent?: boolean }) {
   // 目安（se）のある行がなければ、差の列と「中・外」の凡例を出さない（目安のない行に目安の見出しを付けない。⑦ の 4。stats2-course #379）
   const hasSe = rows.some((r) => r.se !== undefined);
-  // 行が多い照らしは、表全体のどれかが外に出る頻度も書く（⑦ の 2。stats2-course #389）。
-  // 同じ実験から出した行はいっしょに動くので、独立と仮定した 1−0.95^k は上限（「最大で」）。別々の実験の行（independent）はそのまま
+  // 行が多い照らしは、表全体のどれかが外に出る頻度も書く（⑦ の 2。stats2-course #389・issue 659）。
+  // ±2×標準誤差の目安は、1行ずつの約5%が正規分布の近似なので、表全体の確率を「最大で」とは言わない（近似の和は上限にならない）。
+  // 別々の実験の行（independent）は 1−0.95^k を近似の値として、同じ実験の行は 1行ずつを足した値を目安として書く
   const k = rows.filter((r) => r.se !== undefined).length,
-    anyOut = 1 - 0.95 ** k;
+    anyOutIndep = 1 - 0.95 ** k;
   return (
     <>
       <table className={s.table} data-testid="q-cmp">
@@ -373,9 +374,9 @@ export function CompareTable({ rows, independent = false }: { rows: CmpRow[]; in
           がこの中に入る）の中。このずれは偶然のばらつきと矛盾しない。ただし、これだけで理論のモデルの前提が正しいとは言えない。「外」：偶然にしては大きいずれ。ただし理論が正しくても、1行につき約5%（20回に1回）は外に出る。
           {k >= 2 && (
             <span data-testid="q-cmp-any">
-              理論どおりでも、この表の {k} 行のどれかが外に出るのは{independent ? "" : "最大で"}
-              {about(anyOut)}
-              {independent ? "" : "（同じ実験から出した行はいっしょに中・外になるので、これより少ない）"}。
+              {independent
+                ? `理論どおりでも、この表の ${k} 行のどれかが外に出るのは${about(anyOutIndep)}（行は別々に作るので 1−0.95^${k}。1行ずつの約5%が正規分布の近似なので、これもおおよその値）。`
+                : `理論どおりでも、この表の ${k} 行のどれかが外に出ることは珍しくない（同じ実験から出した行なので、1行ずつの約5%を足した約 ${k * 5}% が目安。1行ずつが正規分布の近似なので、上限とは言えない）。`}
             </span>
           )}
           セットを足しても外が続くなら、理論の前提が合っていないかを考える。

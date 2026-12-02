@@ -134,23 +134,27 @@ export function partialNullCdf(n: number, q: number): number {
   return tCdf((q * Math.sqrt(n - 3)) / Math.sqrt(1 - q * q), n - 3);
 }
 
-/** H 個の値の中央値（標本の中央値）が、理論の分布関数 F のもとで約 95% 入る範囲 [lo, hi]（両側 2.5% ずつ）。
+/** H 個の値の中央値（標本の中央値）が、理論の分布関数 F のもとで外に出る確率が 5% 以下の範囲 [lo, hi]（両側 2.5% 以下ずつ。H が奇数ならちょうど）。
  *  中央値≦q は「q 以下の値が ⌈H/2⌉ 個以上」と同じで、その個数は二項分布 B(H, F(q)) に従う（P(B≧k)＝I_F(q)(k, H−k＋1)）。
  *  分布関数の逆を二分法で解く（a〜b の範囲で）。正規の近似を使わない（docs/rollout.md 6） */
 export function medianBand(H: number, F: (q: number) => number, a: number, b: number): [number, number] {
-  const k = Math.ceil(H / 2);
-  const pMedLe = (q: number) => incBeta(k, H - k + 1, Math.min(1, Math.max(0, F(q))));
-  const solve = (target: number) => {
+  // 中央値は、H が奇数なら k＝(H＋1)/2 番目、偶数なら k 番目と k＋1 番目の平均。平均は2つの間にあるので、
+  // 下の端は k 番目の 2.5% 点、上の端は k＋1 番目の 97.5% 点にすると、外に出る確率はちょうど 5% 以下（2.5%＋2.5% で上から抑えられる）。
+  // 外に出る確率の上限が正確に言えるので、行を合わせた「どれかが外に出る」も正確な上限で出せる（anyOut。stats2-course の issue 659）
+  const kLo = Math.ceil(H / 2),
+    kHi = H % 2 === 0 ? kLo + 1 : kLo;
+  const pLe = (k: number, q: number) => incBeta(k, H - k + 1, Math.min(1, Math.max(0, F(q))));
+  const solve = (k: number, target: number) => {
     let lo = a,
       hi = b;
     for (let i = 0; i < 80; i++) {
       const mid = (lo + hi) / 2;
-      if (pMedLe(mid) < target) lo = mid;
+      if (pLe(k, mid) < target) lo = mid;
       else hi = mid;
     }
     return (lo + hi) / 2;
   };
-  return [solve(0.025), solve(0.975)];
+  return [solve(kLo, 0.025), solve(kHi, 0.975)];
 }
 
 /** 正規分布に従う H 個の値の標本標準偏差（n−1 で割る）が約 95% 入る範囲：(H−1)s²／σ² が χ²(H−1) に従う */

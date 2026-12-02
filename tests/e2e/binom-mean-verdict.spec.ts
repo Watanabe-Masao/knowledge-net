@@ -108,7 +108,9 @@ test("D-02・前提崩し：大小が理論と逆に出る頻度をその場で�
   // 実験の分散にもずれの目安の列（⑦ の 4。#379）。色の行は実験でいちばん大きかった p
   await expect(x.getByTestId("q-cmp")).toContainText("ずれ（ずれの目安）");
   // 行が多い照らしは表全体の頻度も（⑦ の 2。#389）：5つの p は別々の実験なので独立。1−0.95⁵＝0.226
-  await expect(x.getByTestId("q-cmp-any")).toHaveText("理論どおりでも、この表の 5 行のどれかが外に出るのは約 23%。");
+  await expect(x.getByTestId("q-cmp-any")).toHaveText(
+    "理論どおりでも、この表の 5 行のどれかが外に出るのは約 23%（行は別々に作るので 1−0.95^5。1行ずつの約5%が正規分布の近似なので、これもおおよその値）。",
+  );
   await expect(x.getByTestId("q-cmp").locator("tr[data-inside]")).toHaveCount(5);
   await page.goto(`./?${SRC}&x=stats2:EXP-binom-p&q=stats2:binom-E-01`);
   await x.getByTestId("exp-bnd-fatigue").click();
