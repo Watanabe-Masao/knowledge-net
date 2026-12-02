@@ -585,8 +585,7 @@ export function ScatterQ({
             {form === "identity"
               ? `　s_x＝${r2(I.recs.at(-1)!.fit.sx)}　s_y＝${r2(I.recs.at(-1)!.fit.sy)}　r·s_y/s_x＝${r2((I.recs.at(-1)!.fit.r * I.recs.at(-1)!.fit.sy) / I.recs.at(-1)!.fit.sx)}`
               : ""}
-            　R²＝
-            {r2(I.recs.at(-1)!.fit.r2)}
+            {`　R²＝${r2(I.recs.at(-1)!.fit.r2)}`}
           </p>
         )}
       </section>
