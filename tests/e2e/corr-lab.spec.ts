@@ -5,11 +5,8 @@
 //   ④-59 の割合（14.1%・0.49%）の取り違え・気温をそろえた中の相関を全体と取り違える・傾きの揺れの比の取り違え・曲がりのずれの向き。
 // 見つけ方：各問いで選び肢を選び、✓／✗ と、タイルの理論の数・起こした数を見る。
 // 既存との違い：計算の正しさは engine の scatter.test.ts。ここは画面が理論の値を正しい所に出し、照らしを決めているか。
-// 見本にはまだ EXP-corr がないので、教材の build が書き出した定義（fixtures/exp-corr.json）を見本に足して読む。教材の公開後に見本を取り込み、写しを外す。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 
-const corr = JSON.parse(readFileSync("tests/e2e/fixtures/exp-corr.json", "utf8")) as { id: string };
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-corr");
 const errorsOf = (page: Page) => {
@@ -20,11 +17,6 @@ const errorsOf = (page: Page) => {
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    if (!d.experiments.some((e: { id: string }) => e.id === corr.id)) d.experiments.push(corr);
-    await r.fulfill({ json: d });
-  });
 });
 
 const open = async (page: Page, q: string) => {
