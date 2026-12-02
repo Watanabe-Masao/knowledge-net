@@ -350,7 +350,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
     switch (form) {
       case "alpha": {
         const c1 = `約 ${Math.round(pA * 100)} 回`,
-          c2 = "0 回（H₀ が正しいなら棄却しない）",
+          c2 = "0 回",
           c3 = "約 50 回";
         return {
           ask: `H₀：平均＝${MU0} ${unit}。本当の平均はちょうど ${MU0} ${unit}（H₀ が正しい）。${sigmaNote}。${BASE.n} ${bag}を取って有意水準 5% の両側の検定をすることを 100 回くり返すと、棄却するのは何回くらい？`,
@@ -360,7 +360,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
       }
       case "n": {
         const c1 = `約 ${pct0(pN[0]!)} のまま`,
-          c2 = `約 ${pct0(Math.min(1, 2 * pN[0]!))}（${bag}が4倍なので倍）`,
+          c2 = `約 ${pct0(Math.min(1, 2 * pN[0]!))}`,
           c3 = `約 ${pct0(pN[1]!)}`;
         return {
           ask: `本当の平均は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。${sigmaNote}。${N_PAIR[0]} ${bag}で有意水準 5% の検定をすると、棄却されるのは約 ${pct0(pN[0]!)}（検出力）。${N_PAIR[1]} ${bag}にすると？`,
@@ -379,12 +379,13 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         };
       }
       case "share": {
-        // 引っかけも別の誤ったモデルから計算した数にする（見当で「半端な数」を選べないように。公開前のレビュー 2026-12-02）：
+        // 引っかけも別の誤ったモデルから計算した数にする（見当で「半端な数」を選べないように。公開前のレビュー 2026-12-02）。
+        // 選び肢に理由の括弧は付けない（括弧のないものだけが答え、という形で当たるため。理由は考察で言う）：
         // 約 5%＝有意水準をそのまま誤りの割合と読む、約 31%＝ずれた台は必ず棄却されると考える（0.45÷1.45）
         const wrongAll = ((1 - MIX) * BASE.alpha) / ((1 - MIX) * BASE.alpha + MIX);
-        const c1 = "約 5%（有意水準と同じ）",
+        const c1 = "約 5%",
           c2 = `約 ${pct0(share)}`,
-          c3 = `約 ${pct0(wrongAll)}（ずれた台は必ず棄却されるとして）`;
+          c3 = `約 ${pct0(wrongAll)}`;
         return {
           ask: `機械が 10 台あり、この場面では 1 台だけが本当は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。どれがずれているかは分からない。${sigmaNote}。1回ごとに 10 台から1台を無作為に選び、その台の ${BASE.n} ${bag}で H₀：平均＝${MU0} ${unit}を有意水準 5% で検定する。棄却された回のうち、選んだ台が本当はずれていなかった割合は？`,
           choices: [c1, c2, c3],
@@ -393,8 +394,8 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
       }
       case "multi": {
         const c1 = `約 ${pct0(anyM)}`,
-          c2 = "約 5%（1台ずつと同じ）",
-          c3 = `約 ${pct0(MACHINES * 0.05)}（5% の ${MACHINES} 台分）`;
+          c2 = "約 5%",
+          c3 = `約 ${pct0(MACHINES * 0.05)}`;
         return {
           ask: `${MACHINES} 台の機械が、どれも本当は ${MU0} ${unit}（どの台も H₀ が正しい）。${sigmaNote}。台ごとに別々の ${BASE.n} ${bag}を取り、1台ずつ有意水準 5% で検定する。${MACHINES} 台のうち、どれか1台でも棄却される回の割合は？`,
           choices: [c1, c2, c3],
@@ -411,9 +412,9 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
       }
       case "break": {
         // 予測の段には τ を出さないので、数でなく向きで聞く（どれも予測の段の情報から決まる。公開前のレビュー 2026-12-02）。
-        // 「似ている → 散らばりが小さい → 棄却が減る」はよくある誤解なので、1つ目に置く
-        const c1 = "5% より小さい（袋が似ていて散らばりが小さいので）",
-          c2 = "約 5%（比べる側と同じ）",
+        // 「似ている → 散らばりが小さい → 棄却が減る」はよくある誤解なので、1つ目に置く（理由の括弧は付けない。考察で答える）
+        const c1 = "5% より小さい",
+          c2 = "約 5%",
           c3 = "5% より大きい";
         return {
           ask: `どの${bag}も1つずつ見れば平均 ${MU0} ${unit}・標準偏差 ${SIG} ${unit}（ロットの違いも含めた全部の${bag}の散らばり）。検定は σ＝${SIG} ${unit}を使う（分かっている）。H₀ は「どのロットも合わせた機械全体の平均が ${MU0} ${unit}」で、これは正しい。1回の検定の 16 ${bag}を同じロットから取ると、棄却される割合は？（比べる側は、ばらばらのロットから 16 ${bag}）`,
@@ -553,7 +554,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
     );
   } else if (stage === 2) {
     const ok = guess === actual;
-    const num = (v: number | undefined) => (v === undefined ? "—" : pct(v));
+    const num = (v: number | undefined) => (v === undefined ? "—" : pct1(v));
     const tile = (id: string, name: string, got: string, th: string) => (
       <div data-testid={id} key={id}>
         {name}
@@ -599,8 +600,8 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         tiles = [
           tile(
             "ht-rate-1",
-            "棄却した回の割合",
-            A.H ? `${pct(rate(A)!)}（100 回あたり ${Math.round(rate(A)! * 100)} 回）` : "—",
+            A.H ? `棄却した回の割合（100 回あたり ${Math.round(rate(A)! * 100)} 回）` : "棄却した回の割合",
+            num(rate(A)),
             `${pct(pA)}（100 回あたり ${Math.round(pA * 100)} 回）`,
           ),
         ];
@@ -805,7 +806,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
             `H₀ が正しく、${bag}どうしが独立で σ が分かっていれば、z＝(X̄−${MU0})／(σ／√n) は標準正規分布に従う`,
             `棄却域 |z|≧${r2(crit(BASE))} に入る確率は、ちょうど有意水準 5%。だから H₀ が正しくても、100 回のうち約 5 回は棄却してしまう（第1種の過誤）`,
             "p 値も回ごとに揺れる。H₀ が正しくても小さな p 値が出る回があり、p≦0.05 になる回がちょうど棄却した回（p 値と棄却域は同じ判定）",
-            `σ が分かっている平均の信頼区間で言えば、「${MU0} を棄却する」は「95% 区間が ${MU0} を含まない」と同じこと（信頼区間の実験室の A-01「95% 区間を何本も作ると、母平均を含むのは何本？」の裏返し）`,
+            `σ が分かっている平均の信頼区間で言えば、「${MU0} を棄却する」は「95% 区間が ${MU0} を含まない」と同じこと（信頼区間の実験室の A-01「95% 区間を100本作ると、本当の平均を含むのは何本？」の裏返し）`,
             `題の問いへの答え：約 ${Math.round(pA * 100)} 回`,
           ];
         case "n":
@@ -853,7 +854,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
             `同じロットの${bag}は、ロットのずれ L をみな共有する。1${bag}ずつ見れば平均 ${MU0}・標準偏差 ${SIG} のままだが、${bag}どうしが独立でない`,
             `X̄ の分散は σ²／n ではなく τ²＋(σ²−τ²)／n（τ＝${lotSd} はロットのずれの標準偏差）。検定は σ²／n だと思って割るので、z が大きく出すぎる`,
             `${bag}を増やすと、検定が割る σ²／n は 0 に近づくが、X̄ の分散には τ² が残る。だから z の分散は 1＋(n−1)τ²÷σ² で増え（16 ${bag}で ${r2(1 + (15 * lotSd ** 2) / SIG ** 2)}）、棄却の割合は 1 に近づく（1 ${bag}ならちょうど 5%）`,
-            `崩れているのは「${bag}どうしが独立」という条件。中心極限定理の実験室の E-01「同じ時刻に来た客」と同じ仕組み（共通の上乗せ）で、ここでは検定の判定が狂う。「似ているから散らばりが小さい」は1つのロットの中だけの話で、ロットごとのずれが X̄ をまるごと動かす`,
+            `崩れているのは「${bag}どうしが独立」という条件。中心極限定理の実験室の E-01「同じ時刻に並んだ人を平均すると、散らばりは縮む？」と同じ仕組み（共通の上乗せ）で、ここでは検定の判定が狂う。「似ているから散らばりが小さい」は1つのロットの中だけの話で、ロットごとのずれが X̄ をまるごと動かす`,
             `題の問いへの答え：5% より大きい（16 ${bag}で約 ${pct0(pLotAsked)}）`,
           ];
       }

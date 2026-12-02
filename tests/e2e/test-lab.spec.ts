@@ -61,7 +61,7 @@ test("A-01 H₀ が正しくても 100 回のうち約 5 回棄却する。p 値
 
 test("B-01 2 g 重いとき、10 袋で約 35%、40 袋で約 89%（倍の約 71% ではない）", async ({ page }) => {
   const x = await open(page, "B-01");
-  await run(x, /^約 7\d%（袋が4倍なので倍）$/, true);
+  await run(x, /^約 7\d%$/, true);
   await expect(x.getByTestId("exp-verdict")).toContainText("✗");
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 89%」");
   await expect(x.getByTestId("ht-rate-1")).toContainText("理論 35.3%");
@@ -97,7 +97,7 @@ test("C-01 10 台中 1 台がずれているとき、棄却された台のうち
 
 test("D-01 10 台を別々に 5% で検定すると、どれかが棄却されるのは約 40%（足した 50% ではない）", async ({ page }) => {
   const x = await open(page, "D-01");
-  await run(x, "約 50%（5% の 10 台分）");
+  await run(x, "約 50%");
   await expect(x.getByTestId("exp-verdict")).toContainText("✗");
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 40%」");
   await expect(x.getByTestId("ht-any")).toContainText("理論 40.1%");
