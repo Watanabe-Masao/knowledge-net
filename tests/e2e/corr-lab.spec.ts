@@ -42,6 +42,19 @@ const run = async (x: ReturnType<Page["getByTestId"]>, pred: string | RegExp, tw
   if (two) await expect(x.getByTestId("sc-h2")).toContainText("1,000 組");
   await x.getByTestId("sc-to-observe").click();
 };
+// 散布図の字が枠（viewBox の幅）の中に収まる。凡例を1行にしていたとき「○：枠の外」が付くと右端で切れた（公開前のレビュー 3回目）
+const fitsWidth = async (x: ReturnType<Page["getByTestId"]>) => {
+  const over = await x.getByTestId("sc-plot").evaluateAll((svgs) =>
+    svgs.flatMap((svg) => {
+      const w = (svg as SVGSVGElement).viewBox.baseVal.width;
+      return [...svg.querySelectorAll("text")]
+        .map((t) => ({ t: t.textContent ?? "", r: t.getBBox().x + t.getBBox().width }))
+        .filter((o) => o.r > w + 0.5)
+        .map((o) => `${o.t}（右端 ${Math.round(o.r)} ＞ ${w}）`);
+    }),
+  );
+  expect(over).toEqual([]);
+};
 const num = async (x: ReturnType<Page["getByTestId"]>, id: string) =>
   Number(await x.getByTestId(id).locator("b").textContent());
 
@@ -67,6 +80,18 @@ test("A-01 散らばりを2倍にすると r は約 0.78 に下がり、b の真
   // 行が多いので、どれかが外に出る確率も出す（同じ乱数の 6 行なので、和で抑えた最大）
   await expect(x.getByTestId("sc-band")).toContainText("6 行のどれかが外に出るのは、最大で約 30%");
   expect(errs).toEqual([]);
+});
+
+test("散布図の凡例は、枠の外の点があっても右端で切れない", async ({ page }) => {
+  // 枠の外の点は乱数しだい（1組で約 0.5%）なので、種を決めて起こす。画面の種は Date.now() の下5けたで、
+  // 種 35 は最初の1組に枠の外の点が出る（engine の scatterSet で探した。種の作り方を変えたら探し直す）
+  await page.clock.setFixedTime(new Date(35));
+  const x = await open(page, "A-01");
+  await x.getByTestId("sc-pred").getByRole("radio").first().click();
+  await x.getByTestId("sc-to-run").click();
+  await x.getByTestId("sc-run-1").click();
+  expect((await x.getByTestId("sc-legend").allTextContents()).some((t) => t.includes("○"))).toBe(true);
+  await fitsWidth(x);
 });
 
 test("A-02 b と r·s_y/s_x は、どの組でもちょうど等しい", async ({ page }) => {
@@ -115,6 +140,7 @@ test("D-01 全体の相関は正、気温をそろえた中の相関は 0 のま
   expect(await num(x, "sc-all")).toBeGreaterThan(0.3);
   // 気温の群は形でも分ける（色だけで伝えない）
   await expect(x.getByTestId("sc-legend").first()).toContainText("形は●20℃");
+  await fitsWidth(x);
 });
 
 test("E-01 曲がった平均では x＝10 の見込みが本当の平均より低いまま。点の数を指で増やしても縮まない", async ({

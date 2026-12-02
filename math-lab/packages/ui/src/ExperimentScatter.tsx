@@ -213,7 +213,7 @@ function Plot({
   truthName?: string;
 }) {
   const W = 320,
-    H = 216,
+    H = 230,
     L = 26,
     T = 10,
     R = W - 8,
@@ -287,14 +287,19 @@ function Plot({
       <text x={L} y={B + 26} className={s.tick}>
         横：{xLabel}　縦：{yLabel}
       </text>
-      <text x={L} y={B + 40} className={s.tick} data-testid="sc-legend">
-        {groups
-          ? `点：${pointName}（形は${lv.map((v, i) => `${["●", "■", "▲"][i % 3]}${v}${groupUnit}`).join(" ")}）`
-          : `●：${pointName}`}
-        {fit ? `　実線：${fitName}` : ""}
-        {truth ? `　点線：${truthName}` : ""}
-        {anyOut ? "　○：枠の外（端に寄せた）" : ""}
-      </text>
+      {/* 凡例は2行：1行目は点（群の形）、2行目は線と枠の外の印。1行にすると 320 の幅を超えて右端で切れる（黙って切らない。公開前のレビュー 3回目） */}
+      <g data-testid="sc-legend">
+        <text x={L} y={B + 40} className={s.tick}>
+          {groups
+            ? `点：${pointName}（形は${lv.map((v, i) => `${["●", "■", "▲"][i % 3]}${v}${groupUnit}`).join(" ")}）`
+            : `●：${pointName}`}
+        </text>
+        <text x={L} y={B + 54} className={s.tick}>
+          {[fit ? `実線：${fitName}` : "", truth ? `点線：${truthName}` : "", anyOut ? "○：枠の外" : ""]
+            .filter(Boolean)
+            .join("　")}
+        </text>
+      </g>
     </svg>
   );
 }
@@ -962,8 +967,7 @@ export function ScatterQ({
           ];
         case "identity":
           return [`b の中央値：${rng2(...bMed({ ...BASE, sigma: 3 }, n1))}`];
-        case "partial":
-          {
+        case "partial": {
           // 0 をはさむ狭い範囲なので、2けたでは丸めで左右が非対称に見える。3けたで出す
           const [lo, hi] = medianBand(n1, (q) => partialNullCdf(30, q), -1, 1);
           return [`気温をそろえた中の r の中央値：${lo.toFixed(3)}〜${hi.toFixed(3)}`];
