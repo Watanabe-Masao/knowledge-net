@@ -21,8 +21,8 @@ test("実験室（位置・前提崩し）：入口から問いを選び、予�
   await x.getByTestId("exp-group-pick").click();
   await expect(x.getByTestId("exp-group-list").getByRole("option")).toHaveText([
     /A分布の形と仕組み3／4/,
-    /B事象と確率計算3／4/,
-    /C理論と実験2／3/,
+    /B事象と確率計算3／3/, // B-03 は事象と確率の実験室の prob-B-02 へ（retired。stats2-course の issue 680）
+    /C理論と実験2／2/, // C-04 も prob-B-02 へ（retired。同じ issue 680）
     /D期待値・分散との接続2／2/, // D-03 は期待値の実験室の expect-D-01 へ（retired。stats2-course #119）
     /E前提条件と反例4／4/,
     /F応用・発展0／4/,

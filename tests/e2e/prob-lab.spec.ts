@@ -4,24 +4,16 @@
 //   条件を端まで動かしても落ちないこと（雨の割合 0.1・0.9、1日だけ、k＝5）、図の字の実寸。
 // 想定する故障：照らしの選び肢と答えがずれる・観察のつまみで照らしが変わる・傘の日が 0 で割る・
 //   2つの町を同じ乱数で起こして「別々」と書く・排反を独立と表示する。
-// 見つけ方：見本の読み込みを page.route で書き換え（教材の公開の前に画面を先に公開するため）、教材の定義の写し（tests/fixtures/prob-lab.json）を足す。
-//   問いごとに予測 → 取る → 観察を通す。
+// 見つけ方：見本（教材の公開データの写し）の実験室を開き、問いごとに予測 → 取る → 観察を通す。
 // 既存との違い：engine の events.test.ts は式と起こし方。ここは画面の問いの流れ。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { smallChartText } from "./sheet";
 
-const DEF = JSON.parse(readFileSync(new URL("../fixtures/prob-lab.json", import.meta.url), "utf8"));
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-prob");
 
 const open = async (page: Page, q: string) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    d.experiments = [...(d.experiments ?? []).filter((e: { id: string }) => e.id !== DEF.id), DEF];
-    await r.fulfill({ json: d });
-  });
   await page.goto(`./?${SRC}&x=${X}&q=${encodeURIComponent(`stats2:prob-${q}`)}`);
   return page.getByTestId("experiment");
 };
