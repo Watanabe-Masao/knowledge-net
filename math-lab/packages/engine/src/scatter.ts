@@ -1,6 +1,7 @@
 // 散布図の実験（相関・回帰の実験室。stats2-course の issue 609 の段5 の 4。渡辺さん 2026-12-02）：
 // 決めた x に y＝α＋βx＋（曲がり）＋誤差 を種つきで起こし、1組（n 点）ごとに相関係数 r・最小二乗の傾き b・決定係数 R² を出す。
 // 組を何回も作り、r・b の分布を理論と比べる。画面を持たない純粋関数。
+import { dataMean } from "./describe";
 import { chi2Quantile, incBeta, lnGamma, tCdf } from "./dists";
 import { normalCdf } from "./lab";
 import { normal, type Random } from "./random";
@@ -97,8 +98,8 @@ export function scatterSet(rng: Random, s: ScatterSpec): ScatterSet & { eps?: nu
 /** 最小二乗の単回帰と相関係数（S_xx・S_yy が正のとき） */
 export function fitLine(x: number[], y: number[]): Fit {
   const n = x.length;
-  const mx = x.reduce((a, v) => a + v, 0) / n,
-    my = y.reduce((a, v) => a + v, 0) / n;
+  const mx = dataMean(x),
+    my = dataMean(y);
   let sxx = 0,
     syy = 0,
     sxy = 0;
@@ -166,7 +167,7 @@ export function sdBand(H: number, sigma: number): [number, number] {
 /** line で、点 x0 の見込み ŷ(x0) の標準偏差（x を決めた正規誤差）：σ√(1/n＋(x0−x̄)²／S_xx） */
 export function fitSdAt(s: Extract<ScatterSpec, { kind: "line" }>, x0: number): number {
   const x = designX(s);
-  const mx = x.reduce((a, v) => a + v, 0) / x.length;
+  const mx = dataMean(x);
   const sxx = x.reduce((a, v) => a + (v - mx) ** 2, 0);
   return s.sigma * Math.sqrt(1 / x.length + (x0 - mx) ** 2 / sxx);
 }
@@ -174,7 +175,7 @@ export function fitSdAt(s: Extract<ScatterSpec, { kind: "line" }>, x0: number): 
 /** line（曲がりなし）の r の分布関数 P(r≦q)（q＞0。b＜0 の確率は含めない近似。rMedian と同じ前提で、Φ(−δ) が小さいとき） */
 export function rCdf(s: Extract<ScatterSpec, { kind: "line" }>, q: number): number {
   const x = designX(s);
-  const mx = x.reduce((a, v) => a + v, 0) / x.length;
+  const mx = dataMean(x);
   const sxx = x.reduce((a, v) => a + (v - mx) ** 2, 0);
   const lambda = (s.beta * s.beta * sxx) / (s.sigma * s.sigma);
   return q <= 0 ? 0 : r2Cdf(s.n, lambda, q * q);
@@ -218,7 +219,7 @@ export function r2Cdf(n: number, lambda: number, u: number): number {
 export function rMedian(s: Extract<ScatterSpec, { kind: "line" }>): { median: number; bnegProb: number } {
   must(s);
   const x = designX(s);
-  const mx = x.reduce((a, v) => a + v, 0) / x.length;
+  const mx = dataMean(x);
   const sxx = x.reduce((a, v) => a + (v - mx) ** 2, 0);
   const lambda = (s.beta * s.beta * sxx) / (s.sigma * s.sigma);
   let lo = 0,
@@ -236,7 +237,7 @@ export function rMedian(s: Extract<ScatterSpec, { kind: "line" }>): { median: nu
 /** line の傾き b の標準偏差 σ/√S_xx（x を決めた正規誤差の単回帰） */
 export function slopeSd(s: Extract<ScatterSpec, { kind: "line" }>): number {
   const x = designX(s);
-  const mx = x.reduce((a, v) => a + v, 0) / x.length;
+  const mx = dataMean(x);
   const sxx = x.reduce((a, v) => a + (v - mx) ** 2, 0);
   return s.sigma / Math.sqrt(sxx);
 }
@@ -246,8 +247,8 @@ export function slopeSd(s: Extract<ScatterSpec, { kind: "line" }>): number {
 export function fitMeanAt(s: Extract<ScatterSpec, { kind: "line" }>, x0: number): number {
   const x = designX(s);
   const m = x.map((v) => meanY(s, v));
-  const mx = x.reduce((a, v) => a + v, 0) / x.length,
-    mm = m.reduce((a, v) => a + v, 0) / m.length;
+  const mx = dataMean(x),
+    mm = dataMean(m);
   const sxx = x.reduce((a, v) => a + (v - mx) ** 2, 0);
   const bb = x.reduce((a, v, i) => a + (v - mx) * m[i]!, 0) / sxx;
   return mm + bb * (x0 - mx);
