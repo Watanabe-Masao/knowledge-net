@@ -24,8 +24,6 @@
 | 16 | 2026-11-01 | 式の作業台（workspace）に任意の `linear`（E(aX＋b) の式の番号）。作業台の型（stats2-course #156）で、どの作業台にも変換の欄を出すため。任意 |
 | 17 | 2026-11-01 | 二項分布の実験室に任意の `questions`（入口「何を確かめたい？」に並べる問い：id・form〔問いの形。今は prob＝確率の値〕・title・question・set〔n・p〕・events〔eq／ge／le と k。1〜2個〕）と `prob_scale`（確率の値の予想の目盛り）（stats2-course #161）。任意 |
 | 18 | 2026-11-02 | 二項分布の実験室の `questions` の form に spread（広がり：to.n）・conv（理論と実測）を足し、prob に任意の free（学習者が結果を選ぶ）。反例の起き方に fatigue（回を追って確率が変わる：drop）（stats2-course #161）。任意 |
-| 20 | 2026-12-02 | 実験室の model に `test`（仮説検定の実験室）を足し、その定義 `experimentTest`（テーマは id・name・unit〔量の単位〕・item〔1つの値を数える語〕・story、反例の mechanism＝lot〔1回の検定の値がロットのずれを共有する。崩すのは独立だけ〕）を足した（stats2-course の issue 609）。新しい model なので画面を先に公開する |
-| 19 | 2026-12-02 | 実験室の model に `scatter`（散布図。相関・回帰の実験室）を足し、その定義 `experimentScatter`（テーマは id・name・x・y〔軸の名前〕・story、反例の mechanism＝curve〔y の平均が x の2次で曲がる〕）を足した（stats2-course の issue 609）。新しい model なので画面を先に公開する |
 | 19 | 2026-11-02 | 二項分布の実験室に任意の `catalog`（テーマ体系：まとまり id・title と、その下の問い id〔教材名:概念-まとまり-番号。stats2:binom-A-01〕・title・finds〔主な発見〕・predict〔何を予想するか〕・operate〔何を操作するか〕・judge〔理解判定〕・open〔開く入口。ないものは作成中〕・concept〔主概念〕・related〔関連概念〕）。サイトの実験室のタブで概念から問いを絞る（stats2-course #163）。任意 |
 | 20 | 2026-11-02 | テーマ体系の問いに任意の `retired`（使わない印。重複などで外した問い。id は残し、並べない）。主（concept）に関係（REL-…）も書ける（2つの概念のつながりが主の問い。両端の概念から引く）（stats2-course #169）。任意 |
 | 21 | 2026-11-03 | テーマ体系の問いに任意の `apply`（応用の課題：考え方 kind・課題の文 task・答えの求め方 solve〔engine の solveApply の method と条件〕・答えの形 answer〔number は tol、choice は options〕・why）。答えは書かない（画面が求める）（stats2-course #171・#169 の3）。任意 |
@@ -71,6 +69,9 @@
 | 16 | 2026-11-30 | 場面・テーマの `icon`（絵文字）を必須から外した（binom・table・xbar のテーマ）。画面は出さない（画面の原則 18。stats2-course の issue 625。渡辺さん 2026-11-30「外して名前だけ」）。必須を緩める変更なので、画面（icon を読まない形）を先に公開する |
 | 17 | 2026-12-01 | 実験室の model に `ci`（信頼区間の実験室）を足し、その定義 `experimentCi`（vary.n・start.n・テーマの population＝normal・expo・bern・反例の mechanism＝bias〔取り方の偏り〕）を足した（stats2-course の issue 609。渡辺さん 2026-12-01「この案で」）。新しい model なので画面を先に公開する |
 | 18 | 2026-12-02 | 実験室の model に `count`（件数。ポアソン分布の実験室）を足し、その定義 `experimentCount`（vary.n・start.n〔区切りの数〕・テーマは数える語だけ〔λ は問いが決める〕・反例の mechanism＝schedule〔割合が時刻で決まる：rates〕・streak〔続きやすい：lam・carry〕・excite〔1件起きると minutes 分は割合が lo から hi に上がる〕・split〔時間帯で分けて数える時間〕・反例の unit・story〔反例の場面の数える語と文〕）を足した（stats2-course の issue 609。渡辺さん 2026-12-02）。新しい model なので画面を先に公開する |
+| 19 | 2026-12-02 | 実験室の model に `scatter`（散布図。相関・回帰の実験室）を足し、その定義 `experimentScatter`（テーマは id・name・x・y〔軸の名前〕・story、反例の mechanism＝curve〔y の平均が x の2次で曲がる〕）を足した（stats2-course の issue 609）。新しい model なので画面を先に公開する |
+| 20 | 2026-12-02 | 実験室の model に `test`（仮説検定の実験室）を足し、その定義 `experimentTest`（テーマは id・name・unit〔量の単位〕・item〔1つの値を数える語〕・story、反例の mechanism＝lot〔1回の検定の値がロットのずれを共有する。崩すのは独立だけ〕）を足した（stats2-course の issue 609）。新しい model なので画面を先に公開する |
+| 21 | 2026-12-04 | 実験室の model に `data`（データ構造と指標の実験室）を足し、その定義 `experimentData`（テーマは id・name・unit・item・story、反例の mechanism＝shape〔形の違う母集団：指数分布の平均 mean〕）を足した（stats2-course の issue 673。渡辺さん 2026-12-04 の設計）。新しい model なので画面を先に公開する
 
 ## v2（schema/kn-schema-v2.json）
 
