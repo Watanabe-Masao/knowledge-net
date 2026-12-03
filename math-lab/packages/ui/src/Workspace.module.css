@@ -1370,3 +1370,42 @@
   height: 10px;
   border: 1.2px solid var(--data-2);
 }
+
+/* パターン4（データで決まる）の図：点・平均の▲・箱ひげ図（stats2-course の issue 673） */
+.dataDot {
+  fill: var(--data-1);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.dataMeanMark {
+  fill: var(--ink-2);
+}
+.dataBox {
+  fill: color-mix(in srgb, var(--data-1) 18%, transparent);
+  stroke: var(--data-1);
+  stroke-width: 1.25;
+  rx: 2px;
+}
+.dataMedian {
+  stroke: var(--data-2);
+  stroke-width: 2.5;
+}
+.dataLinear {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.dataLinear dt {
+  color: var(--ink-2);
+}
+.dataLinear dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.dataEdit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

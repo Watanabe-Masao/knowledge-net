@@ -124,6 +124,7 @@ export function Inputs({ w }: { w: WsCtx }) {
             </div>
           );
         })()}
+      {model.kind === "data" && w.data && <DataBand w={w} />}
       {model.kind === "table" && table && (
         <div className={s.rows} role="group" aria-label="値ごとの重み" data-testid="ws-rows">
           <div className={s.rowHead}>
@@ -179,5 +180,77 @@ export function Inputs({ w }: { w: WsCtx }) {
         </div>
       )}
     </>
+  );
+}
+
+/** パターン4の入力（stats2-course の issue 673）：値の札 x₁…xₙ。札を押すと、その値のつまみが出て、触らないまま2秒でたたむ（パターン1 の帯と同じ手触り）。
+ *  値を足す・選んだ値を消す（式の n の下限より少なくはできない） */
+function DataBand({ w }: { w: WsCtx }) {
+  const d = w.data!;
+  const {
+    st: { band, bandOpen, notice },
+    patch,
+  } = w;
+  const i = band.startsWith("d") ? Number(band.slice(1)) : -1;
+  const cur = i >= 0 && i < d.xs.length ? i : -1;
+  const hold = useIdleClose(bandOpen, () => patch({ bandOpen: false }), `${cur}:${d.xs[cur]}`);
+  const sub = (k: number) => String(k).replace(/\d/g, (c) => "₀₁₂₃₄₅₆₇₈₉"[Number(c)]!);
+  return (
+    <div className={s.band} data-testid="ws-band" data-open={bandOpen || undefined} {...hold}>
+      {bandOpen && cur >= 0 && (
+        <Field
+          id={`ws-slider-d${cur}`}
+          label={`x${sub(cur + 1)}　${cur + 1} 番目の値`}
+          value={d.xs[cur]!}
+          min={d.set.lo}
+          max={d.set.hi}
+          step={d.set.step ?? 1}
+          show={(v) => fmt(v, 2)}
+          onChange={(v) => d.setDatum(cur, v)}
+        />
+      )}
+      <div className={s.bandChips} role="group" aria-label="データの値">
+        {d.xs.map((x, k) => (
+          <button
+            key={k}
+            type="button"
+            className={s.bandChip}
+            aria-pressed={bandOpen && k === cur}
+            onClick={() => {
+              haptic();
+              patch({ band: `d${k}`, bandOpen: true });
+            }}
+            data-testid={`ws-chip-d${k}`}
+          >
+            <i>x{sub(k + 1)}</i> {fmt(x, 2)}
+          </button>
+        ))}
+      </div>
+      <div className={s.dataEdit}>
+        <button
+          type="button"
+          className={s.tool}
+          onClick={d.add}
+          disabled={d.xs.length >= d.maxN}
+          data-testid="ws-data-add"
+        >
+          値を足す
+        </button>
+        <button
+          type="button"
+          className={s.tool}
+          onClick={() => d.remove(cur >= 0 ? cur : d.xs.length - 1)}
+          disabled={d.xs.length <= d.minN}
+          data-testid="ws-data-remove"
+        >
+          {cur >= 0 ? `x${sub(cur + 1)} を消す` : "最後の値を消す"}
+        </button>
+      </div>
+      {notice && (
+        <p className={s.notice} role="status" data-testid="ws-notice">
+          {notice}
+        </p>
+      )}
+    </div>
   );
 }
