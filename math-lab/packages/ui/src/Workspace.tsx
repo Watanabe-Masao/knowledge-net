@@ -19,6 +19,11 @@ import {
   contMoments,
   contProb,
   contWindow,
+  dataMean,
+  dataMedian,
+  dataQuartiles,
+  dataVar,
+  unbVar,
   type ContFamily,
   type Direction,
   modelMoments,
@@ -60,6 +65,7 @@ import {
   tintOf,
   toEngine,
   type Common,
+  type DataSet,
   type Env,
   type Model,
   type Sel,
@@ -71,11 +77,21 @@ import { Strip } from "./workspace/Strip";
 import { useCurveRun } from "./workspace/useCurveRun";
 import { CurveExpPanel } from "./workspace/CurveExpPanel";
 import { CurveLinear } from "./workspace/CurveLinear";
+import { DataChart } from "./workspace/DataChart";
+import { DataLinear } from "./workspace/DataLinear";
 import { useExperimentRun } from "./workspace/useExperimentRun";
 import { useFormulaStage } from "./workspace/useFormulaStage";
 import s from "./Workspace.module.css";
 
-export type { CurveWorkspaceData, FormulaWhy, TableWorkspaceData, ValueTable, WorkspaceData } from "./workspace/shared";
+export type {
+  CurveWorkspaceData,
+  DataSet,
+  DataWorkspaceData,
+  FormulaWhy,
+  TableWorkspaceData,
+  ValueTable,
+  WorkspaceData,
+} from "./workspace/shared";
 
 /** パターン1：式で決まる分布（二項分布など） */
 export function Workspace({
@@ -95,6 +111,15 @@ export function TableWorkspace({ tables, ...rest }: Common & { tables: ValueTabl
   if (reason || (table.labels && table.labels.length !== table.values.length))
     return <p role="alert">値の表を開けない：{reason ?? "呼び名の数が値と違う"}</p>;
   return <Frame key={table.id} {...rest} model={{ kind: "table", tables }} table={table} onScene={choose} />;
+}
+
+/** パターン4：データで決まる（平均・分散など。stats2-course の issue 673）。データの値を札とつまみ・点を横に引いて変えると、式の値・計算の段・図が一緒に動く。
+ *  場面（データ）は原本の sets から選ぶ */
+export function DataWorkspace({ sets, ...rest }: Common & { sets: DataSet[] }) {
+  const [chosen, choose] = useState(sets[0]?.id);
+  const set = sets.find((t) => t.id === chosen) ?? sets[0];
+  if (!set || !set.values.length) return <p role="alert">データがない。</p>;
+  return <Frame key={set.id} {...rest} model={{ kind: "data", sets }} data={set} onScene={choose} />;
 }
 
 /** パターン3：連続の分布（正規・標準正規・指数・一様）。境目を指で引くと塗った面積（区間の確率）が動く（stats2-course の issue 608） */
@@ -140,8 +165,10 @@ function Frame({
   conceptName,
   experiment = true,
   only,
-}: Common & { model: Model; table?: ValueTable; onScene?: (id: string) => void }) {
+  data,
+}: Common & { model: Model; table?: ValueTable; data?: DataSet; onScene?: (id: string) => void }) {
   const isTable = model.kind === "table";
+  const isData = model.kind === "data";
   const curveM = model.kind === "curve" ? model : undefined;
   const vary = model.kind === "formula" || model.kind === "curve" ? model.vary : [],
     over = model.kind === "formula" ? model.over : "";
@@ -186,7 +213,7 @@ function Frame({
   // ---- 6 入力（パターン1：記号の値／パターン2：表の重み）と 8 変換（a・b）。状態は reducer 1つ（workspace/state.ts） ----
   // ---- 6 入力（パターン1：記号の値／パターン2：表の重み）と 8 変換（a・b） ----
   const start = useMemo(() => {
-    if (model.kind === "table") return {};
+    if (model.kind === "table" || model.kind === "data") return {};
     const v: Record<string, number> = { ...model.initial };
     for (const k of vary) {
       if (v[k] !== undefined) continue;
@@ -216,7 +243,9 @@ function Frame({
     }
     return v;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [st, dispatch] = useReducer(wsReducer, undefined, () => initialState(start, [...(table?.weights ?? [])]));
+  const [st, dispatch] = useReducer(wsReducer, undefined, () =>
+    initialState(start, [...(data?.values ?? table?.weights ?? [])]),
+  );
   const patch = (p: Partial<WsState> | ((x: WsState) => Partial<WsState>)) => dispatch({ type: "patch", patch: p });
   const { values, weights, a, b, opens, sel } = st;
   const clampAll = (v: Record<string, number>) => {
@@ -351,21 +380,42 @@ function Frame({
           [curveM.hi]: dir === "ge" ? edge("hi") : values[curveM.hi]!,
         }
       : values;
-  const env: Env = curveM
-    ? { values: curveVals }
-    : isTable
-      ? transformed
-        ? {
-            values: { mu: tableMu },
-            domains: { y: support },
-            fns: { P: (y: number) => probs[support.indexOf(y)] ?? 0 },
-          }
-        : {
-            values: { mu: tableMu },
-            domains: { x: support },
-            fns: { p: (x: number) => probs[support.indexOf(x)] ?? 0 },
-          }
-      : { values };
+  // パターン4：データ（weights に持つ）を変換したもの y＝ax＋b と、その要約。式の記号（x̄・v・s²・S・s・CV・n）に値を入れ、x(i) は i 番目の値
+  const ys = isData ? weights.map((x) => a * x + b) : [];
+  const dataSummary = isData && ys.length ? summarize(ys) : undefined;
+  const dataVals: Record<string, number> = dataSummary
+    ? Object.fromEntries(
+        Object.entries({
+          n: ys.length,
+          xbar: dataSummary.mean,
+          v: dataSummary.v,
+          S: Math.sqrt(dataSummary.v),
+          s2: dataSummary.s2,
+          s: dataSummary.s2 === undefined ? undefined : Math.sqrt(dataSummary.s2),
+          CV:
+            dataSummary.s2 !== undefined && dataSummary.mean > 0
+              ? Math.sqrt(dataSummary.s2) / dataSummary.mean
+              : undefined,
+        }).filter((e): e is [string, number] => e[1] !== undefined),
+      )
+    : {};
+  const env: Env = isData
+    ? { values: dataVals, fns: { x: (i: number) => ys[i - 1]! } }
+    : curveM
+      ? { values: curveVals }
+      : isTable
+        ? transformed
+          ? {
+              values: { mu: tableMu },
+              domains: { y: support },
+              fns: { P: (y: number) => probs[support.indexOf(y)] ?? 0 },
+            }
+          : {
+              values: { mu: tableMu },
+              domains: { x: support },
+              fns: { p: (x: number) => probs[support.indexOf(x)] ?? 0 },
+            }
+        : { values };
   const curveProb = curveM && famOk ? contProb(fam!, dir, curveVals[curveM.lo]!, curveVals[curveM.hi]!) : undefined;
   // 結果：パターン3は区間の確率（engine の contProb。式の値は計算の段で同じ数になる）
   const result = curveM ? curveProb : evaluate(rhsOf(tree), env);
@@ -377,7 +427,7 @@ function Frame({
   // 分布（横軸は元の X の値。図は変換後の値 v＝ax＋b で並べる。a＝0 なら1本にまとめる）
   const distX = useMemo(
     () =>
-      curveM
+      curveM || isData
         ? []
         : isTable
           ? table!.values.map((x, i) => ({ x, y: totalW > 0 ? weights[i]! / totalW : 0 }))
@@ -429,7 +479,15 @@ function Frame({
     if (curveM && dir === "out" && last && "num" in last)
       return [...st0, { op: "sub", args: [{ num: 1 }, last] } as FormulaNode, { num: 1 - last.num }];
     return st0;
-  }, [tree, JSON.stringify(values), JSON.stringify(probs), JSON.stringify(support), transformed, dir]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [
+    tree,
+    JSON.stringify(values),
+    JSON.stringify(probs),
+    JSON.stringify(support),
+    transformed,
+    dir,
+    JSON.stringify(ys),
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
   const shownStep = Math.min(st.step, steps.length - 1);
   const isProb = !!lhs && "op" in lhs && lhs.op === "fn" && lhs.name === "P";
   // パターン3の結果の左辺：向きで形が変わる（P(X≦b)・P(X≧a)・P(a≦X≦b)・1−P(a≦X≦b)）。数は今の境目
@@ -450,7 +508,7 @@ function Frame({
   const reset = () => {
     ex.clear();
     stg.snapshot();
-    dispatch({ type: "reset", values: start, weights: [...(table?.weights ?? [])] });
+    dispatch({ type: "reset", values: start, weights: [...(data?.values ?? table?.weights ?? [])] });
     if (curveM) setDirRaw(curveM.dir ?? "between");
   };
   useEffect(() => dispatch({ type: "steps-changed" }), [JSON.stringify(weights), transformed]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -550,10 +608,11 @@ function Frame({
   const stepParts =
     readAs === "structure" && why?.steps[stepNo]!.parts?.length ? new Set(why.steps[stepNo]!.parts) : null; // 部品を書かない段（式全体の話）は薄くしない   // 帯で開いている記号（初めは横軸の記号）
   const inTree = new Set(symbolsIn(tree));
-  const valueSyms = [...(model.kind === "table" ? [] : inputs), ...inTree]
+  const shownVals = isData ? dataVals : values;
+  const valueSyms = [...(model.kind === "table" || isData ? [] : inputs), ...inTree]
     .filter((k, i, a) => a.indexOf(k) === i && inTree.has(k))
     .map((k) => symOf(k, symbols))
-    .filter((x): x is FormulaSymbol => !!x && values[x.key] !== undefined);
+    .filter((x): x is FormulaSymbol => !!x && shownVals[x.key] !== undefined);
   const partList = parts
     .map((p, i) => ({ p, i, node: nodeAt(tree, p.path) }))
     .filter((x): x is { p: FormulaPart; i: number; node: FormulaNode } => !!x.node);
@@ -570,8 +629,11 @@ function Frame({
     partList.length >= 3;
   const symText = isTable ? (transformed ? "y" : "x") : (overSym?.symbol ?? over);
 
+  const nDom = symOfGiven("n")?.domain;
+  const minN = Math.max(1, Number(nDom?.min ?? 1));
+  const setData = (next: number[]) => patch({ weights: next, notice: "" });
   const w: WsCtx = {
-    st,
+    st: isData ? { ...st, values: dataVals } : st,
     dispatch,
     patch,
     model,
@@ -627,6 +689,33 @@ function Frame({
     onConcept,
     conceptName,
     resultLhsTex,
+    data:
+      isData && data && dataSummary
+        ? {
+            set: data,
+            xs: weights,
+            ys,
+            summary: dataSummary,
+            minN,
+            maxN: 20,
+            setDatum: (i, x) => {
+              const step = data.step ?? 1;
+              const v = Number((Math.round(Math.min(data.hi, Math.max(data.lo, x)) / step) * step).toFixed(6));
+              if (v !== weights[i]) setData(weights.map((y, j) => (j === i ? v : y)));
+            },
+            add: () => {
+              if (weights.length >= 20) return;
+              haptic();
+              setData([...weights, weights[weights.length - 1] ?? data.lo]);
+            },
+            remove: (i) => {
+              if (weights.length <= minN)
+                return patch({ notice: `この式は ${minN} 個以上のデータで決まるので、これ以上は減らせない` });
+              haptic();
+              setData(weights.filter((_, j) => j !== i));
+            },
+          }
+        : undefined,
     curve:
       curveM && famOk
         ? {
@@ -714,6 +803,18 @@ function Frame({
               初期値に戻す
             </button>
           </div>
+          {model.kind === "data" && model.sets.length > 1 && (
+            <label className={s.scene}>
+              <span className={s.muted}>場面</span>
+              <select value={data!.id} onChange={(e) => onScene?.(e.target.value)} data-testid="ws-scene">
+                {model.sets.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {model.kind === "table" && model.tables.length > 1 && (
             <label className={s.scene}>
               <span className={s.muted}>場面</span>
@@ -817,12 +918,29 @@ function Frame({
         <>
           <CalcPanel w={w} />
           <Inputs w={w} />
-          {curveM ? <CurveChart w={w} /> : <Chart w={w} />}
-          {linear && !curveM && <Linear w={w} />}
+          {curveM ? <CurveChart w={w} /> : isData ? <DataChart w={w} /> : <Chart w={w} />}
+          {isData && <DataLinear w={w} />}
+          {linear && !curveM && !isData && <Linear w={w} />}
           {w.curve?.canTransform && <CurveLinear w={w} />}
-          {experiment && (curveM ? w.curve && <CurveExpPanel w={w} /> : <ExpPanel w={w} />)}
+          {experiment && !isData && (curveM ? w.curve && <CurveExpPanel w={w} /> : <ExpPanel w={w} />)}
         </>
       )}
     </section>
   );
+}
+
+/** パターン4の要約（engine の記述統計。四分位数は2個以上、不偏分散は2個以上のとき） */
+function summarize(ys: number[]) {
+  const q = ys.length >= 2 ? dataQuartiles(ys) : undefined;
+  return {
+    n: ys.length,
+    mean: dataMean(ys),
+    median: dataMedian(ys),
+    q1: q?.q1,
+    q3: q?.q3,
+    v: dataVar(ys),
+    s2: ys.length >= 2 ? unbVar(ys) : undefined,
+    min: Math.min(...ys),
+    max: Math.max(...ys),
+  };
 }

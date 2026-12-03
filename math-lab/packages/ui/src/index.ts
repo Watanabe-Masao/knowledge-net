@@ -11,9 +11,12 @@ export {
   Workspace,
   TableWorkspace,
   CurveWorkspace,
+  DataWorkspace,
   type WorkspaceData,
   type TableWorkspaceData,
   type CurveWorkspaceData,
+  type DataWorkspaceData,
+  type DataSet,
   type ValueTable,
 } from "./Workspace";
 export { Lightbox } from "./Lightbox";

@@ -33,10 +33,23 @@ export type CurveWorkspaceData = {
   initial?: Record<string, number>;
 };
 
+/** パターン4（データで決まる）の場面：手元のデータの値。lo・hi・step は値のつまみの範囲（stats2-course の issue 673） */
+export type DataSet = {
+  id: string;
+  name: string;
+  unit?: string;
+  values: number[];
+  lo: number;
+  hi: number;
+  step?: number;
+};
+export type DataWorkspaceData = { formula: number; sets: DataSet[] };
+
 /** モデルの種類（可変の欄のパターンを決める） */
 export type Model =
   | { kind: "formula"; vary: string[]; over: string; initial?: Record<string, number> }
   | { kind: "table"; tables: ValueTable[] }
+  | { kind: "data"; sets: DataSet[] }
   | {
       kind: "curve";
       family: CurveWorkspaceData["family"];

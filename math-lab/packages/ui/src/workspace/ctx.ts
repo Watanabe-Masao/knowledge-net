@@ -12,11 +12,38 @@ import type {
 } from "@math-lab/engine";
 import type { FormulaData } from "../Formula";
 import type { WsAction, WsState } from "./state";
-import type { Env, FormulaWhy, Model, Sel, ValueTable } from "./shared";
+import type { DataSet, Env, FormulaWhy, Model, Sel, ValueTable } from "./shared";
 
 type TrialRecord = ReturnType<typeof emptyRecord>;
 
 export type Bar = { v: number; y: number; xs: number[]; rows: number[] };
+
+/** パターン4（データで決まる）の欄が読む値と操作（stats2-course の issue 673） */
+export type DataCtx = {
+  set: DataSet;
+  /** 元のデータ（x） */
+  xs: number[];
+  /** 変換したデータ（y＝ax＋b。変換していなければ xs と同じ） */
+  ys: number[];
+  /** 図と結果に使う要約（ys から。四分位数は教材の決め方） */
+  summary: {
+    n: number;
+    mean: number;
+    median: number;
+    q1?: number;
+    q3?: number;
+    v: number;
+    s2?: number;
+    min: number;
+    max: number;
+  };
+  /** 個数の下限（主役の式の n の定義域） */
+  minN: number;
+  maxN: number;
+  setDatum: (i: number, x: number) => void;
+  add: () => void;
+  remove: (i: number) => void;
+};
 
 /** パターン3（連続の分布）の欄が読む値と操作 */
 export type CurveCtx = {
@@ -141,6 +168,7 @@ export type WsCtx = {
   conceptName?: (id: string) => string;
   /** パターン3のときだけ */
   curve?: CurveCtx;
+  data?: DataCtx;
   /** 4 結果の左辺（TeX）。パターン3は向きで形が変わる（P(X≦b)・1−P(a≦X≦b) など）ので、Frame が作る */
   resultLhsTex?: string;
 };
