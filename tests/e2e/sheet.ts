@@ -41,3 +41,25 @@ export async function revealTerm(page: Page, id: string) {
   await page.mouse.up();
   await page.waitForTimeout(400); // 指を離したあとの戻り（端の引き戻し）が終わるまで
 }
+
+/** 範囲の中の図（svg）の字で、画面の上の実寸が 11px に届かないものと、図の左右の端で切れるもの（画面の原則 6。stats2-course の issue 664）。
+ *  字の大きさ（計算した font-size）に、図を描く倍率（描いた幅 ÷ viewBox の幅）を掛けて測る。字を大きくすると凡例が右端で切れるので、一緒に見る。
+ *  見えていない字・空の字は見ない */
+export async function smallChartText(scope: Locator, min = 11) {
+  return scope.evaluate((root, min) => {
+    const out = new Set<string>();
+    for (const t of root.querySelectorAll<SVGTextElement>("svg text")) {
+      const svg = t.ownerSVGElement;
+      const txt = (t.textContent ?? "").trim();
+      if (!svg || !txt || !t.getBoundingClientRect().width) continue;
+      const vb = svg.viewBox.baseVal;
+      const k = vb && vb.width ? svg.getBoundingClientRect().width / vb.width : 1;
+      const px = parseFloat(getComputedStyle(t).fontSize) * k;
+      if (px < min - 0.05) out.add(`${px.toFixed(1)}px ${t.getAttribute("class") ?? ""} 「${txt.slice(0, 12)}」`);
+      const r = t.getBoundingClientRect(),
+        b = svg.getBoundingClientRect();
+      if (r.left < b.left - 0.5 || r.right > b.right + 0.5) out.add(`端で切れる 「${txt.slice(0, 12)}」`);
+    }
+    return [...out];
+  }, min);
+}

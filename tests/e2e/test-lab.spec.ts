@@ -6,6 +6,7 @@
 // 見つけ方：各問いで選び肢を選び、✓／✗ と、タイルの理論の数・起こした割合を見る。
 // 既存との違い：計算の正しさは engine の htest.test.ts。ここは画面が理論の値を正しい所に出し、照らしを決めているか。
 import { test, expect, type Page } from "@playwright/test";
+import { smallChartText } from "./sheet";
 
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-test");
@@ -58,6 +59,8 @@ test("B-01 2 g 重いとき、10 袋で約 35%、40 袋で約 89%（倍の約 71
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 89%」");
   await expect(x.getByTestId("ht-rate-1")).toContainText("理論 35.3%");
   await expect(x.getByTestId("ht-rate-2")).toContainText("理論 88.5%");
+  // 図の字は実寸 11px 以上で、左右の端で切れない（画面の原則 6。stats2-course の issue 664。観察の段の図を見る）
+  expect(await smallChartText(x)).toEqual([]);
   // 2つの図は同じ横軸（中心のずれ d が √n で2倍になるのを、並べて見比べる）
   const ends = async (i: number) =>
     (await x.getByTestId("ht-z").nth(i).locator("text").allTextContents()).slice(0, 3).join(",");

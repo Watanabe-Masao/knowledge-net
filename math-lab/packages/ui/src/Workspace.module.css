@@ -624,7 +624,7 @@
   fill: var(--ink);
 }
 .yTick {
-  font-size: 10px;
+  font-size: 11px;
   fill: var(--ink-3);
 }
 @keyframes swap {

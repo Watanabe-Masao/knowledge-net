@@ -400,11 +400,11 @@
   stroke: var(--ink-3);
 }
 .tick {
-  font-size: 10px;
+  font-size: 11px;
   fill: var(--ink-3);
 }
 .tickOn {
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 600;
   fill: var(--ink);
 }
@@ -675,7 +675,7 @@
   stroke-dasharray: 3 3;
 }
 .mark text {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   fill: var(--accent);
 }
@@ -1116,7 +1116,7 @@
 
 /* 平均の移り変わり：軸の名前・線の名前・揺れの目安の切り替え */
 .axisTitle {
-  font-size: 10.5px;
+  font-size: 11px;
   fill: var(--ink-2);
 }
 .lineName {
@@ -1734,7 +1734,7 @@
   position: absolute;
   left: 0;
   top: -1.3em;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1;
   font-weight: 700;
   color: var(--accent);
