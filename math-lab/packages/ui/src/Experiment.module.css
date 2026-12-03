@@ -2316,3 +2316,36 @@
   fill: var(--data-2);
   fill-opacity: 0.12;
 }
+
+/* データ構造と指標の実験室（stats2-course の issue 673）：点の図と操作 */
+.dtDot {
+  fill: var(--data-1);
+}
+.dtDotOn {
+  fill: var(--data-2);
+}
+.dtMean {
+  fill: var(--ink-2);
+}
+.dtMedian {
+  stroke: var(--ink-2);
+  stroke-width: 2;
+}
+.dtSlider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.dtSlider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: var(--tap);
+  accent-color: var(--accent);
+}
+.dtC {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
