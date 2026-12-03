@@ -3,23 +3,16 @@
 //   理論の値と計算でちょうど一致すること、反例（取る）で3つの窓口を同じ人数ずつ取り、目安の行が二項分布から出ること、図の字の実寸。
 // 想定する故障：照らしの選び肢と答えがずれる・中央値の範囲を総当たりしない・重みを付けずに平均の平均を出す・分散を a 倍にする・
 //   z を n−1 で割る・℃ のまま比べる・母集団でなく標本で標準化する・3行の目安を独立でなく足し算にする。
-// 見つけ方：見本の読み込みを page.route で書き換え（教材の公開の前に画面を先に公開するため）、教材の定義の写し（tests/fixtures/data-lab.json）を足す。
+// 見つけ方：見本（教材の公開データの写し）の実験室を開き、問いごとに予測 → 動かす・取る → 観察を通す。
 // 既存との違い：data-workspace.spec は作業台（パターン4）。ここは実験室の問いの流れ。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { smallChartText } from "./sheet";
 
-const DEF = JSON.parse(readFileSync(new URL("../fixtures/data-lab.json", import.meta.url), "utf8"));
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-data");
 
 const open = async (page: Page, q: string) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    d.experiments = [...(d.experiments ?? []), DEF];
-    await r.fulfill({ json: d });
-  });
   await page.goto(`./?${SRC}&x=${X}&q=${encodeURIComponent(`stats2:data-${q}`)}`);
   return page.getByTestId("experiment");
 };
