@@ -25,6 +25,7 @@ import {
   type Random,
 } from "@math-lab/engine";
 import { FoundContext, LabShell } from "./labParts";
+import { about } from "./QuestionParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
@@ -99,6 +100,10 @@ const ASK_DAYS = 4;
 
 const fmt = (v: number, d = 2) => String(Number(v.toFixed(d)));
 const pct1 = (p: number) => `${(p * 100).toFixed(1)}%`;
+/** 入る確率：99.95% 以上を 100.0% に丸めて見せない（⑦ の 2） */
+const pctIn = (p: number) => (p >= 0.9995 ? "99.9% より大きい" : pct1(p));
+const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const sup = (n: number) => String(n).replace(/\d/g, (d) => SUP[Number(d)]!);
 const frac = (v: number) => {
   for (let q = 1; q <= 36; q++) {
     const p = Math.round(v * q);
@@ -142,13 +147,13 @@ function useRuns<R>(seed: number, init: () => R, step: (r: Random, rec: R) => vo
     for (let i = 0; i < c; i++) step(rng.current, rec.current);
     setN(c);
   };
-  return { n, rec: rec.current, run, clear, redo };
+  return { n, rec: rec.current, run, clear, redo, halt: stop };
 }
 
 /** 揺れの範囲の1行：k 回（組・日・袋）のうち確率 p で起きる数の範囲を、割合で */
 function bandLine(name: string, k: number, p: number) {
   const b = countBand(k, p);
-  return { text: `${name}：${fmt(b.lo / k, 3)}〜${fmt(b.hi / k, 3)}（入る確率 ${pct1(b.prob)}）`, out: 1 - b.prob };
+  return { text: `${name}：${fmt(b.lo / k, 3)}〜${fmt(b.hi / k, 3)}（入る確率 ${pctIn(b.prob)}）`, out: 1 - b.prob };
 }
 
 type QProps = { def: ProbDef; item?: CatalogItem; seed?: number; onBack?: () => void };
@@ -265,6 +270,8 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
       setDays(ASK_DAYS);
       [P, F, A, C, U, DI, DS].forEach((R) => R.clear());
     }
+    // 観察へ進んだら、起こし途中のコマ送りを止める（触っていない間に数を変えない。画面の原則 1）
+    if (i >= 2) [P, F, A, C, U, DI, DS].forEach((R) => R.halt());
     setStage(i);
     setReached((r) => (i === 0 ? 0 : Math.max(r, i)));
   };
@@ -289,7 +296,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         };
       }
       case "union": {
-        const cs = ["1", "5/6", "2/3"];
+        const cs = ["2/3", "1", "5/6"];
         return {
           ask: "さいころを1回振る。A＝偶数が出る、B＝4以上が出る。A か B のどちらか（両方でもよい）が起きる確率は？",
           choices: cs,
@@ -309,19 +316,19 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         const v = post(RAIN);
         const cs = [fmt(UMB_RAIN, 1), `約 ${fmt(v)}`, `約 ${fmt(RAIN, 1)}`];
         return {
-          ask: `ある町で、雨の日は ${RAIN * 100}%。雨の日は ${UMB_RAIN * 100}% の人が傘を持ち、晴れの日も ${UMB_DRY * 100}% の人が傘を持つ。ある日、傘を持った人を見かけた。その日が雨である確率は？`,
+          ask: `ある町で、雨の日は ${RAIN * 100}%。雨の日は ${UMB_RAIN * 100}% の人が傘を持ち、晴れの日も ${UMB_DRY * 100}% の人が傘を持つ。ある日、傘を持った人を見かけた（1日に1人だけ見かけるとする）。その日が雨である確率は？`,
           choices: cs,
           answer: cs[1]!,
         };
       }
       case "indep": {
-        const cs = ["1/2 のまま", "0 になる", "1/2 より大きくなる"];
+        const cs = ["0 になる", "1/2 のまま", "1/2 より大きくなる"];
         const e = pIndep(0);
         const given = e.pAB / e.pA;
         return {
           ask: "さいころを1回振る。奇数が出る確率は 1/2。出た目が偶数だと分かったとき、奇数が出た確率は？",
           choices: cs,
-          answer: given === 0 ? cs[1]! : Math.abs(given - e.pB) < 1e-12 ? cs[0]! : cs[2]!,
+          answer: given === 0 ? cs[0]! : Math.abs(given - e.pB) < 1e-12 ? cs[1]! : cs[2]!,
         };
       }
       case "urn": {
@@ -353,19 +360,20 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
   const small = { pair: 36, union: 60, indep: 60, atleast: 100, cond: 100, urn: 100, break: 100 }[form];
 
   /** 2つのさいころの和：実験の割合の棒と、理論（組の数÷36）の線 */
-  const pairChart = () => {
+  const pairChart = (withTheory: boolean) => {
     const W = 320,
       H = 120,
       L = 8,
       B = 96;
-    const top = 0.2;
+    // 縦の上限は 0.2 と起こした割合の最大の大きい方。黙って切らない（docs/rollout.md 6）
+    const top = Math.max(0.2, ...Array.from({ length: 11 }, (_, i) => (P.n ? P.rec[i + 2]! / P.n : 0)));
     const bw = (W - 2 * L) / 11;
     return (
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className={s.svg}
         role="img"
-        aria-label="和ごとの割合（棒）と理論（線）"
+        aria-label={withTheory ? "和ごとの割合（棒）と理論（線）" : "和ごとの割合（棒）"}
         data-testid="pb-pair-chart"
       >
         <line x1={L} x2={W - L} y1={B} y2={B} className={s.base} />
@@ -384,7 +392,16 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
                 height={h(got)}
                 className={sum === 7 || sum === 12 ? s.pbBarOn : s.pbBar}
               />
-              <line x1={x + 1} x2={x + bw - 1} y1={B - h(th)} y2={B - h(th)} className={s.pbTheory} />
+              {withTheory && (
+                <line
+                  x1={x + 1}
+                  x2={x + bw - 1}
+                  y1={B - h(th)}
+                  y2={B - h(th)}
+                  className={s.pbTheory}
+                  data-testid={`pb-th-${sum}`}
+                />
+              )}
               <text x={x + bw / 2} y={H - 8} textAnchor="middle" className={s.tick}>
                 {sum}
               </text>
@@ -470,13 +487,22 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
           </>
         );
       case "atleast":
-        return slider("1組で振る回数 n", nA, (v) => setNA(Math.round(v)), 1, N_MAX, 1, "pb-n", `${nA} 回`);
+        return slider("最初の何回までを見るか n", nA, (v) => setNA(Math.round(v)), 1, N_MAX, 1, "pb-n", `${nA} 回`);
       case "cond":
         return slider("雨の日の割合", rain, setRainRedo, 0.1, 0.9, 0.1, "pb-rain", fmt(rain, 1));
       case "urn":
         return slider("何回目か k", k, (v) => setK(Math.round(v)), 1, RED + BLUE, 1, "pb-k", `${k} 回目`);
       case "break":
-        return slider("1組の日数 n", days, (v) => setDays(Math.round(v)), 1, DAYS_MAX, 1, "pb-days", `${days} 日`);
+        return slider(
+          "最初の何日までを見るか n",
+          days,
+          (v) => setDays(Math.round(v)),
+          1,
+          DAYS_MAX,
+          1,
+          "pb-days",
+          `${days} 日`,
+        );
       default:
         return null;
     }
@@ -536,7 +562,12 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
     const what = (() => {
       switch (form) {
         case "pair":
-          return pairChart();
+          return (
+            <>
+              {pairChart(false)}
+              <p className={s.muted}>棒：和ごとに、出た回数の割合</p>
+            </>
+          );
         case "union": {
           const hit = faceCount((x) => even(x) || B_UNION[0]!.f(x));
           return <p className={s.muted}>偶数か4以上が出た：{hit.toLocaleString()} 回</p>;
@@ -557,7 +588,9 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         case "cond":
           return (
             <p className={s.muted}>
-              傘の日：{(C.rec.ru + C.rec.du).toLocaleString()} 日（そのうち雨：{C.rec.ru.toLocaleString()} 日）
+              雨の日の割合 {fmt(rain, 1)} で起こした。傘の人を見かけた日：{(C.rec.ru + C.rec.du).toLocaleString()}{" "}
+              日（そのうち雨：
+              {C.rec.ru.toLocaleString()} 日）
             </p>
           );
         case "urn":
@@ -579,10 +612,10 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
       pair: "回（2つを1回振る）",
       union: "回",
       indep: "回",
-      atleast: `組（1組＝さいころを ${N_MAX} 回まで振る）`,
+      atleast: `組（1組＝6 が出るまで、${N_MAX} 回まで振る）`,
       cond: "日",
       urn: "袋（1袋＝5個を全部取り出す）",
-      break: `組（1組＝${DAYS_MAX}日。2つの町を同じ組数ずつ）`,
+      break: `組（1組＝${DAYS_MAX}日続けて見る。2つの町を同じ組数ずつ）`,
     }[form];
     body = (
       <section className={s.card}>
@@ -630,7 +663,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         case "atleast":
           return `1−(5/6)⁴＝671/1296≒${fmt(atLeastOnce(1 / 6, ASK_N), 3)}`;
         case "cond":
-          return `傘の日は 雨で傘 ${fmt(RAIN * UMB_RAIN)}＋晴れで傘 ${fmt((1 - RAIN) * UMB_DRY)}＝${fmt(RAIN * UMB_RAIN + (1 - RAIN) * UMB_DRY)}。そのうち雨は ${fmt(RAIN * UMB_RAIN)}÷${fmt(RAIN * UMB_RAIN + (1 - RAIN) * UMB_DRY)}≒${fmt(post(RAIN), 3)}`;
+          return `傘の人を見かけた日は 雨で傘 ${fmt(RAIN * UMB_RAIN)}＋晴れで傘 ${fmt((1 - RAIN) * UMB_DRY)}＝${fmt(RAIN * UMB_RAIN + (1 - RAIN) * UMB_DRY)}。そのうち雨は ${fmt(RAIN * UMB_RAIN)}÷${fmt(RAIN * UMB_RAIN + (1 - RAIN) * UMB_DRY)}≒${fmt(post(RAIN), 3)}`;
         case "indep":
           return "偶数と奇数は同時に起きないので、偶数と分かれば奇数の確率は 0";
         case "urn":
@@ -658,16 +691,12 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         tiles = [
           tile("pb-got-1", "和 7 の割合", show(r7), `${ways[7]}/36≒${fmt(ways[7]! / 36, 3)}`),
           tile("pb-got-2", "和 12 の割合", show(r12), `1/36≒${fmt(1 / 36, 3)}`),
-          tile(
-            "pb-got-3",
-            "和 7 は和 12 の",
-            P.rec[12]! > 0 ? `約 ${fmt(P.rec[7]! / P.rec[12]!, 1)} 倍` : "（12 がまだ出ていない）",
-            `${ways[7]! / ways[12]!} 倍`,
-          ),
         ];
         rows = [bandLine("和 7 の割合", P.n, ways[7]! / 36), bandLine("和 12 の割合", P.n, 1 / 36)];
-        extra = pairChart();
-        note = `比は 12 の回数が少ないので大きく揺れる。照らしは理論（組の数）で決め、割合はふつうの揺れの範囲に入るかで見る。棒：取った割合、横の線：理論（組の数÷36）`;
+        extra = pairChart(true);
+        note = `棒：起こした割合、横の線：理論（組の数÷36）。起こした回数どうしの比は ${
+          P.rec[12]! > 0 ? `約 ${fmt(P.rec[7]! / P.rec[12]!, 1)} 倍` : "まだ出せない（12 が出ていない）"
+        }。12 の回数が少ないので比は大きく揺れる。照らしは理論（組の数）で決め、割合はふつうの揺れの範囲に入るかで見る`;
         break;
       }
       case "union": {
@@ -678,7 +707,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
           tile("pb-got-1", `偶数 または ${B.name}`, show(rate(hit, F.n)), `${frac(e.pAorB)}≒${fmt(e.pAorB, 3)}`),
           tile(
             "pb-got-2",
-            "重なり（偶数 かつ " + B.name + "）",
+            `重なり（偶数 かつ ${B.name}）`,
             show(
               rate(
                 faceCount((x) => even(x) && B.f(x)),
@@ -688,8 +717,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
             e.pAB === 0 ? "0（重ならない）" : `${frac(e.pAB)}≒${fmt(e.pAB, 3)}`,
           ),
         ];
-        rows = [bandLine(`偶数 または ${B.name}`, F.n, e.pAorB)];
-        together = false;
+        rows = [bandLine(`偶数 または ${B.name}`, F.n, e.pAorB), bandLine(`偶数 かつ ${B.name}`, F.n, e.pAB)];
         note = `いまの B（${B.name}）では ${frac(e.pA)}＋${frac(e.pB)}−${frac(e.pAB)}＝${frac(e.addition)}${e.exclusive ? "。重ならないので引く分は 0（排反）" : ""}`;
         break;
       }
@@ -697,19 +725,13 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         const hit = firstBy(A.rec, nA);
         const th = atLeastOnce(1 / 6, nA);
         tiles = [
-          tile("pb-got-1", `${nA} 回で少なくとも1回 6`, show(rate(hit, A.n)), `1−(5/6)^${nA}≒${fmt(th, 3)}`),
-          tile(
-            "pb-got-2",
-            `足していくと（${nA}/6）`,
-            nA / 6 > 1 ? `${fmt(nA / 6, 2)}（1 を超える）` : fmt(nA / 6, 3),
-            "確率は 1 を超えない",
-          ),
+          tile("pb-got-1", `最初の ${nA} 回で少なくとも1回 6`, show(rate(hit, A.n)), `1−(5/6)${sup(nA)}≒${fmt(th, 3)}`),
         ];
-        rows = [bandLine(`${nA} 回で少なくとも1回`, A.n, th)];
-        together = false;
+        rows = [bandLine(`最初の ${nA} 回で少なくとも1回`, A.n, th)];
+        note = `1/6 を ${nA} 回足すと ${frac(nA / 6)}${nA / 6 > 1 ? "（1 を超えるので確率ではない）" : `≒${fmt(nA / 6, 3)}`}。`;
         if (nA === ASK_N) {
           const look = binomCdf(A.n, th, Math.floor(0.5 * A.n));
-          note = `理論どおりでも、いまの ${A.n.toLocaleString()} 組では、割合が 0.50 以下（約 0.48 の側）に見えることが約 ${pct1(look)} ある`;
+          note += `理論どおりでも、いまの ${A.n.toLocaleString()} 組では、割合が 0.50 以下（約 0.48 の側）に見えることが ${about(look)} ある`;
         }
         break;
       }
@@ -720,8 +742,8 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         tiles = [
           tile(
             "pb-got-1",
-            `傘の日のうち雨（雨 ${fmt(rain, 1)} のとき）`,
-            umb ? show(rate(C.rec.ru, umb)) : "（傘の日がまだない）",
+            `傘の人を見かけた日のうち雨（雨 ${fmt(rain, 1)} のとき）`,
+            umb ? show(rate(C.rec.ru, umb)) : "（まだない）",
             fmt(th, 3),
           ),
           tile(
@@ -732,7 +754,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
           ),
         ];
         rows = [
-          ...(umb ? [bandLine("傘の日のうち雨", umb, th)] : []),
+          ...(umb ? [bandLine("傘の人を見かけた日のうち雨", umb, th)] : []),
           ...(wet ? [bandLine("雨の日のうち傘", wet, UMB_RAIN)] : []),
         ];
         extra = (
@@ -740,7 +762,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
             <thead>
               <tr>
                 <th>{C.n.toLocaleString()} 日</th>
-                <th>傘</th>
+                <th>傘の人</th>
                 <th>傘なし</th>
               </tr>
             </thead>
@@ -758,7 +780,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
             </tbody>
           </table>
         );
-        note = `「傘の日のうち雨」は傘の列で割り、「雨の日のうち傘」は雨の行で割る。分母が違うので値が違う。雨の日の割合を動かすと、同じ日数を起こし直す（照らしは雨 ${fmt(RAIN, 1)} のまま）`;
+        note = `「傘の人を見かけた日のうち雨」は傘の人の列で割り、「雨の日のうち傘」は雨の行で割る。分母が違うので値が違う。雨の日の割合を動かすと、同じ日数を起こし直す（照らしは雨 ${fmt(RAIN, 1)} のまま）`;
         break;
       }
       case "indep": {
@@ -790,27 +812,29 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
           ...(a ? [bandLine(`偶数のうち${B.name}`, a, given)] : []),
         ];
         note = e.independent
-          ? `偶数と分かっても ${B.name} の確率は ${frac(e.pB)} のまま。知っても変わらないとき、2つは独立という（P(A∩B)＝${frac(e.pAB)}＝P(A)P(B)）。取った割合は少しずれるが、ずれはふつうの揺れの範囲`
+          ? `偶数と分かっても ${B.name} の確率は ${frac(e.pB)} のまま。知っても変わらないとき、2つは独立という（P(A∩B)＝${frac(e.pAB)}＝P(A)P(B)）。起こした割合は少しずれるが、ずれはふつうの揺れの範囲`
           : e.exclusive
-            ? `偶数と分かると ${B.name} は起きない。重ならない（排反）のに、知ると確率が 0 に変わるので、独立ではない`
+            ? `偶数と分かると ${B.name} は起きない。重ならない（排反）ので、知ると確率が 0 に変わり、独立ではない`
             : `偶数と分かると ${B.name} の確率は ${frac(e.pB)} から ${frac(given)} に変わる。独立ではない（重なってはいる）`;
         break;
       }
       case "urn": {
         const th = urnKthRed(RED, BLUE, k);
+        // 1回目で分けた2回目は、残りの玉の数で書く（2/4 を 1/2 に約分すると、予測の誤った選び肢と同じ字に見える）
+        const left = RED + BLUE - 1;
         tiles = [
           tile("pb-got-1", `${k} 回目が赤`, show(rate(U.rec.kth[k - 1]!, U.n)), `${frac(th)}＝${fmt(th, 2)}`),
           tile(
             "pb-got-2",
             "1回目が赤だった袋の、2回目が赤",
             U.rec.fr ? show(rate(U.rec.frSr, U.rec.fr)) : "—",
-            frac(urnSecondRedGiven(RED, BLUE, true)),
+            `${RED - 1}/${left}`,
           ),
           tile(
             "pb-got-3",
             "1回目が青だった袋の、2回目が赤",
             U.rec.fb ? show(rate(U.rec.fbSr, U.rec.fb)) : "—",
-            frac(urnSecondRedGiven(RED, BLUE, false)),
+            `${RED}/${left}`,
           ),
         ];
         rows = [
@@ -827,13 +851,13 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         tiles = [
           tile(
             "pb-got-1",
-            `互いに影響しない町：${days}日で少なくとも1日雨`,
+            `互いに影響しない町：最初の ${days}日で少なくとも1日雨`,
             show(rate(a, DI.n)),
             fmt(indepAt(days), 3),
           ),
           tile(
             "pb-got-2",
-            `${cx?.name ?? "雨が続きやすい"}町：${days}日で少なくとも1日雨`,
+            `${cx?.name ?? "雨が続きやすい"}町：最初の ${days}日で少なくとも1日雨`,
             show(rate(b, DS.n)),
             fmt(streakAt(days), 3),
           ),
@@ -853,7 +877,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
     const band =
       rows.length > 0 ? (
         <p className={s.muted} data-testid="pb-band">
-          {`理論どおりでも、取るたびに揺れる。ふつうはこの範囲（二項分布から）。`}
+          {`理論どおりでも、起こすたびに揺れる。ふつうはこの範囲（二項分布から）。`}
           {rows.length > 1
             ? together
               ? `${rows.length} 行は同じ記録から出しているので、どれかが外に出るのは、理論どおりでも最大で約 ${pct1(
@@ -927,10 +951,10 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
           ];
         case "cond":
           return [
-            "100 日で考える。雨の日は 30 日で、そのうち傘は 27 日。晴れの日は 70 日で、そのうち傘は 14 日",
-            "傘の日は全部で 27＋14＝41 日。そのうち雨は 27 日なので、P(雨｜傘)＝27÷41≒0.66",
-            "P(傘｜雨)＝0.9 は雨の日（30 日）の中の割合、P(雨｜傘) は傘の日（41 日）の中の割合。分母が違う",
-            "雨の日が少ない町ほど、傘の日の中の晴れの日の傘（14 日のような数）の重みが増え、P(雨｜傘) は下がる（雨 10% なら 1/3）。もとの割合（事前確率）が効く（ベイズの定理）",
+            "100 日で考える。雨の日は 30 日で、そのうち傘の人を見かけるのは 27 日。晴れの日は 70 日で、そのうち傘の人を見かけるのは 14 日",
+            "傘の人を見かけた日は全部で 27＋14＝41 日。そのうち雨は 27 日なので、P(雨｜傘)＝27÷41≒0.66",
+            "P(傘｜雨)＝0.9 は雨の日（30 日）の中の割合、P(雨｜傘) は傘の人を見かけた日（41 日）の中の割合。分母が違う",
+            "雨の日が少ない町ほど、傘の人を見かけた日に占める晴れの日が多くなり、P(雨｜傘) は下がる（雨 10% なら 1/3）。もとの割合（事前確率）が効く（ベイズの定理）",
             "題の問いへの答え：約 0.66",
           ];
         case "indep":
@@ -955,7 +979,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
             `雨が続きやすい町では、晴れの次の日も晴れになりやすい（晴れの次の雨は ${fmt(markovDry(pi, stay), 3)}）。${ASK_DAYS}日とも晴れは ${fmt(1 - pi, 1)}×${fmt(1 - markovDry(pi, stay), 3)}³≒${fmt(1 - streakAt(ASK_DAYS), 3)} に増える`,
             `だから少なくとも1日雨は約 ${fmt(streakAt(ASK_DAYS), 3)} で小さい。雨の日が固まって来るぶん、1日も降らない組が増える`,
             "崩れているのは「各回で起きるかどうかが互いに独立」という条件。1日ごとの雨の確率は同じでも、1−(1−p)ⁿ は使えない。1日だけなら差は出ない",
-            `題の問いへの答え：${fmt(indepAt(ASK_DAYS))} より小さい（約 ${fmt(streakAt(ASK_DAYS))}）`,
+            `題の問いへの答え：${fmt(indepAt(ASK_DAYS))} より小さい（約 ${streakAt(ASK_DAYS).toFixed(2)}）`,
           ];
       }
     })();

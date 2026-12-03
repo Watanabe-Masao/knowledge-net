@@ -55,7 +55,12 @@ test("A-01 和 7 は和 12 の 6 倍。11 本の棒と理論の線、2行の目�
   page.on("pageerror", (e) => errs.push(e.message));
   const x = await open(page, "A-01");
   await pick(x, "3倍");
+  // 実験の段の図は棒だけ（理論の線は観察で初めて出す。答えを先に見せない）
+  await x.getByTestId("pb-run-small").click();
+  await expect(x.getByTestId("pb-pair-chart")).toBeVisible();
+  await expect(x.getByTestId("pb-th-7")).toHaveCount(0);
   await runToObserve(x);
+  await expect(x.getByTestId("pb-th-7")).toHaveCount(1);
   await expect(x.getByTestId("exp-verdict")).toContainText("✗");
   await expect(x.getByTestId("exp-verdict")).toContainText("「6倍」");
   await expect(x.getByTestId("pb-got-1")).toContainText("理論 6/36");
@@ -85,8 +90,10 @@ test("B-02 4回で少なくとも1回 6 は約 0.52。0.48 の側に見える頻
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 0.52」");
   await expect(x.getByTestId("pb-note")).toContainText("0.50 以下");
   await dragTo(page, x.getByTestId("pb-n"), "max");
-  await expect(x.getByTestId("pb-got-2")).toContainText("1 を超える");
-  await expect(x.getByTestId("pb-got-1")).toContainText("理論 1−(5/6)^12");
+  await expect(x.getByTestId("pb-got-1")).toContainText("理論 1−(5/6)¹²");
+  await expect(x.getByTestId("pb-note")).toContainText("1 を超えるので確率ではない");
+  await dragTo(page, x.getByTestId("pb-n"), "min");
+  await expect(x.getByTestId("pb-got-1")).toContainText("理論 1−(5/6)¹≒0.167");
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 0.52」");
 });
 
@@ -103,6 +110,7 @@ test("C-01 傘の人を見たら雨は約 0.66。雨の割合を端まで動か�
   await expect(x.getByTestId("pb-got-1")).toContainText("理論 0.333");
   await dragTo(page, x.getByTestId("pb-rain"), "max");
   await expect(x.getByTestId("pb-got-1")).toContainText("雨 0.9 のとき");
+  await expect(x.getByTestId("pb-got-1")).toContainText("理論 0.976");
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 0.66」");
   expect(errs).toEqual([]);
 });
@@ -125,10 +133,12 @@ test("D-01 2回目が赤は 2/5。1回目で分けると 1/4 と 2/4、5回目�
   await runToObserve(x);
   await expect(x.getByTestId("exp-verdict")).toContainText("「2/5」");
   await expect(x.getByTestId("pb-got-2")).toContainText("理論 1/4");
-  await expect(x.getByTestId("pb-got-3")).toContainText("理論 1/2");
-  await dragTo(page, x.getByTestId("pb-k"), "max");
-  await expect(x.getByTestId("pb-got-1")).toContainText("5 回目が赤");
-  await expect(x.getByTestId("pb-got-1")).toContainText("理論 2/5");
+  await expect(x.getByTestId("pb-got-3")).toContainText("理論 2/4");
+  for (const side of ["max", "min"] as const) {
+    await dragTo(page, x.getByTestId("pb-k"), side);
+    await expect(x.getByTestId("pb-got-1")).toContainText(`${side === "max" ? 5 : 1} 回目が赤`);
+    await expect(x.getByTestId("pb-got-1")).toContainText("理論 2/5");
+  }
 });
 
 test("E-01 雨が続きやすいと 4日で少なくとも1日雨は 0.76 より小さい。2つの町は別々に起こし、1日だけなら差はない", async ({
@@ -141,8 +151,25 @@ test("E-01 雨が続きやすいと 4日で少なくとも1日雨は 0.76 より
   await expect(x.getByTestId("exp-verdict")).toContainText("「0.76 より小さい」");
   await expect(x.getByTestId("pb-got-2")).toContainText("理論 0.602");
   await expect(x.getByTestId("pb-band")).toContainText("別々に起こしている");
+  await dragTo(page, x.getByTestId("pb-days"), "max");
+  await expect(x.getByTestId("pb-got-1")).toContainText(`理論 ${String(Number((1 - 0.7 ** 10).toFixed(3)))}`);
   await dragTo(page, x.getByTestId("pb-days"), "min");
   await expect(x.getByTestId("pb-note")).toContainText("差は出ない");
   await expect(x.getByTestId("pb-got-1")).toContainText("理論 0.3");
   await expect(x.getByTestId("pb-got-2")).toContainText("理論 0.3");
+});
+
+test("頻度は丸めて 0% に見せない：1万組起こすと、0.48 の側に見えるのは「0.1% 未満」、入る確率も 100.0% と書かない", async ({
+  page,
+}) => {
+  const x = await open(page, "B-02");
+  await pick(x, "約 0.52");
+  for (let i = 0; i < 10; i++) {
+    await x.getByTestId("pb-run-big").click();
+    await expect(x.getByTestId("pb-count")).toContainText(`${((i + 1) * 1000).toLocaleString()} 組`);
+  }
+  await x.getByTestId("pb-to-observe").click();
+  await expect(x.getByTestId("pb-note")).toContainText("0.1% 未満");
+  await expect(x.getByTestId("pb-note")).not.toContainText("0.0%");
+  await expect(x.getByTestId("pb-band")).not.toContainText("100.0%");
 });
