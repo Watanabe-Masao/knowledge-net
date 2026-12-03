@@ -1,6 +1,7 @@
 // 中心極限定理の実験室（model: xbar。kn-experiment の改訂15。stats2-course の issue 609）の問い A-01（開く先 shape）。
 // 見本（教材の公開データの写し）の EXP-clt をそのまま読む（2026-11-30 の公開で7つの問いが全部開いた）。
 import { test, expect, type Page } from "@playwright/test";
+import { smallChartText } from "./sheet";
 
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-clt");
@@ -46,6 +47,8 @@ test("A-01：1人分と 30 人の平均を同じ組の数で起こし、形の�
   await expect(v).toContainText("「左右対称に近い」（理論）");
   await expect(x.getByTestId("xbar-skew-1")).toContainText("理論 2");
   await expect(x.getByTestId("xbar-skew-n")).toContainText("理論 0.37");
+  // 図の字は実寸 11px 以上で、左右の端で切れない（画面の原則 6。stats2-course の issue 664。観察の段の図を見る）
+  expect(await smallChartText(x)).toEqual([]);
   // n を 25 → 100（4倍）にすると、理論の歪度は 0.4 → 0.2（2÷√n）
   const slider = x.getByRole("slider", { name: "何人分を平均するか" });
   await slider.fill("25");

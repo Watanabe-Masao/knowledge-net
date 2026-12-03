@@ -1,6 +1,7 @@
 // 期待値の実験室 B-01（何度も引くと、平均は期待値に近づく？ B-02 をまとめた。開く先 lln。kn-experiment の改訂13。stats2-course #119）。
 // 見本（教材の公開データの写し）の B-01 をそのまま使う（2026-11-15 の公開で入った。反例の cutoffs と反証の応用）。
 import { test, expect } from "@playwright/test";
+import { smallChartText } from "./sheet";
 
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-expect-table");
@@ -58,6 +59,8 @@ test("B-01：倍々のくじ。予測（下・上・同じ）→ 3つの打ち�
   const means = await Promise.all([1, 2].map((i) => x.getByTestId(`exp-lln-run-${i}`).getAttribute("data-means")));
   expect(means[0]!.split(",")).toHaveLength(5);
   expect(means[0]).not.toBe(means[1]);
+  // 図の字は実寸 11px 以上で、左右の端で切れない（画面の原則 6。stats2-course の issue 664。観察の段の図を見る）
+  expect(await smallChartText(x)).toEqual([]);
   await x.getByTestId("exp-to-observe").click();
   const v = x.getByTestId("exp-verdict");
   await expect(v).toContainText("✗ 予測と違った");

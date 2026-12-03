@@ -172,7 +172,7 @@ function Bars({
   axis: string;
 }) {
   const W = 320,
-    H = 166,
+    H = 182,
     T = 18,
     B = 128;
   const n = xs.length;
@@ -235,11 +235,11 @@ function Bars({
           </text>
         ) : null,
       )}
-      {/* 凡例と横軸の名前は目盛りの下に（色と形だけで伝えない。原則 7） */}
+      {/* 凡例と横軸の名前は目盛りの下に（色と形だけで伝えない。原則 7）。字を 11px にすると1行に並ばないので2行にする（issue 664） */}
       <text x={0} y={B + 30} className={s.tick} data-testid="count-legend">
         棒：数えた割合　●：理論
       </text>
-      <text x={W} y={B + 30} textAnchor="end" className={s.tick}>
+      <text x={0} y={B + 46} className={s.tick}>
         横：{axis}
         {over > 0 ? `（${kmax + 1}${unit}以上 ${over}）` : ""}
       </text>

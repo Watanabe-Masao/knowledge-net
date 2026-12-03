@@ -215,7 +215,7 @@ function Plot({
 }) {
   const W = 320,
     H = 230,
-    L = 26,
+    L = 30,
     T = 10,
     R = W - 8,
     B = 168;

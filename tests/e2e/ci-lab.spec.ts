@@ -9,6 +9,7 @@
 // 検出の確かめ（2026-12-01 夜）：同じ種をやめると B-02 の中心がずれて、切り口の印を外すと印の数が合わずに落ちることを見た。
 // 検出の確かめ（2026-12-01）：level の 99% 区間を 95% のまま作る・偏りを渡さない・つまみの作り直しを外す・反例の照らしをいまの n で決める・予測し直しで空にしないと落ちることを見た
 import { test, expect, type Page } from "@playwright/test";
+import { smallChartText } from "./sheet";
 
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-ci");
@@ -51,6 +52,8 @@ test("A-01：95% 区間を何本も作ると約95% が含む。10 人でも 40 �
   await expect(x.getByTestId("ci-cov-2")).toContainText("理論 95%");
   await expect(x.getByTestId("ci-band")).toContainText("いまの各 1,000 本");
   await expect(x.getByTestId("ci-stack")).toHaveCount(2);
+  // 図の字は実寸 11px 以上で、左右の端で切れない（画面の原則 6。stats2-course の issue 664。観察の段の図を見る）
+  expect(await smallChartText(x)).toEqual([]);
   await x.getByRole("button", { name: /理由を考える/ }).click();
   await expect(x.getByTestId("ci-reason")).toContainText("1本の区間の確率ではない");
   // 予測し直すと、2つとも空になる（前の区間を残したまま観察へ進めない）

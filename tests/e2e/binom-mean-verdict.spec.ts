@@ -1,5 +1,6 @@
 // 二項分布 D-01「成功回数の期待値はどこにある？」（n＝10・p＝0.35、np＝3.5）の予測と照らし（stats2-course #372）。
 import { test, expect, type Page } from "@playwright/test";
+import { smallChartText } from "./sheet";
 
 const SRC = "src=sample/stats2.json";
 
@@ -47,6 +48,8 @@ test("二項分布 A-01：頂点を 7 回と予測すると ✗（向きは合�
   await expect(x.getByTestId("exp-verdict")).toContainText("向きは予測どおり");
   // 観察は頂点だけ。平均（D-01 で見つける）を出さず、頂点が乱数で隣にずれうる頻度を書く（⑦ の 2。stats2-course #379）
   await expect(x.getByTestId("exp-peak-note")).toContainText("隣の棒にずれる");
+  // 図の字は実寸 11px 以上で、左右の端で切れない（画面の原則 6。stats2-course の issue 664。観察の段の図を見る）
+  expect(await smallChartText(x)).toEqual([]);
   // 頻度をその場で書く（⑦ の 2）：頂点と隣の棒の数が入れ替わる確率（正規近似。1,000 セットで約 8%。検算役の試行では 7.8%）
   await expect(x.getByTestId("exp-peak-note")).toContainText(/いまの 1,000 セットで約 [78](\.\d)?%/);
   // 目安のない表に「ずれ（ずれの目安）」の列と「中・外」の凡例を出さない（⑦ の 4）

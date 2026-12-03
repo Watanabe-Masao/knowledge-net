@@ -6,6 +6,7 @@
 // 見つけ方：各問いで選び肢を選び、✓／✗ と、タイルの理論の数・起こした数を見る。
 // 既存との違い：計算の正しさは engine の scatter.test.ts。ここは画面が理論の値を正しい所に出し、照らしを決めているか。
 import { test, expect, type Page } from "@playwright/test";
+import { smallChartText } from "./sheet";
 
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-corr");
@@ -68,6 +69,8 @@ test("A-01 散らばりを2倍にすると r は約 0.78 に下がり、b の真
   const lastR = async (id: string) => Number((await x.getByTestId(id).textContent())!.match(/r＝(-?[\d.]+)/)![1]);
   expect(await lastR("sc-h2-last")).toBeLessThan(await lastR("sc-h1-last"));
   await expect(x.getByTestId("sc-plot").first()).toBeVisible();
+  // 図の字は実寸 11px 以上で、左右の端で切れない（画面の原則 6。stats2-course の issue 664。観察の段の図を見る）
+  expect(await smallChartText(x)).toEqual([]);
   await expect(x.getByTestId("sc-band")).toContainText("b の標準偏差（σ＝3）：");
   // 行が多いので、どれかが外に出る確率も出す（同じ乱数の 6 行なので、和で抑えた最大）
   await expect(x.getByTestId("sc-band")).toContainText("6 行のどれかが外に出るのは、最大で約 30%");

@@ -9,6 +9,7 @@
 // 既存との違い：件数の起き方と理論の正しさは engine の count.test.ts。ここは画面が理論の値を正しい所に出し、照らしを決めているか。
 // 検出の確かめ（2026-12-02）：観察のつまみの作り直しを外す・昼の時間の分け方を取り違える・上側の確率を 1−Σ にして 0 とちょうど比べる形（公開前のレビューで見つかった形）に戻すと落ちることを見た。
 import { test, expect, type Page } from "@playwright/test";
+import { smallChartText } from "./sheet";
 
 const SRC = "src=sample/stats2.json";
 const X = encodeURIComponent("stats2:EXP-pois");
@@ -44,6 +45,8 @@ test("A-01 平均 2.5 件のいちばん多い件数は 2 件（平均より少�
   await run(x, "2 件", false);
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
   await expect(x.getByTestId("count-mode")).toContainText("理論 2 件");
+  // 図の字は実寸 11px 以上で、左右の端で切れない（画面の原則 6。stats2-course の issue 664。観察の段の図を見る）
+  expect(await smallChartText(x)).toEqual([]);
   // 揺れの目安は二項分布（2 件・3 件の時間の数）
   await expect(x.getByTestId("count-band")).toContainText("2 件の時間：");
   // 同じ時間から数えた2行は、行ごとの外に出る確率（二項分布で正確）の和で抑える（issue 659）
