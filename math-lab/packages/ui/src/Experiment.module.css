@@ -2349,3 +2349,17 @@
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
 }
+
+/* 事象と確率の実験室（stats2-course の issue 680）：和ごとの割合の棒と理論の線 */
+.pbBar {
+  fill: var(--data-1);
+  fill-opacity: 0.6;
+}
+.pbBarOn {
+  fill: var(--data-2);
+  fill-opacity: 0.8;
+}
+.pbTheory {
+  stroke: var(--ink);
+  stroke-width: 2;
+}

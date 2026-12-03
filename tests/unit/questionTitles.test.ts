@@ -11,6 +11,8 @@ import { describe, expect, it } from "vitest";
 type Item = { id: string; title: string };
 type Exp = { id: string; title: string; catalog: { items: Item[] }[] };
 const data = JSON.parse(readFileSync("public/sample/stats2.json", "utf8")) as { experiments: Exp[] };
+// 画面を先に公開する実験室（見本にまだない）は、画面のテストが使う教材の定義の写しで照らす（tests/fixtures）
+data.experiments.push(JSON.parse(readFileSync("tests/fixtures/prob-lab.json", "utf8")) as Exp);
 
 // 実験室の名前（「信頼区間 実験室」の「信頼区間」）→ 問いの番号（A-01）→ 題
 const labs = new Map<string, Map<string, string>>();

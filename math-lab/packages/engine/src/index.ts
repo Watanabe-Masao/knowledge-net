@@ -5,6 +5,7 @@ export * from "./continuous";
 export * from "./xbar";
 export * from "./ci";
 export * from "./describe";
+export * from "./events";
 export {
   sampleDiscrete,
   runTrials,

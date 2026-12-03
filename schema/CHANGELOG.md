@@ -71,7 +71,8 @@
 | 18 | 2026-12-02 | 実験室の model に `count`（件数。ポアソン分布の実験室）を足し、その定義 `experimentCount`（vary.n・start.n〔区切りの数〕・テーマは数える語だけ〔λ は問いが決める〕・反例の mechanism＝schedule〔割合が時刻で決まる：rates〕・streak〔続きやすい：lam・carry〕・excite〔1件起きると minutes 分は割合が lo から hi に上がる〕・split〔時間帯で分けて数える時間〕・反例の unit・story〔反例の場面の数える語と文〕）を足した（stats2-course の issue 609。渡辺さん 2026-12-02）。新しい model なので画面を先に公開する |
 | 19 | 2026-12-02 | 実験室の model に `scatter`（散布図。相関・回帰の実験室）を足し、その定義 `experimentScatter`（テーマは id・name・x・y〔軸の名前〕・story、反例の mechanism＝curve〔y の平均が x の2次で曲がる〕）を足した（stats2-course の issue 609）。新しい model なので画面を先に公開する |
 | 20 | 2026-12-02 | 実験室の model に `test`（仮説検定の実験室）を足し、その定義 `experimentTest`（テーマは id・name・unit〔量の単位〕・item〔1つの値を数える語〕・story、反例の mechanism＝lot〔1回の検定の値がロットのずれを共有する。崩すのは独立だけ〕）を足した（stats2-course の issue 609）。新しい model なので画面を先に公開する |
-| 21 | 2026-12-04 | 実験室の model に `data`（データ構造と指標の実験室）を足し、その定義 `experimentData`（テーマは id・name・unit・item・story、反例の mechanism＝shape〔形の違う母集団：指数分布の平均 mean〕）を足した（stats2-course の issue 673。渡辺さん 2026-12-04 の設計）。新しい model なので画面を先に公開する
+| 21 | 2026-12-04 | 実験室の model に `data`（データ構造と指標の実験室）を足し、その定義 `experimentData`（テーマは id・name・unit・item・story、反例の mechanism＝shape〔形の違う母集団：指数分布の平均 mean〕）を足した（stats2-course の issue 673。渡辺さん 2026-12-04 の設計）。新しい model なので画面を先に公開する |
+| 22 | 2026-12-04 | 実験室の model に `prob`（事象と確率の実験室）を足し、その定義 `experimentProb`（テーマは id・name・unit・item・story、反例の mechanism＝streak〔どの日も起きる確率 pi のまま、前の日に起きたら次も stay。崩すのは各回の独立だけ〕）を足した（stats2-course の issue 680）。新しい model なので画面を先に公開する |
 
 ## v2（schema/kn-schema-v2.json）
 
