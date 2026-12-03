@@ -4,6 +4,7 @@ export * from "./formula";
 export * from "./continuous";
 export * from "./xbar";
 export * from "./ci";
+export * from "./describe";
 export {
   sampleDiscrete,
   runTrials,

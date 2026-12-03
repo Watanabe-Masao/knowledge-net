@@ -1,58 +1,15 @@
 // データの図（stats2-course #577 の D3a）：ヒストグラム・箱ひげ図・代表値の位置（点を積んで平均・中央値・最頻値に縦線）。
 // 数（度数・四分位数・柵・平均）は図を作るときにデータから求める。形と設定の名前は教材の figures.py の hist・boxplot・centers と同じ。
 // 四分位数は教材と同じ求め方：小さい順に並べ、半分ずつ（奇数なら中央値を除く）の中央値（figures.py の five）。
+import { dataMean, dataMedian, fiveNum, type Five } from "@math-lab/engine";
 import { drawLine, drawScatter, type LineSpec, type ScatterSpec } from "./relate";
 import { Canvas, esc, f1, num, type Theme } from "./svg";
 
 const W = 360;
 
-const median = (s: number[]) => {
-  const n = s.length;
-  return n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2;
-};
-
-export type Five = {
-  min: number;
-  max: number;
-  q1: number;
-  q2: number;
-  q3: number;
-  iqr: number;
-  lo: number;
-  hi: number;
-  wlo: number;
-  whi: number;
-  out: number[];
-  mean: number;
-};
-
-/** 5つの数と柵（Q₁−1.5×IQR・Q₃＋1.5×IQR）。ひげは柵の内の最小・最大まで */
-export function five(values: number[]): Five {
-  const s = [...values].sort((a, b) => a - b);
-  const n = s.length,
-    h = Math.floor(n / 2);
-  const q1 = median(s.slice(0, h)),
-    q2 = median(s),
-    q3 = median(s.slice(n - h));
-  const iqr = q3 - q1,
-    lo = q1 - 1.5 * iqr,
-    hi = q3 + 1.5 * iqr;
-  const inside = s.filter((x) => x >= lo && x <= hi);
-  return {
-    min: s[0]!,
-    max: s[n - 1]!,
-    q1,
-    q2,
-    q3,
-    iqr,
-    lo,
-    hi,
-    wlo: inside[0]!,
-    whi: inside[inside.length - 1]!,
-    out: s.filter((x) => x < lo || x > hi),
-    mean: s.reduce((a, b) => a + b, 0) / n,
-  };
-}
+export type { Five } from "@math-lab/engine";
+/** 5つの数と柵（engine の fiveNum。教材と同じ求め方：半分ずつの中央値。stats2-course の issue 673 で engine へ寄せた） */
+export const five = fiveNum;
 
 function box(
   c: Canvas,
@@ -269,8 +226,8 @@ export function drawCenters(sp: CentersSpec, theme: Theme = "file"): string {
   const lo = sp.lo ?? d[0]!,
     hi = sp.hi ?? d[n - 1]!;
   const X = (v: number) => 24 + ((v - lo) / (hi - lo)) * (W - 48);
-  const mean = d.reduce((a, b) => a + b, 0) / n;
-  const med = (d[Math.floor((n - 1) / 2)]! + d[Math.floor(n / 2)]!) / 2;
+  const mean = dataMean(d);
+  const med = dataMedian(d);
   const cnt = new Map<number, number>();
   for (const v of d) cnt.set(v, (cnt.get(v) ?? 0) + 1);
   const top = Math.max(...cnt.values());

@@ -1,6 +1,7 @@
 // 標本平均の実験（中心極限定理の実験室。stats2-course の issue 609。渡辺さん 2026-11-30）：
 // 母集団（4つの形）から n 人分を種つきで取り、その平均（1組の x̄）を何組も並べる。画面を持たない純粋関数。
 // 母集団の形：右に長い（指数。待ち時間）・平ら（さいころの目）・0か1（買ったか）・二山（2つの売場の客。2つの正規の半々の混合）
+import { dataMean, dataSd } from "./describe";
 import { normalCdf } from "./lab";
 import { normal, type Random } from "./random";
 
@@ -109,9 +110,8 @@ export function popDensity(pop: Population, x: number): number {
 export function summarizeMeans(xs: number[], center: number, se: number) {
   const k = xs.length;
   if (!k) return { count: 0, mean: undefined, sd: undefined, skew: undefined, within2: undefined };
-  const mean = xs.reduce((t, x) => t + x, 0) / k;
-  const v = xs.reduce((t, x) => t + (x - mean) ** 2, 0) / k;
-  const sd = Math.sqrt(v);
+  const mean = dataMean(xs);
+  const sd = dataSd(xs);
   const skew = sd > 0 ? xs.reduce((t, x) => t + ((x - mean) / sd) ** 3, 0) / k : 0;
   const within2 = xs.filter((x) => Math.abs(x - center) <= 2 * se).length;
   return { count: k, mean, sd, skew, within2 };
