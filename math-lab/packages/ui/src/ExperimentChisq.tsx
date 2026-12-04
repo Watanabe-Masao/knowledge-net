@@ -340,54 +340,56 @@ export function ChisqQ({
     const Y = (v: number) => B - (Math.min(v, top) / top) * (B - T);
     const crit = theory ? (theory.crit ?? chi2Crit(theory.df) * theory.scale) : undefined;
     return (
-      <svg
-        viewBox={`0 0 ${W} ${HH}`}
-        className={s.svg}
-        role="img"
-        aria-label={`取った標本の Σ(O−E)²÷E の割合（幅1ずつ、${xs.length.toLocaleString()} 個）`}
-        data-testid={testid}
-      >
-        <line x1={L} x2={W - R} y1={B} y2={B} className={s.base} />
-        {dens.map((d, i) => (
-          <rect
-            key={i}
-            x={X(i) + 0.5}
-            y={Y(d)}
-            width={Math.max(1, X(1) - X(0) - 1)}
-            height={B - Y(d)}
-            className={s.pbBar}
-          />
-        ))}
-        {theory && (
-          <polyline
-            points={th
-              .filter((p) => Number.isFinite(p.y))
-              .map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`)
-              .join(" ")}
-            className={s.curveLine}
-            data-testid={`${testid}-theory`}
-          />
-        )}
-        {crit !== undefined && crit < hi && (
-          <line x1={X(crit)} x2={X(crit)} y1={T} y2={B} className={s.pbTarget} data-testid={`${testid}-crit`} />
-        )}
+      <>
+        <svg
+          viewBox={`0 0 ${W} ${HH}`}
+          className={s.svg}
+          role="img"
+          aria-label={`取った標本の Σ(O−E)²÷E の割合（幅1ずつ、${xs.length.toLocaleString()} 個）`}
+          data-testid={testid}
+        >
+          <line x1={L} x2={W - R} y1={B} y2={B} className={s.base} />
+          {dens.map((d, i) => (
+            <rect
+              key={i}
+              x={X(i) + 0.5}
+              y={Y(d)}
+              width={Math.max(1, X(1) - X(0) - 1)}
+              height={B - Y(d)}
+              className={s.pbBar}
+            />
+          ))}
+          {theory && (
+            <polyline
+              points={th
+                .filter((p) => Number.isFinite(p.y))
+                .map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`)
+                .join(" ")}
+              className={s.curveLine}
+              data-testid={`${testid}-theory`}
+            />
+          )}
+          {crit !== undefined && crit < hi && (
+            <line x1={X(crit)} x2={X(crit)} y1={T} y2={B} className={s.pbTarget} data-testid={`${testid}-crit`} />
+          )}
+          {[0, Math.round(hi / 2), hi].map((v) => (
+            <text
+              key={v}
+              x={X(v)}
+              y={HH - 6}
+              textAnchor={v === 0 ? "start" : v === hi ? "end" : "middle"}
+              className={s.tick}
+            >
+              {v}
+            </text>
+          ))}
+        </svg>
         {over > 0 && (
-          <text x={W - R} y={T + 10} textAnchor="end" className={s.tick} data-testid={`${testid}-over`}>
-            右端の棒に {hi} 以上の {over} 個
-          </text>
+          <p className={s.muted} style={{ margin: 0 }} data-testid={`${testid}-over`}>
+            右端の棒には {hi} 以上の {over} 個もまとめて入れた
+          </p>
         )}
-        {[0, Math.round(hi / 2), hi].map((v) => (
-          <text
-            key={v}
-            x={X(v)}
-            y={HH - 6}
-            textAnchor={v === 0 ? "start" : v === hi ? "end" : "middle"}
-            className={s.tick}
-          >
-            {v}
-          </text>
-        ))}
-      </svg>
+      </>
     );
   };
   /** 値の点の図（scale・size）：横軸の値ごとの Σ(O−E)²÷E と、境目 3.84 の線 */
@@ -465,6 +467,8 @@ export function ChisqQ({
       </table>
     );
   };
+  /** 期待度数が 5 未満の欄があるか（χ² 分布・正規分布の近似が粗くなる目安。概念の成り立つ条件） */
+  const small = (t: number[][]) => (tableExpected(t) ?? [[0]]).flat().some((e) => e < 5);
   const sqTable = (x1: number, x2: number) => [
     [x1, SQ_N - x1],
     [x2, SQ_N - x2],
@@ -487,7 +491,7 @@ export function ChisqQ({
             <p className={s.muted} data-testid="cq-sq-now">
               {x === null || z === null
                 ? "全員が同じ答え（「はい」が 0 人か、全員）なので、期待度数が 0 の欄ができて計算できない"
-                : `Σ(O−E)²÷E＝${f2(x)}　z＝${f2(z)}　z²＝${f2(z * z)}`}
+                : `Σ(O−E)²÷E＝${f2(x)}　z＝${f2(z)}　z²＝${f2(z * z)}${small(t) ? "（期待度数が 5 未満の欄がある）" : ""}`}
             </p>
             {slider("クラス1 の「はい」", a1, setA1, 0, SQ_N, 1, "cq-a1", `${a1} 人`)}
             {slider("クラス2 の「はい」", a2, setA2, 0, SQ_N, 1, "cq-a2", `${a2} 人`)}
@@ -808,13 +812,21 @@ export function ChisqQ({
         if (x !== null && z !== null) {
           tiles = [
             tile("cq-got-1", "Σ(O−E)²÷E", f2(x), `z²＝${f2(z * z)}`),
-            tile(
-              "cq-got-2",
-              "判定（3.84 と 1.96）",
-              x >= chi2Crit(1) ? "有意" : "有意でない",
-              `|z| ${f2(Math.abs(z))} ${Math.abs(z) >= 1.96 ? "≧" : "＜"} 1.96`,
-            ),
+            small(sqTable(a1, a2))
+              ? tile("cq-got-2", "判定（3.84 と 1.96）", "判定しない", "期待度数が 5 未満の欄がある")
+              : tile(
+                  "cq-got-2",
+                  "判定（3.84 と 1.96）",
+                  x >= chi2Crit(1) ? "有意" : "有意でない",
+                  `|z| ${f2(Math.abs(z))} ${Math.abs(z) >= 1.96 ? "≧" : "＜"} 1.96`,
+                ),
           ];
+          if (small(sqTable(a1, a2))) {
+            const emin = Math.min(...tableExpected(sqTable(a1, a2))!.flat());
+            notes.push(
+              `期待度数が 5 未満の欄がある（いちばん小さい欄 ${fmt(emin, 1)}）。人数が少ない欄では、Σ(O−E)²÷E をカイ二乗分布で（z を正規分布で）近似するのが粗いので、3.84 を超えても有意と判定しない。欄をまとめるか、正確な方法を使う。χ²＝z² の関係は、この表でも成り立つ`,
+            );
+          }
           notes.push(
             z < 0
               ? "z は負（クラス1 の割合が小さい）。Σ(O−E)²÷E は2乗なので、向きは消える"
@@ -832,7 +844,12 @@ export function ChisqQ({
         extra = moveCard();
         const x = chiTable(scTable(mult))!;
         tiles = [
-          tile("cq-got-1", `${fmt(mult, 1)} 倍：Σ(O−E)²÷E`, f2(x), `${f2(scX)}×${fmt(mult, 1)}＝${f2(scX * mult)}`),
+          tile(
+            "cq-got-1",
+            `いまの倍率 ${fmt(mult, 1)} 倍：Σ(O−E)²÷E`,
+            f2(x),
+            `${f2(scX)}×${fmt(mult, 1)}＝${f2(scX * mult)}`,
+          ),
           ,
           tile("cq-got-2", "人数 2 倍（予測で聞いた値）", f2(chiTable(scTable(2))!), `${f2(scX)}×2＝${f2(2 * scX)}`),
         ];
@@ -917,7 +934,7 @@ export function ChisqQ({
           );
         notes.push(
           fam === 1
-            ? "家族の大きさが 1 なら、1人ずつと同じ起き方。差は出ない"
+            ? "家族の大きさが 1 なら、家族の側も1人ずつと同じ起き方で、理論の平均はどちらも 5。2つの平均の違いは別々に起こした揺れなので、揺れの範囲に入っているかを見る"
             : `全体ではどの色も 1/6 のまま。崩れているのは「1人ずつ互いに影響しない」という条件だけ`,
         );
         ctrl = choiceRow(["1 人", "2 人", "3 人"], fam - 1, (i) => setFam(i + 1), "家族の大きさ", "cq-fam");
