@@ -140,3 +140,30 @@ export function notAheadProb(m: number, pA: number, pB: number): number {
   }
   return Math.min(1, total);
 }
+
+/** 前の結果が次に効く検査（誤った陽性が次も続きやすい）の更新の道すじ。病気でない人は、前の回が陽性なら次も陽性 repeat、陰性なら
+ *  corrAfterNeg（どの回も誤検出率は fp のまま）。病気の人は互いに影響しない（感度 sens）。毎回、そこまでの並び全体の尤度で求める
+ *  （1回目の事後確率を事前確率にして同じ尤度で更新する ④-73 の形は、病気でない人どうしで前の結果が次の陽性率を変えるので使えない） */
+export function chainPath(
+  prior: number,
+  sens: number,
+  fp: number,
+  repeat: number,
+  results: readonly boolean[],
+): number[] {
+  if (!(prior > 0 && prior < 1)) throw new Error(`chainPath：prior は 0 と 1 の間（${prior}）`);
+  if (!(sens > 0 && sens <= 1)) throw new Error(`chainPath：sens は 0 より大きく 1 以下（${sens}）`);
+  const q = corrAfterNeg(fp, repeat);
+  const out = [prior];
+  let ill = 1,
+    healthy = 1;
+  results.forEach((x, i) => {
+    ill *= x ? sens : 1 - sens;
+    const p = i === 0 ? fp : results[i - 1] ? repeat : q;
+    healthy *= x ? p : 1 - p;
+    const a = prior * ill,
+      b = (1 - prior) * healthy;
+    out.push(a + b === 0 ? NaN : a / (a + b));
+  });
+  return out;
+}
