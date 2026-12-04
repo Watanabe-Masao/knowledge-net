@@ -53,15 +53,54 @@ export function postTwoPos(prior: number, sens: number, fp: number, repeat?: num
   return d / (d + h);
 }
 
-/** 1人を起こす。病気か・1回目・2回目を同じ乱数から作り、2回目は「互いに影響しない」場合と「誤った陽性が続きやすい」場合の両方を返す（同じ人たちで比べる） */
-export function drawPerson(r: Random, prior: number, sens: number, fp: number, repeat: number) {
-  const ill = r.next() < prior;
-  const u1 = r.next(),
-    u2 = r.next();
-  const t1 = u1 < (ill ? sens : fp);
-  const t2Indep = u2 < (ill ? sens : fp);
-  const t2Corr = ill ? t2Indep : u2 < (t1 ? repeat : corrAfterNeg(fp, repeat));
-  return { ill, t1, t2Indep, t2Corr };
+/** 1人分の記録：病気か・3回の検査の乱数。判定は条件（感度・誤検出率・続きやすさ）で数え直す（画面が観察で条件を動かしても取り直さない） */
+export type BayesPerson = { ill: boolean; u: [number, number, number] };
+
+/** 1人を起こす（病気かを事前確率で決め、3回の検査の乱数を残す） */
+export function drawBayesPerson(r: Random, prior: number): BayesPerson {
+  return { ill: r.next() < prior, u: [r.next(), r.next(), r.next()] };
+}
+
+const testPos = (p: BayesPerson, k: number, sens: number, fp: number) => p.u[k]! < (p.ill ? sens : fp);
+
+/** 最初の k 回（1〜3）とも陽性の人の数と、そのうち病気の人の数（互いに影響しない検査） */
+export function tallyAllPos(people: readonly BayesPerson[], k: number, sens: number, fp: number) {
+  if (!Number.isInteger(k) || k < 1 || k > 3) throw new Error(`tallyAllPos：k は 1〜3（${k}）`);
+  let n = 0,
+    ill = 0;
+  for (const p of people) {
+    let ok = true;
+    for (let j = 0; j < k && ok; j++) ok = testPos(p, j, sens, fp);
+    if (ok) {
+      n++;
+      if (p.ill) ill++;
+    }
+  }
+  return { n, ill };
+}
+
+/** 2回とも陽性：互いに影響しない検査と、病気でない人の誤った陽性が続きやすい検査（repeat）を、同じ人・同じ乱数で数える。
+ *  続きやすい検査では、1回目に誤って陽性の人は2回目も陽性 repeat、1回目が陰性の人は corrAfterNeg（2回とも陽性の数には出ない） */
+export function tallyTwoPos(people: readonly BayesPerson[], sens: number, fp: number, repeat: number) {
+  corrAfterNeg(fp, repeat); // 範囲の確かめ（誤検出率を保てる repeat か）
+  let nI = 0,
+    illI = 0,
+    nC = 0,
+    illC = 0;
+  for (const p of people) {
+    if (!testPos(p, 0, sens, fp)) continue;
+    const t2i = testPos(p, 1, sens, fp);
+    const t2c = p.ill ? t2i : p.u[1]! < repeat;
+    if (t2i) {
+      nI++;
+      if (p.ill) illI++;
+    }
+    if (t2c) {
+      nC++;
+      if (p.ill) illC++;
+    }
+  }
+  return { nI, illI, fpI: nI - illI, nC, illC, fpC: nC - illC };
 }
 
 /** 逆算（応用）：1回の陽性で事後確率を target 以上にする、誤検出率の上限（prior·sens·(1−target) ÷ (target·(1−prior))） */

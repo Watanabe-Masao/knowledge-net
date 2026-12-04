@@ -141,3 +141,23 @@ export function markovMinTrials(pi: number, stay: number, target: number, max = 
   for (let n = 1; n <= max; n++) if (markovAtLeastOnce(pi, stay, n) >= target - 1e-12) return n;
   return undefined;
 }
+
+/** 二項分布 B(n, p) で X≧k の確率（上の値の確率を直接足す。1−累積で出すと、小さい値が桁落ちで消える。docs/rollout.md 6） */
+export function binomSf(n: number, p: number, k: number): number {
+  if (!Number.isInteger(n) || n < 1) throw new Error(`binomSf：n は1以上の整数（${n}）`);
+  if (!(p >= 0 && p <= 1)) throw new Error(`binomSf：p は 0〜1（${p}）`);
+  const k0 = Math.ceil(k);
+  if (k0 <= 0) return 1;
+  if (k0 > n) return 0;
+  if (p === 0) return 0;
+  if (p === 1) return 1;
+  const lr = Math.log(p / (1 - p));
+  let lp = n * Math.log(1 - p); // j＝0 の対数の確率
+  for (let j = 1; j <= k0; j++) lp += Math.log((n - j + 1) / j) + lr; // j＝k0 まで進める
+  let sum = 0;
+  for (let j = k0; j <= n; j++) {
+    if (j > k0) lp += Math.log((n - j + 1) / j) + lr;
+    sum += Math.exp(lp);
+  }
+  return Math.min(1, sum);
+}

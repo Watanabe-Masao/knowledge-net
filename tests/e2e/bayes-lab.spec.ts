@@ -83,6 +83,8 @@ test("B-02 陽性→陰性と陰性→陽性は、途中が違っても最後は
   for (let i = 0; i < 2; i++) await x.getByTestId("by-pop").click();
   for (let i = 0; i < 4; i++) await x.getByTestId("by-add-neg").click();
   await expect(x.getByTestId("by-path-now")).toContainText("0.001 未満");
+  await expect(x.getByTestId("by-path-b")).toContainText("0.0045"); // 0.01 未満は有効数字2桁（0.005 に丸めない）
+  await expect(x.getByTestId("exp-verdict")).toContainText("「同じ」"); // 並びを変えても照らしは変わらない
 });
 
 test("F-01 誤検出率の上限は約 0.016。感度を 1 にしても 0.1 のままでは 0.169", async ({ page }) => {
@@ -99,6 +101,7 @@ test("F-01 誤検出率の上限は約 0.016。感度を 1 にしても 0.1 の�
   await dragTo(page, x.getByTestId("by-fp"), "max");
   await expect(x.getByTestId("by-target-now")).toContainText("感度 1・誤検出率 0.1");
   await expect(x.getByTestId("by-target-now")).toContainText("0.169");
+  await expect(x.getByTestId("exp-verdict")).toContainText("「約 0.016」"); // つまみを動かしても照らしは変わらない
   expect(errs).toEqual([]);
 });
 
@@ -106,7 +109,8 @@ test("E-01 誤った陽性が続きやすいと 0.3 未満。同じ人たちで�
   page,
 }) => {
   const x = await open(page, "E-01");
-  await expect(x.getByTestId("by-story")).toContainText("0.6");
+  // 0.6 が何の確率かを予測の段の文で言う（⑦ の読み直し）
+  await expect(x.getByTestId("by-pred").locator("..")).toContainText("誤った陽性が2回目も続く確率）は 0.6");
   await pick(x, "0.5 以上");
   await runToObserve(x);
   await expect(x.getByTestId("exp-verdict")).toContainText("「0.3 未満」");
@@ -118,6 +122,6 @@ test("E-01 誤った陽性が続きやすいと 0.3 未満。同じ人たちで�
     b = (await x.getByTestId("by-got-2").locator("b").textContent())!;
   expect(a).toBe(b);
   await dragTo(page, x.getByTestId("by-rep"), "max");
-  await expect(x.getByTestId("by-note")).toContainText("1回陽性より病気の確率が低くなる");
+  await expect(x.getByTestId("by-note")).toContainText("理論は1回陽性の値より小さい");
   await expect(x.getByTestId("exp-verdict")).toContainText("「0.3 未満」");
 });

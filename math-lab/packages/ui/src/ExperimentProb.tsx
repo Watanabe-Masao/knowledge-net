@@ -995,7 +995,13 @@ export function ProbEntry(props: {
             ? {
                 id: it.open,
                 key: short(it.id),
-                form: (cxOf(it.open) ? "break" : "prob") as keyof typeof FORM_NAMES,
+                form: (cxOf(it.open)
+                  ? "break"
+                  : it.open === "plan"
+                    ? "plan"
+                    : it.open === "replan"
+                      ? "break"
+                      : "prob") as keyof typeof FORM_NAMES,
                 title: it.title,
               }
             : { id: it.id, key: short(it.id), form: "prob" as const, title: it.title, draft: true },

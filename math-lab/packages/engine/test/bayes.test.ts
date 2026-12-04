@@ -12,7 +12,9 @@ import { describe, expect, it } from "vitest";
 import {
   corrAfterNeg,
   createRandom,
-  drawPerson,
+  drawBayesPerson,
+  tallyAllPos,
+  tallyTwoPos,
   fpBound,
   notAheadProb,
   posteriorMany,
@@ -95,7 +97,7 @@ describe("A が B より多く見えない頻度（照らしの頻度の文）",
   it("小さい m で全部の分け方の数え上げと同じ。m＝0 は 1（0 と 0 で多くない）", () => {
     const brute = (m: number, pA: number, pB: number) => {
       let t = 0;
-      const f = (n: number) => (n <= 1 ? 1 : n * f(n - 1));
+      const f = (n: number): number => (n <= 1 ? 1 : n * f(n - 1));
       for (let a = 0; a <= m; a++)
         for (let b = 0; a + b <= m; b++)
           if (a <= b) t += (f(m) / (f(a) * f(b) * f(m - a - b))) * pA ** a * pB ** b * (1 - pA - pB) ** (m - a - b);
@@ -127,40 +129,25 @@ describe("A が B より多く見えない頻度（照らしの頻度の文）",
   });
 });
 
-describe("起こし方（多くの人で理論に近づく）", () => {
-  it("病気の割合・誤検出率（1回目・2回目の両方）・2回陽性のうち病気の割合", () => {
+describe("起こし方と数え方（画面が数える関数。多くの人で理論に近づく）", () => {
+  it("1人の記録から、k 回とも陽性・2回とも陽性（2つの検査）を数えると、病気の割合が理論に近づく。誤検出率は2つの検査で同じ", () => {
     const r = createRandom(5);
-    const N = 200000;
-    let ill = 0,
-      h = 0,
-      fp1 = 0,
-      fp2c = 0,
-      ppI = 0,
-      ppIill = 0,
-      ppC = 0,
-      ppCill = 0;
-    for (let i = 0; i < N; i++) {
-      const p = drawPerson(r, 0.02, 0.8, 0.1, 0.6);
-      if (p.ill) ill++;
-      else {
-        h++;
-        if (p.t1) fp1++;
-        if (p.t2Corr) fp2c++;
-      }
-      if (p.t1 && p.t2Indep) {
-        ppI++;
-        if (p.ill) ppIill++;
-      }
-      if (p.t1 && p.t2Corr) {
-        ppC++;
-        if (p.ill) ppCill++;
-      }
+    const people = Array.from({ length: 200000 }, () => drawBayesPerson(r, 0.02));
+    for (const k of [1, 2, 3] as const) {
+      const a = tallyAllPos(people, k, 0.8, 0.1);
+      expect(within5se(a.ill, a.n, updatePath(0.02, 0.8, 0.1, Array<boolean>(k).fill(true))[k]!)).toBe(true);
     }
-    expect(within5se(ill, N, 0.02)).toBe(true);
-    expect(within5se(fp1, h, 0.1)).toBe(true);
-    expect(within5se(fp2c, h, 0.1)).toBe(true);
-    expect(within5se(ppIill, ppI, postTwoPos(0.02, 0.8, 0.1))).toBe(true);
-    expect(within5se(ppCill, ppC, postTwoPos(0.02, 0.8, 0.1, 0.6))).toBe(true);
+    const t = tallyTwoPos(people, 0.8, 0.1, 0.6);
+    expect(within5se(t.illI, t.nI, postTwoPos(0.02, 0.8, 0.1))).toBe(true);
+    expect(within5se(t.illC, t.nC, postTwoPos(0.02, 0.8, 0.1, 0.6))).toBe(true);
+    // 同じ人たちなので、病気で2回とも陽性の人は2つの検査で同じ
+    expect(t.illC).toBe(t.illI);
+    // 続きやすさが誤検出率と同じなら、2つの検査はちょうど同じ
+    const u = tallyTwoPos(people, 0.8, 0.1, 0.1);
+    expect(u.nC).toBe(u.nI);
+    // 病気でない人のうち1回目に誤って陽性・2回目も陽性の割合は repeat（2回目だけの誤検出率は 0.1 のまま：corrAfterNeg の性質のテスト）
+    const h = people.filter((p) => !p.ill && p.u[0] < 0.1);
+    expect(within5se(h.filter((p) => p.u[1] < 0.6).length, h.length, 0.6)).toBe(true);
   });
 });
 

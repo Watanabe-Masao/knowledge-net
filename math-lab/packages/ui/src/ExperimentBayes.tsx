@@ -9,12 +9,16 @@ import { useMemo, useState, type ReactNode } from "react";
 import {
   anyOut,
   binomCdf,
+  binomSf,
+  drawBayesPerson,
+  tallyAllPos,
+  tallyTwoPos,
+  type BayesPerson,
   fpBound,
   notAheadProb,
   posteriorMany,
   postTwoPos,
   updatePath,
-  type Random,
 } from "@math-lab/engine";
 import { FoundContext, LabShell } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
@@ -23,6 +27,10 @@ import { about } from "./QuestionParts";
 import { haptic } from "./motion";
 import s from "./Experiment.module.css";
 import { bandLine, fmt, fmtP, useRuns } from "./probParts";
+
+/** 道すじの値：0.01 より小さい値は有効数字2桁（0.0045）、0.001 未満は丸めて 0 に見せない */
+const fmtPath = (v: number) =>
+  v > 0 && v < 0.001 ? "0.001 未満" : v < 0.01 ? String(Number(v.toPrecision(2))) : fmtP(v);
 
 export type BayesTheme = { id: string; name: string; icon?: string; unit: string; item?: string; story?: string };
 type CatalogItem = {
@@ -78,10 +86,6 @@ const PRIOR = 0.02,
 const TARGET = 0.5; // target：1回陽性で病気の確率をこの値以上に
 const UPD_CHOICES = [0.28, 0.57, 0.99]; // update：予測の選び肢（理論は 0.566）
 
-/** 1人分の記録：病気か・3回の検査の乱数（u1〜u3）。判定は観察の条件で数え直す */
-type Person = { ill: boolean; u: [number, number, number] };
-const drawP = (r: Random): Person => ({ ill: r.next() < PRIOR, u: [r.next(), r.next(), r.next()] });
-
 export function BayesQ({
   def,
   item,
@@ -125,9 +129,9 @@ export function BayesQ({
   // update・break：1人ずつ（病気か・3回の検査の乱数）を残す
   const H = useRuns(
     seed0 + 1,
-    () => [] as Person[],
+    () => [] as BayesPerson[],
     (r, rec) => {
-      rec.push(drawP(r));
+      rec.push(drawBayesPerson(r, m.prior));
     },
   );
   const runners = form === "cause" ? [C] : form === "update" || form === "break" ? [H] : [];
@@ -147,48 +151,9 @@ export function BayesQ({
     setReached((r) => (i === 0 ? 0 : Math.max(r, i)));
   };
 
-  // ---- 数え直す ----
-  const pos = (p: Person, k: number, sn: number, f: number) => p.u[k]! < (p.ill ? sn : f);
-  /** 最初の k 回とも陽性（互いに影響しない検査） */
-  const allPos = (k: number) => {
-    let n = 0,
-      ill = 0;
-    for (const p of H.rec) {
-      let ok = true;
-      for (let j = 0; j < k && ok; j++) ok = pos(p, j, m.sens, m.fp);
-      if (ok) {
-        n++;
-        if (p.ill) ill++;
-      }
-    }
-    return { n, ill };
-  };
-  /** 2回とも陽性：互いに影響しない場合と、誤った陽性が続きやすい場合（同じ人・同じ乱数。2回目の判定だけを変える） */
-  const twoPos = (r: number) => {
-    let nI = 0,
-      illI = 0,
-      nC = 0,
-      illC = 0,
-      fpI = 0,
-      fpC = 0;
-    for (const p of H.rec) {
-      const t1 = pos(p, 0, m.sens, m.fp);
-      if (!t1) continue;
-      const t2i = pos(p, 1, m.sens, m.fp);
-      const t2c = p.ill ? t2i : p.u[1]! < r; // 1回目が陽性の病気でない人は、2回目も陽性 r（1回目が陰性の人は q。2回とも陽性の数には出ない）
-      if (t2i) {
-        nI++;
-        if (p.ill) illI++;
-        else fpI++;
-      }
-      if (t2c) {
-        nC++;
-        if (p.ill) illC++;
-        else fpC++;
-      }
-    }
-    return { nI, illI, nC, illC, fpI, fpC };
-  };
+  // ---- 数え直す（engine の tallyAllPos・tallyTwoPos。1人の記録から、観察の条件で数え直す） ----
+  const allPos = (k: number) => tallyAllPos(H.rec, k, m.sens, m.fp);
+  const twoPos = (r: number) => tallyTwoPos(H.rec, m.sens, m.fp, r);
 
   // ---- 予測の選び肢と照らし（予測の条件の理論） ----
   const postFact = posteriorMany(
@@ -242,7 +207,7 @@ export function BayesQ({
       case "break": {
         const cs = ["0.5 以上", "0.3〜0.5", "0.3 未満"];
         return {
-          ask: `有病率 ${m.prior}・感度 ${m.sens}・誤検出率 ${m.fp} の検査を、同じ人が2回受ける。病気でない人のうち1回目に誤って陽性になった人は、2回目も陽性になりやすい（${m.repeat}）。病気の人では2回が互いに影響しない。2回とも陽性の人が病気である確率は？`,
+          ask: `有病率 ${m.prior}・感度 ${m.sens}・誤検出率 ${m.fp} の検査を、同じ人が2回受ける。病気でない人のうち、1回目に誤って陽性になった人が2回目も陽性になる確率（誤った陽性が2回目も続く確率）は ${m.repeat}。病気の人では2回が互いに影響しない。2回とも陽性の人が病気である確率は？`,
           choices: cs,
           answer: corr0 >= 0.5 ? cs[0]! : corr0 >= 0.3 ? cs[1]! : cs[2]!,
         };
@@ -335,7 +300,7 @@ export function BayesQ({
     return (
       <span className={s.bandLine} data-testid={testid}>
         {rs.length ? rs.map((x) => (x ? "陽性" : "陰性")).join("→") : "（まだ結果なし）"}：
-        {p.map((v) => fmtP(v)).join(" → ")}
+        {p.map((v) => fmtPath(v)).join(" → ")}
       </span>
     );
   };
@@ -548,9 +513,9 @@ export function BayesQ({
         case "update":
           return `1回目の事後確率 ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)} を事前確率にしてもう一度更新すると ${fmtP(upd2)}`;
         case "order":
-          return `陽性→陰性 ${ordA.map((v) => fmtP(v)).join("→")}、陰性→陽性 ${ordB.map((v) => fmtP(v)).join("→")}`;
+          return `陽性→陰性 ${ordA.map((v) => fmtPath(v)).join("→")}、陰性→陽性 ${ordB.map((v) => fmtPath(v)).join("→")}`;
         case "target":
-          return `0.016÷(0.016＋0.98×誤検出率)≧${TARGET} は 誤検出率≦0.016÷0.98≒${fmt(bound, 4)}`;
+          return `${fmt(PRIOR * SENS, 3)}÷(${fmt(PRIOR * SENS, 3)}＋${fmt(1 - PRIOR, 2)}×誤検出率)≧${TARGET} は 誤検出率≦${fmt(PRIOR * SENS, 3)}÷${fmt(1 - PRIOR, 2)}≒${fmt(bound, 4)}`;
         case "break":
           return `誤った陽性が続きやすい（${m.repeat}）と ${fmtP(corr0)}。病気かどうかを決めたもとで2回が互いに影響しないなら ${fmtP(postTwoPos(m.prior, m.sens, m.fp))}`;
       }
@@ -564,7 +529,6 @@ export function BayesQ({
     );
     let tiles: ReactNode[] = [];
     let rows: { text: string; out: number }[] = [];
-    const together = true; // どの問いも、並べる行は同じ記録・同じ人たちから出す
     const notes: string[] = [];
     let ctrl: ReactNode = null;
     let extra: ReactNode = null;
@@ -589,22 +553,22 @@ export function BayesQ({
         notes.push(
           `理論どおりでも、不良品で${FACT[best]!.name}がいちばん多く見えないのは、いまの ${C.n.toLocaleString()} 個で最大で ${about(miss)}`,
         );
-        notes.push("不良率は足して 1 にならない（工場ごとの尤度で、確率の分け方ではない）。作る割合×不良率を比べる");
         break;
       }
       case "update": {
         const a = allPos(times);
         const th = updatePath(PRIOR, SENS, FP, Array<boolean>(times).fill(true))[times]!;
-        tiles = [tile("by-got-1", `${times} 回とも陽性の人のうち病気`, rate(a.ill, a.n), fmtP(th))];
-        if (a.n) rows = [bandLine(`${times} 回とも陽性の人のうち病気`, a.n, th)];
+        const who = times === 1 ? "1 回陽性" : `${times} 回とも陽性`;
+        tiles = [tile("by-got-1", `${who}の人のうち病気`, rate(a.ill, a.n), fmtP(th))];
+        if (a.n) rows = [bandLine(`${who}の人のうち病気`, a.n, th)];
         notes.push(
-          `数えるのは ${times} 回とも陽性の人だけで、調べた ${H.n.toLocaleString()} 人の ${fmt((a.n / Math.max(1, H.n)) * 100, 1)}%（${a.n.toLocaleString()} 人）`,
+          `数えるのは ${who}の人だけで、調べた ${H.n.toLocaleString()} 人の ${fmt((a.n / Math.max(1, H.n)) * 100, 1)}%（${a.n.toLocaleString()} 人）`,
         );
         if (times === 2 && a.n) {
           // 理論どおりでも、ほかの選び肢（0.28・0.99）の方に近く見える頻度（選び肢の真ん中で分ける）
           const lo = (UPD_CHOICES[0]! + UPD_CHOICES[1]!) / 2,
             hi = (UPD_CHOICES[1]! + UPD_CHOICES[2]!) / 2;
-          const miss = binomCdf(a.n, th, Math.ceil(lo * a.n) - 1) + (1 - binomCdf(a.n, th, Math.floor(hi * a.n)));
+          const miss = binomCdf(a.n, th, Math.ceil(lo * a.n) - 1) + binomSf(a.n, th, Math.floor(hi * a.n) + 1);
           notes.push(
             `理論どおりでも、割合がほかの選び肢（約 0.28・約 0.99）の方に近く見えるのは、いまの ${a.n.toLocaleString()} 人で ${about(miss)}`,
           );
@@ -629,10 +593,8 @@ export function BayesQ({
             {seqEditor}
           </section>
         );
-        notes.push(
-          `陽性1回で、病気の人の割合と病気でない人の割合の比が ${fmt(SENS / FP, 2)} 倍になり、陰性1回で約 ${fmt((1 - SENS) / (1 - FP), 3)} 倍になる。掛け算なので順番によらない`,
-        );
-        notes.push(`陰性1回だけなら ${fmtP(updatePath(PRIOR, SENS, FP, [false])[1]!)}：陰性は病気の確率を大きく下げる`);
+        notes.push("見る所：2本の道すじの途中の値と、最後の値");
+        notes.push(`陰性1回だけなら ${fmtPath(updatePath(PRIOR, SENS, FP, [false])[1]!)}`);
         break;
       }
       case "target": {
@@ -664,7 +626,7 @@ export function BayesQ({
           tile("by-got-1", "互いに影響しない検査：2回とも陽性の人のうち病気", rate(t.illI, t.nI), fmtP(thI)),
           tile(
             "by-got-2",
-            `誤った陽性が続きやすい検査（${fmt(rep, 1)}）：2回とも陽性の人のうち病気`,
+            `誤った陽性が2回目も続く確率 ${fmt(rep, 1)} の検査：2回とも陽性の人のうち病気`,
             rate(t.illC, t.nC),
             fmtP(thC),
           ),
@@ -678,23 +640,23 @@ export function BayesQ({
         );
         if (Math.abs(rep - m.fp) < 1e-9)
           notes.push(
-            `続きやすさが誤検出率と同じ ${m.fp} のときは、同じ人・同じ乱数なので、2つの検査の結果はちょうど同じになる`,
+            `誤った陽性が2回目も続く確率が誤検出率と同じ ${m.fp} のときは、同じ人・同じ乱数なので、2つの検査の結果はちょうど同じになる`,
           );
         if (Math.abs(rep - m.sens) < 1e-9)
           notes.push(
-            `続きやすさが感度と同じ ${m.sens} のときは、2回目は何も教えず、理論は1回陽性の ${fmtP(updatePath(m.prior, m.sens, m.fp, [true])[1]!)} と同じ式の値になる（起こした割合は数える人が違うので、ちょうど同じにはならない）`,
+            `誤った陽性が2回目も続く確率が感度と同じ ${m.sens} のときは、理論は1回陽性の ${fmtP(updatePath(m.prior, m.sens, m.fp, [true])[1]!)} と同じ値（起こした割合は数える人が違うので、ちょうど同じにはならない）`,
           );
         if (rep > m.sens + 1e-9)
-          notes.push(`続きやすさが感度 ${m.sens} より大きいと、2回とも陽性の方が1回陽性より病気の確率が低くなる`);
+          notes.push(`誤った陽性が2回目も続く確率が感度 ${m.sens} より大きいと、理論は1回陽性の値より小さい`);
         if (t.nC) {
           const lo = 0.3;
           notes.push(
             thC < lo
-              ? `理論どおりでも、続きやすい検査の割合が 0.3 以上に見えるのは、いまの ${t.nC.toLocaleString()} 人で ${about(1 - binomCdf(t.nC, thC, Math.ceil(lo * t.nC) - 1))}`
-              : `続きやすさ ${fmt(rep, 1)} では理論が 0.3 以上`,
+              ? `理論どおりでも、続きやすい検査の割合が 0.3 以上に見えるのは、いまの ${t.nC.toLocaleString()} 人で ${about(binomSf(t.nC, thC, Math.ceil(lo * t.nC)))}`
+              : `誤った陽性が2回目も続く確率 ${fmt(rep, 1)} では、理論が 0.3 以上`,
           );
         }
-        notes.push("1回だけなら、どちらの検査も同じ（つながりが効くのは2回目から）");
+        notes.push("1回だけなら、どちらの検査も同じ");
         ctrl = slider(
           "誤った陽性が2回目も続く確率",
           rep,
@@ -713,19 +675,12 @@ export function BayesQ({
         <p className={s.muted} data-testid="by-band">
           理論どおりでも、起こすたびに揺れる。ふつうはこの範囲（二項分布から）。
           {rows.length > 1
-            ? together
-              ? `${rows.length} 行は同じ記録から出しているので、どれかが外に出るのは、理論どおりでも最大で約 ${(
-                  anyOut(
-                    rows.map((l) => l.out),
-                    true,
-                  ) * 100
-                ).toFixed(1)}%：`
-              : `${rows.length} 行は別々に起こしているので、どれかが外に出るのは約 ${(
-                  anyOut(
-                    rows.map((l) => l.out),
-                    false,
-                  ) * 100
-                ).toFixed(1)}%：`
+            ? `${rows.length} 行は同じ記録（同じ人たち）から出しているので、どれかが外に出るのは、理論どおりでも最大で約 ${(
+                anyOut(
+                  rows.map((l) => l.out),
+                  true,
+                ) * 100
+              ).toFixed(1)}%：`
             : "："}
           {rows.map((l) => (
             <span key={l.text} className={s.bandLine}>
@@ -770,7 +725,12 @@ export function BayesQ({
               3,
             )}（全確率）`,
             `不良品を見つけたとき、その道ごとの重さの割合が、工場ごとの確率になる（ベイズの定理）：${FACT.map((f, i) => `${f.name} ${fmtP(postFact[i]!)}`).join("・")}`,
-            `いちばん作る${FACT[1]!.name}は、不良率が小さいので重さが小さい。不良率がいちばん高い${FACT[2]!.name}は、作る量が少ないので重さが小さい。作る割合×不良率がいちばん大きい${FACT[0]!.name}が答え`,
+            (() => {
+              // 工場の名前は値から引く（並びを替えても文が食い違わない）
+              const most = FACT.reduce((a, f) => (f.share > a.share ? f : a)),
+                worst = FACT.reduce((a, f) => (f.bad > a.bad ? f : a));
+              return `いちばん作る${most.name}は、不良率が小さいので重さが小さい。不良率がいちばん高い${worst.name}は、作る量が少ないので重さが小さい。作る割合×不良率がいちばん大きい${FACT[best]!.name}が答え`;
+            })(),
             "事前確率（作る割合）だけでも、尤度（不良率）だけでも決まらない。2つを掛けて比べる。不良率は足して 1 にならない（工場ごとの尤度で、確率の分け方ではない）",
             `題の問いへの答え：${FACT[best]!.name}（${fmtP(postFact[best]!)}）`,
           ];
@@ -784,26 +744,26 @@ export function BayesQ({
           ];
         case "order":
           return [
-            `陽性→陰性：${ordA.map((v) => fmtP(v)).join(" → ")}。陰性→陽性：${ordB.map((v) => fmtP(v)).join(" → ")}。途中は大きく違うのに、最後は同じ`,
+            `陽性→陰性：${ordA.map((v) => fmtPath(v)).join(" → ")}。陰性→陽性：${ordB.map((v) => fmtPath(v)).join(" → ")}。途中は大きく違うのに、最後は同じ`,
             `2回とも見たあとの病気の確率は、${PRIOR}×（2回分の尤度の積）を全体で割った値。陽性と陰性の尤度の積は、順番によらない（${SENS}×${fmt(1 - SENS, 1)} と ${FP}×${fmt(1 - FP, 1)}）`,
-            `陰性1回は陽性1回を打ち消しきれず、最後は ${PRIOR} より高い ${fmtP(ordA[2]!)} に残る（陽性1回で比が ${fmt(SENS / FP, 2)} 倍、陰性1回で約 ${fmt((1 - SENS) / (1 - FP), 3)} 倍）`,
+            `陽性1回で、病気の人の割合と病気でない人の割合の比が ${fmt(SENS / FP, 2)} 倍になり、陰性1回で約 ${fmt((1 - SENS) / (1 - FP), 3)} 倍になる。掛け算なので順番によらない。合わせて 1 より大きいので、陰性1回は陽性1回を打ち消しきれず、最後は ${PRIOR} より高い ${fmtP(ordA[2]!)} に残る。陰性1回だけなら ${fmtPath(updatePath(PRIOR, SENS, FP, [false])[1]!)} で、陰性は病気の確率を大きく下げる`,
             "同じになるのは、どの回も同じ検査（感度・誤検出率が回によらない）で、途中で病気かどうかが変わらないとき。1回目と2回目で違う検査・かかったばかりで1回目は陰性になりやすい・途中で治る、では順番で変わりうる",
             "題の問いへの答え：同じ",
           ];
         case "target":
           return [
-            `1回陽性の人が病気である確率は ${PRIOR}×${SENS}÷(${PRIOR}×${SENS}＋${fmt(1 - PRIOR, 2)}×誤検出率)＝0.016÷(0.016＋0.98×誤検出率)`,
-            `${TARGET} 以上は 0.016≧0.98×誤検出率、誤検出率≦0.016÷0.98≒${fmt(bound, 4)}。今の ${FP} では ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)}`,
+            `1回陽性の人が病気である確率は ${PRIOR}×${SENS}÷(${PRIOR}×${SENS}＋${fmt(1 - PRIOR, 2)}×誤検出率)＝${fmt(PRIOR * SENS, 3)}÷(${fmt(PRIOR * SENS, 3)}＋${fmt(1 - PRIOR, 2)}×誤検出率)`,
+            `${TARGET} 以上は ${fmt(PRIOR * SENS, 3)}≧${fmt(1 - PRIOR, 2)}×誤検出率、誤検出率≦${fmt(PRIOR * SENS, 3)}÷${fmt(1 - PRIOR, 2)}≒${fmt(bound, 4)}。今の ${FP} では ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)}`,
             `病気でない人が ${fmt(1 - PRIOR, 2)} と多いので、誤検出率が少しでも大きいと、陽性の人の多くが病気でない人になる`,
-            `感度を ${SENS} から 1 まで上げても 1.25 倍にしかならず、${fmtP(updatePath(PRIOR, 1, FP, [true])[1]!)} にとどまる。誤検出率は ${FP} から ${fmt(bound, 4)} まで約 ${fmt(FP / bound, 1)} 倍下げられる。陽性のうち誤りが多くなる形は、仮説検定の実験室の C-01「10 台中 1 台がずれているとき、棄却されたうち本当はずれていなかった割合は？」と同じ考え方`,
-            `題の問いへの答え：約 0.016`,
+            `感度は ${SENS} から 1 まで ${fmt(1 / SENS, 2)} 倍にしか上げられず、上げても ${fmtP(updatePath(PRIOR, 1, FP, [true])[1]!)} にとどまる。誤検出率は ${FP} から ${fmt(bound, 4)} まで約 ${Math.round(FP / bound)} 分の 1 に下げられる。陽性のうち誤りが多くなる形は、仮説検定の実験室の C-01「10 台中 1 台がずれているとき、棄却されたうち本当はずれていなかった割合は？」と同じ考え方`,
+            `題の問いへの答え：約 ${fmt(bound, 3)}`,
           ];
         case "break":
           return [
             `互いに影響しない検査なら、2回とも陽性で ${fmtP(postTwoPos(m.prior, m.sens, m.fp))} まで上がる（病気でない人が2回とも陽性になるのは ${m.fp}²＝${fmt(m.fp * m.fp, 3)} だけ）`,
-            `誤った陽性が続きやすいと、病気でない人が2回とも陽性になるのは ${m.fp}×${m.repeat}＝${fmt(m.fp * m.repeat, 3)} に増える。2回とも陽性の人のうち病気は ${fmtP(corr0)} にしかならない`,
+            `誤った陽性が2回目も続く確率が ${m.repeat} だと、病気でない人が2回とも陽性になるのは ${m.fp}×${m.repeat}＝${fmt(m.fp * m.repeat, 3)} に増える。2回とも陽性の人のうち病気は ${fmtP(corr0)} にしかならない`,
             "崩れているのは「病気かどうかを決めたもとで、2回の結果が互いに影響しない」という条件。1回ごとの誤検出率は同じでも、2回目は新しい証拠にほとんどならない。2回の結果を別々の証拠として数えると、病気の確率を大きく見積もりすぎる",
-            `続きやすさが ${m.fp}（誤検出率と同じ）なら差は出ず、${m.sens}（感度と同じ）なら2回目は何も教えない。それより大きいと1回陽性より下がる。1回だけなら差は出ない`,
+            `誤った陽性が2回目も続く確率が ${m.fp}（誤検出率と同じ）なら差は出ず、${m.sens}（感度と同じ）なら2回目は病気の人と病気でない人で同じ確率で陽性になるので何も教えない。それより大きいと1回陽性より下がる。1回だけなら差は出ない`,
             `題の問いへの答え：0.3 未満（${fmtP(corr0)}）`,
           ];
       }
@@ -865,7 +825,13 @@ export function BayesEntry(props: {
             ? {
                 id: it.open,
                 key: short(it.id),
-                form: (cxOf(it.open) ? "break" : "prob") as keyof typeof FORM_NAMES,
+                form: (cxOf(it.open)
+                  ? "break"
+                  : it.open === "order"
+                    ? "paths"
+                    : it.open === "target"
+                      ? "plan"
+                      : "prob") as keyof typeof FORM_NAMES,
                 title: it.title,
               }
             : { id: it.id, key: short(it.id), form: "prob" as const, title: it.title, draft: true },
