@@ -23,6 +23,7 @@ import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
 import { useRunner } from "./runner";
+import { VerdictHead } from "./probParts";
 import s from "./Experiment.module.css";
 
 type Range = { min: number; max: number; step: number };
@@ -540,6 +541,8 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          {/* 観察で人数を問いの条件から動かしたら、最初の問いの答え合わせと書く（stats2-course の issue 689） */}
+          <VerdictHead moved={form === "break" && nSlide !== BREAK_N} cond={`${BREAK_N} 人`} />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
           {ch.choices[guess!]}」。
           <span className={s.shape}>
@@ -574,7 +577,7 @@ export function CiQ({ def, item, seed, onBack, form, cx }: QProps & { form: CiFo
             </label>
             <p className={s.muted} data-testid="ci-now">
               いまの {nSlide} 人では、偏った取り方の区間が含む割合は理論 {pct(covB ?? 0)}（偏りなく選ぶと{" "}
-              {pct(covA ?? 0)}）。答え合わせは、予測で聞いた {BREAK_N} 人で行った
+              {pct(covA ?? 0)}）
             </p>
           </section>
         )}

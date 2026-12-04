@@ -23,6 +23,7 @@ import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
 import { useRunner } from "./runner";
+import { VerdictHead } from "./probParts";
 import s from "./Experiment.module.css";
 
 type Range = { min: number; max: number; step: number };
@@ -682,6 +683,13 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          {/* 観察で条件を問いから動かしたら、最初の問いの答え合わせと書く（stats2-course の issue 689） */}
+          <VerdictHead
+            moved={(form === "limit" && limitI !== LIMIT_N.length - 1) || (form === "mv" && mvLam !== MV_LAMS[1])}
+            cond={
+              form === "limit" ? `${FINE.toLocaleString()} 個に区切る` : `平均 ${MV_LAMS[0]} と ${MV_LAMS[1]} ${unit}`
+            }
+          />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
           {ch.choices[guess!]}」。
           <span className={s.shape}>
@@ -749,7 +757,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
             </label>
             <p className={s.muted} data-testid="count-now">
               いまの {LIMIT_N[limitI]!.toLocaleString()} 個では、0 {unit}の時間は理論 100 時間あたり{" "}
-              {per100(pmfs[1]![0]!)} 時間。答え合わせは、予測で聞いた {FINE.toLocaleString()} 個で行った
+              {per100(pmfs[1]![0]!)} 時間
             </p>
           </section>
         )}

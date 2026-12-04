@@ -34,6 +34,7 @@ import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
 import { useRunner } from "./runner";
+import { VerdictHead } from "./probParts";
 import s from "./Experiment.module.css";
 
 export type ScatterTheme = {
@@ -92,6 +93,8 @@ const BASE: Line = { kind: "line", n: 10, xmin: 0, xmax: 10, alpha: 0, beta: 1, 
 const SPREAD_B: Line = { ...BASE, sigma: 3 };
 const NULL_N = [10, 30];
 const CUT = 0.5;
+/** 反例（break）の問いで聞く点の数（観察のつまみの始まり） */
+const CURVE_N0 = 10;
 /** B-01（決定係数）で見る r とその幅。文・選び肢・タイルはここから出す（stats2-course の issue 698） */
 const R2_R = 0.5,
   R2_W = 0.05;
@@ -416,7 +419,7 @@ export function ScatterQ({
   const [reached, setReached] = useState(0);
   const [theme, setTheme] = useState(def.themes[0]!);
   const [guess, setGuess] = useState<number | undefined>(undefined);
-  const [curveN, setCurveN] = useState(10);
+  const [curveN, setCurveN] = useState(CURVE_N0);
   useEffect(() => setGuess(undefined), [theme]);
   const ownScene = form === "null" || form === "partial" || form === "break";
   const curved: Line | undefined = cx ? { ...BASE, sigma: 2, curve: cx.mechanism.curve, xc: 0, n: curveN } : undefined;
@@ -936,7 +939,7 @@ export function ScatterQ({
                 />
               </label>
               <p className={s.muted} data-testid="sc-now">
-                いまの {curveN} 点では、見込みのずれの理論は {r2(gNow)}。答え合わせは、予測で聞いた 10 点で行った
+                いまの {curveN} 点では、見込みのずれの理論は {r2(gNow)}
               </p>
               <p className={s.h}>
                 x＝{CURVE_X0} の見込み − 本当の平均（上：比べる側、下：{cx?.name}）
@@ -1039,6 +1042,8 @@ export function ScatterQ({
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          {/* 観察で点の数を問いの条件から動かしたら、最初の問いの答え合わせと書く（stats2-course の issue 689） */}
+          <VerdictHead moved={form === "break" && curveN !== CURVE_N0} cond={`${CURVE_N0} 点`} />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
           {ch.choices[guess!]}」。
         </div>

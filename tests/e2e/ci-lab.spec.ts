@@ -169,6 +169,7 @@ test("E-01（反例）：偏った取り方の 160 人は 11.5%。つまみを�
   // 照らしは予測で聞いた 160 人のまま（つまみで答えが替わらない）
   await expect(v).toContainText("「20 本より少ない」");
   await expect(v).toContainText("160 人");
+  await expect(x.getByTestId("exp-verdict-head")).toHaveText("最初の問い（160 人）の答え合わせ"); // issue 689
   await expect(x.getByTestId("ci-now")).toContainText(`いまの ${n} 人`);
   // 400 人まで動かすと含む確率は 0.12%。1000 本の含む本数の揺れは二項分布で「0〜3 本」（96.8%。0〜2 本では 88% で足りない。正規の近似は p が0に近いと範囲が0より下に出る。12-01 の指摘）
   await page.mouse.move(xAt(n), y);

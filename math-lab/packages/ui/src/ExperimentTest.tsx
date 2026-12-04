@@ -26,6 +26,7 @@ import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
 import { useRunner } from "./runner";
+import { VerdictHead } from "./probParts";
 import s from "./Experiment.module.css";
 
 export type TestTheme = {
@@ -88,6 +89,8 @@ const MIX = 0.1;
 const MACHINES = 10;
 const SIZES = [24, 32, 40];
 const POWER_GOAL = 0.8;
+/** break の問いで聞く1回の数（観察のつまみの始まり） */
+const LOT_N0 = 16;
 const LOT_NS = [1, 2, 4, 8, 16, 32, 64];
 
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
@@ -308,7 +311,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
   const [stage, setStage] = useState(0);
   const [reached, setReached] = useState(0);
   const [guess, setGuess] = useState<number | undefined>(undefined);
-  const [lotN, setLotN] = useState(16);
+  const [lotN, setLotN] = useState(LOT_N0);
   const lotSd = cx?.mechanism.lotSd ?? 2;
   const runUnit = "回";
   const conds: { spec: TestSpec; name: string }[] = (() => {
@@ -768,8 +771,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
                 />
               </label>
               <p className={s.muted} data-testid="ht-now">
-                いまの {lotN} {bag}では、同じロットの側の理論は {pct(pNow)}（比べる側は {pct(BASE.alpha)}
-                ）。答え合わせは、予測で聞いた 16 {bag}で行った
+                いまの {lotN} {bag}では、同じロットの側の理論は {pct(pNow)}（比べる側は {pct(BASE.alpha)}）
               </p>
             </section>
           </>
@@ -805,6 +807,8 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          {/* 観察で数を問いの条件から動かしたら、最初の問いの答え合わせと書く（stats2-course の issue 689） */}
+          <VerdictHead moved={form === "break" && lotN !== LOT_N0} cond={`${LOT_N0} ${bag}`} />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
           {ch.choices[guess!]}」。
         </div>

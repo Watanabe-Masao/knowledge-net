@@ -19,6 +19,7 @@ import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
 import { useRunner } from "./runner";
+import { VerdictHead } from "./probParts";
 import s from "./Experiment.module.css";
 
 type Range = { min: number; max: number; step: number };
@@ -76,6 +77,11 @@ const SKEW = "右か左に長い",
 const SHAPE3 = [SKEW, FLAT, SYM] as const;
 /** 図の横の窓と柱の数。1人分（n＝1）は値がとりうる範囲、n 人の平均は理論の真ん中±4.5×標準誤差（形を見るため拡大する）。
  *  さいころ・0か1の平均は 1/n 刻みの値しか出ないので、柱の幅を 1/n の倍数にし、境目を刻みの間に置く（櫛の歯のように空く柱を作らない） */
+/** 問いで聞く n（観察のつまみの始まり。答え合わせはこの n で行う。stats2-course の issue 689） */
+const XBAR_N0 = 30,
+  POP_N0 = 10,
+  BREAK_N0 = 64;
+
 function windowOf(pop: Population, n = 1): { win: [number, number]; bins: number; ticks: number[] } {
   if (n === 1)
     switch (pop.shape) {
@@ -323,7 +329,7 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
   const pop = theme.population;
   const unit = theme.unit ?? "";
   const [guess, setGuess] = useState<number | undefined>(undefined);
-  const [nSlide, setNSlide] = useState(30);
+  const [nSlide, setNSlide] = useState(XBAR_N0);
   const [nA, nB] = pairOf(form, guess, nSlide);
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
   const A = useMeans(pop, nA, seed0, undefined, undefined, stage === 2);
@@ -348,7 +354,7 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
   const pick = (t: XbarTheme) => {
     haptic();
     setTheme(t);
-    setNSlide(30);
+    setNSlide(XBAR_N0);
   };
   const v = (x: number | undefined) => (x === undefined ? "—" : `${sig(x)}${unit}`);
   const nameA = nA === 1 ? "1人分の値（n＝1）" : `${nA} 人の平均`;
@@ -509,6 +515,11 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          {/* 観察で n を問いの条件から動かしたら、最初の問いの答え合わせと書く（stats2-course の issue 689） */}
+          <VerdictHead
+            moved={(form === "shape" || form === "center") && nSlide !== XBAR_N0}
+            cond={`${XBAR_N0} 人の平均`}
+          />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　{fact}。予測は「{choices[guess!]}」。
           <span className={s.shape}>
             {form === "shape"
@@ -722,7 +733,7 @@ export function XbarPopQ({ def, item, seed, onBack }: QProps) {
     setReached((r) => Math.max(r, i));
   };
   const [guess, setGuess] = useState<number | undefined>(undefined);
-  const [n, setN] = useState(10);
+  const [n, setN] = useState(POP_N0);
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
   // テーマの数は定義で決まり、画面の間は変わらない（フックの数がそろう）
   const runs = def.themes.map((t, i) => useMeans(t.population, n, seed0 + i, undefined, undefined, stage === 2)); // eslint-disable-line react-hooks/rules-of-hooks
@@ -845,6 +856,7 @@ export function XbarPopQ({ def, item, seed, onBack }: QProps) {
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          <VerdictHead moved={n !== POP_N0} cond={`${POP_N0} 人の平均`} />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　10 人の平均でいちばん左右対称から遠いのは「
           {def.themes[actual]!.name}」（理論：歪度
           {r2(xbarTheory(def.themes[actual]!.population, 10).skew)}）。予測は「{def.themes[guess!]!.name}」。
@@ -947,7 +959,7 @@ export function XbarBreakQ({
     unit = theme.unit ?? "";
   const tau = cx.mechanism.sd;
   const [guess, setGuess] = useState<number | undefined>(undefined);
-  const [n, setN] = useState(64);
+  const [n, setN] = useState(BREAK_N0);
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
   // 2つの起き方は、1人分の値の分布をそろえ（どちらも1人ずつに混み具合の上乗せがある）、独立かどうかだけを変える（反例は崩す条件を1つに）。
   // 独立：1人ずつ別々の時刻なので上乗せも別々。同じ時刻：組の全員に同じ上乗せ
@@ -1071,6 +1083,7 @@ export function XbarBreakQ({
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          <VerdictHead moved={n !== BREAK_N0} cond={`${BREAK_N0} 人の平均`} />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　同じ時刻に並んだ人の平均の散らばりは「{BIG}」（理論：独立は
           √((σ²＋τ²)÷n)、同じ時刻は √(σ²÷n＋τ²)。σ＝{v(sigma)} は待ち時間の標準偏差、τ＝{v(tau)}{" "}
           は混み具合の上乗せの標準偏差）。予測は「

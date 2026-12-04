@@ -82,6 +82,7 @@ test("A-02 区切りを細かくすると 0 件は約 5 時間に落ち着く。
   await expect(x.getByTestId("count-p0-2")).toContainText("理論 2.8");
   // 照らしは予測で聞いた 3600 個のまま
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 5 時間」");
+  await expect(x.getByTestId("exp-verdict-head")).toHaveText("最初の問い（3,600 個に区切る）の答え合わせ"); // issue 689
   expect(errs).toEqual([]);
 });
 

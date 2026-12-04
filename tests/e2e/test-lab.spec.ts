@@ -149,6 +149,7 @@ test("E-01 同じロットの 16 袋では 5% より大きい（約 37%）。袋
   await expect(x.getByTestId("ht-rate-2")).toContainText("理論 5%");
   // 照らしは予測で聞いた 16 袋のまま
   await expect(x.getByTestId("exp-verdict")).toContainText("「5% より大きい」");
+  await expect(x.getByTestId("exp-verdict-head")).toHaveText(/^最初の問い（16 .+）の答え合わせ$/); // issue 689
   expect(errs).toEqual([]);
 });
 
