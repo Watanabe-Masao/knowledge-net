@@ -31,7 +31,7 @@ import {
   pairVar,
   tCdf,
 } from "@math-lab/engine";
-import { FoundContext, LabShell } from "./labParts";
+import { FoundContext, Keys, LabShell } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
@@ -479,9 +479,12 @@ export function DoeQ({
             </text>
           ))}
         </svg>
-        <p className={s.muted} style={{ margin: 0 }}>
-          点：その似かたで、全部くじの {N_CRD} 店と同じ標準誤差に要る店の数（組なので偶数）　点線：{N_CRD} 店
-        </p>
+        <Keys
+          items={[
+            ["点", <>その似かたで、全部くじの {N_CRD} 店と同じ標準誤差に要る店の数（組なので偶数）</>],
+            ["点線", <>{N_CRD} 店</>],
+          ]}
+        />
         <p className={s.muted} data-testid="dx-size-now">
           似かた {fmt(sim, 2)}：{k} 店（{k / 2} 組）。対の t の自由度 {k / 2 - 1}、境目 {f2(tCrit(k / 2 - 1))}
           （全部くじの {N_CRD} 店は自由度 {N_CRD - 2}、境目 {f2(tCrit(N_CRD - 2))}）

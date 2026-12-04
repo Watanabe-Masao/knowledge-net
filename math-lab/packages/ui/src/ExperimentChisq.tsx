@@ -23,7 +23,7 @@ import {
   tableExpected,
   zTwoProp,
 } from "@math-lab/engine";
-import { FoundContext, LabShell } from "./labParts";
+import { FoundContext, Keys, LabShell } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
@@ -527,9 +527,12 @@ export function ChisqQ({
         return (
           <section className={s.card}>
             {lineChart(pts, mult, `人数の倍率ごとの Σ(O−E)²÷E と、境目 ${C1}`, "cq-sc-chart", [0.2, 2, 4])}
-            <p className={s.muted} style={{ margin: 0 }}>
-              点：その倍率の Σ(O−E)²÷E（濃い点：{C1} 以上）　点線：自由度1 の境目 {C1}
-            </p>
+            <Keys
+              items={[
+                ["点", <>その倍率の Σ(O−E)²÷E（濃い点：{C1} 以上）</>],
+                ["点線", <>自由度1 の境目 {C1}</>],
+              ]}
+            />
             <p className={s.muted} data-testid="cq-sc-now">
               {fmt(mult, 1)} 倍（商品 A {t[0]![0]}/{t[0]![0]! + t[0]![1]!} 人、商品 B {t[1]![0]}/{t[1]![0]! + t[1]![1]!}{" "}
               人。買った割合 0.2 と 0.3 のまま）：Σ(O−E)²÷E＝{f2(chiTable(t)!)}
@@ -556,9 +559,12 @@ export function ChisqQ({
         return (
           <section className={s.card}>
             {lineChart(pts, nn, `1群の人数ごとの Σ(O−E)²÷E と、境目 ${C1}`, "cq-sz-chart", [20, 100, 200])}
-            <p className={s.muted} style={{ margin: 0 }}>
-              点：その人数の Σ(O−E)²÷E（濃い点：{C1} 以上）　点線：自由度1 の境目 {C1}
-            </p>
+            <Keys
+              items={[
+                ["点", <>その人数の Σ(O−E)²÷E（濃い点：{C1} 以上）</>],
+                ["点線", <>自由度1 の境目 {C1}</>],
+              ]}
+            />
             <p className={s.muted} data-testid="cq-sz-now">
               {nn} 人ずつ（{t[0]![0]} 人と {t[1]![0]} 人。割合 {SZ_P1} と {SZ_P2}）：Σ(O−E)²÷E＝{f2(chiTable(t)!)}
               {chiTable(t)! >= chi2Crit(1) ? `（${C1} 以上）` : `（${C1} に届かない）`}
@@ -746,10 +752,18 @@ export function ChisqQ({
             about(gofSfExact(ROLLS, k, c)),
           ),
         ];
-        extra = <section className={s.card}>{hist(xs, "cq-hist", { df, scale: 1 })}</section>;
-        notes.push(
-          `線：自由度 ${df} のカイ二乗分布の密度。点線：上側 5% の点 ${fmt(c, 2)}。取った ${xs.length.toLocaleString()} 個の標本`,
+        extra = (
+          <section className={s.card}>
+            {hist(xs, "cq-hist", { df, scale: 1 })}
+            <Keys
+              items={[
+                ["曲線", <>自由度 {df} のカイ二乗分布の密度</>],
+                ["点線", <>上側 5% の点 {fmt(c, 2)}</>],
+              ]}
+            />
+          </section>
         );
+        notes.push(`取った ${xs.length.toLocaleString()} 個の標本`);
         if (k === 6) {
           notes.push(
             `理論どおりでも、標本1個だけなら、選び肢のあいだ 7.5 以上（「約 10」の側）になるのは ${about(gofSfExact(ROLLS, 6, 7.5))}、2.5 未満（「約 0」の側）は ${about(1 - gofSfExact(ROLLS, 6, 2.5))}。1個だけでは違う選び肢に見えやすい`,
@@ -907,10 +921,19 @@ export function ChisqQ({
         extra = (
           <section className={s.card}>
             {hist(xf, "cq-hist", { df: 5, scale: fam, crit: c })}
-            <p className={s.muted} style={{ margin: 0 }}>
-              棒：家族の側の標本。線：家族の大きさ {fam} のときの分布（χ²(5) を {fam}{" "}
-              倍した近似）。点線：1人ずつのときの境目 {C5}
-            </p>
+            <Keys
+              testid="cq-keys"
+              items={[
+                ["棒", "家族の側の標本"],
+                [
+                  "曲線",
+                  <>
+                    家族の大きさ {fam} のときの分布（χ²(5) を {fam} 倍した近似）
+                  </>,
+                ],
+                ["点線", <>1人ずつのときの境目 {C5}</>],
+              ]}
+            />
           </section>
         );
         const bi = countBand(xi.length, pI),
