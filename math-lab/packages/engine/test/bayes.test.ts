@@ -9,7 +9,16 @@
 // 検出の確かめ（2026-12-04）：updatePath の陰性の尤度を [1−fp, 1−sens] に入れ替える・corrAfterNeg の分母を fp にすると落ちることを見た
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { corrAfterNeg, createRandom, drawPerson, fpBound, posteriorMany, postTwoPos, updatePath } from "../src";
+import {
+  corrAfterNeg,
+  createRandom,
+  drawPerson,
+  fpBound,
+  notAheadProb,
+  posteriorMany,
+  postTwoPos,
+  updatePath,
+} from "../src";
 
 const within5se = (hit: number, n: number, p: number) =>
   Math.abs(hit / n - p) <= 5 * Math.sqrt((p * (1 - p)) / n) + 1e-12;
@@ -82,6 +91,42 @@ describe("理論の式（手で数えた分数と照らす）", () => {
   });
 });
 
+describe("A が B より多く見えない頻度（照らしの頻度の文）", () => {
+  it("小さい m で全部の分け方の数え上げと同じ。m＝0 は 1（0 と 0 で多くない）", () => {
+    const brute = (m: number, pA: number, pB: number) => {
+      let t = 0;
+      const f = (n: number) => (n <= 1 ? 1 : n * f(n - 1));
+      for (let a = 0; a <= m; a++)
+        for (let b = 0; a + b <= m; b++)
+          if (a <= b) t += (f(m) / (f(a) * f(b) * f(m - a - b))) * pA ** a * pB ** b * (1 - pA - pB) ** (m - a - b);
+      return t;
+    };
+    for (const [m, pA, pB] of [
+      [5, 0.5, 1 / 3],
+      [8, 0.3, 0.2],
+      [12, 0.009, 0.006],
+    ] as const)
+      expect(notAheadProb(m, pA, pB)).toBeCloseTo(brute(m, pA, pB), 10);
+    expect(notAheadProb(0, 0.5, 0.3)).toBe(1);
+  });
+  it("起こした数で確かめる：5,000 個で西（0.009）が南（0.006）より多く見えない頻度", () => {
+    const r = createRandom(9);
+    let hit = 0;
+    const R = 4000;
+    for (let t = 0; t < R; t++) {
+      let a = 0,
+        b = 0;
+      for (let i = 0; i < 5000; i++) {
+        const u = r.next();
+        if (u < 0.009) a++;
+        else if (u < 0.015) b++;
+      }
+      if (a <= b) hit++;
+    }
+    expect(within5se(hit, R, notAheadProb(5000, 0.009, 0.006))).toBe(true);
+  });
+});
+
 describe("起こし方（多くの人で理論に近づく）", () => {
   it("病気の割合・誤検出率（1回目・2回目の両方）・2回陽性のうち病気の割合", () => {
     const r = createRandom(5);
@@ -124,6 +169,10 @@ describe("範囲の外で止まる", () => {
     expect(() => posteriorMany([0.5, 0.4], [0.1, 0.1])).toThrow();
     expect(() => posteriorMany([0.5, 0.5], [0, 0])).toThrow();
     expect(() => updatePath(0, 0.8, 0.1, [true])).toThrow();
+    expect(() => updatePath(0.02, 0.8, 0, [true])).toThrow();
+    // 感度 1 は受ける：陰性なら病気の確率は 0
+    expect(updatePath(0.02, 1, 0.1, [true])[1]).toBeCloseTo(0.02 / (0.02 + 0.098), 12);
+    expect(updatePath(0.02, 1, 0.1, [false])[1]).toBe(0);
     expect(() => corrAfterNeg(0.6, 0)).toThrow(); // q＝1.5
     expect(() => fpBound(0.02, 0.8, 1)).toThrow();
   });

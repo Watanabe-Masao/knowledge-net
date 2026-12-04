@@ -17,16 +17,15 @@ export function posteriorMany(priors: readonly number[], likes: readonly number[
 }
 
 /** 検査の尤度：陽性なら感度・誤検出率、陰性ならその余り */
-const likeOf = (pos: boolean, sens: number, fp: number) => (pos ? [sens, fp] : [1 - sens, 1 - fp]) as const;
+const likeOf = (pos: boolean, sens: number, fp: number): readonly [number, number] =>
+  pos ? [sens, fp] : [1 - sens, 1 - fp];
 
 /** ④-73：結果の並び（true＝陽性）を順に見て、1回ごとの事後確率の道すじ（はじめの事前確率を含む）。原因ごとに互いに影響しない検査 */
 export function updatePath(prior: number, sens: number, fp: number, results: readonly boolean[]): number[] {
-  for (const [k, v] of [
-    ["prior", prior],
-    ["sens", sens],
-    ["fp", fp],
-  ] as const)
-    if (!(v > 0 && v < 1)) throw new Error(`updatePath：${k} は 0 と 1 の間（${v}）`);
+  // 感度は 1 まで受ける（「感度を 1 にしても」を見るため）。事前確率と誤検出率は 0 と 1 の間
+  if (!(prior > 0 && prior < 1)) throw new Error(`updatePath：prior は 0 と 1 の間（${prior}）`);
+  if (!(sens > 0 && sens <= 1)) throw new Error(`updatePath：sens は 0 より大きく 1 以下（${sens}）`);
+  if (!(fp > 0 && fp < 1)) throw new Error(`updatePath：fp は 0 と 1 の間（${fp}）`);
   const out = [prior];
   let x = prior;
   for (const r of results) {
@@ -70,4 +69,35 @@ export function fpBound(prior: number, sens: number, target: number): number {
   if (!(prior > 0 && prior < 1) || !(sens > 0 && sens <= 1) || !(target > 0 && target < 1))
     throw new Error(`fpBound：prior・target は 0 と 1 の間、sens は 0〜1（${prior}・${sens}・${target}）`);
   return (prior * sens * (1 - target)) / (target * (1 - prior));
+}
+
+/** m 個がそれぞれ確率 pA で A、pB で B、残りでどちらでもない所に入るとき、A の個数が B の個数以下になる確率（A が B より多く見えない頻度）。
+ *  A と B に入った数 k で分け、k の中で A は二項分布 B(k, pA÷(pA＋pB)) に従うことから、ちょうどの和で求める（対数で足し、あふれない） */
+export function notAheadProb(m: number, pA: number, pB: number): number {
+  if (!Number.isInteger(m) || m < 0) throw new Error(`notAheadProb：m は0以上の整数（${m}）`);
+  if (!(pA > 0 && pB > 0 && pA + pB <= 1 + 1e-12))
+    throw new Error(`notAheadProb：pA・pB は正で和が 1 以下（${pA}・${pB}）`);
+  const s = Math.min(1, pA + pB),
+    w = pA / (pA + pB);
+  const LF: number[] = [0];
+  for (let i = 1; i <= m; i++) LF.push(LF[i - 1]! + Math.log(i));
+  const lb = (n: number, k: number, p: number) =>
+    p <= 0
+      ? k === 0
+        ? 0
+        : -Infinity
+      : p >= 1
+        ? k === n
+          ? 0
+          : -Infinity
+        : LF[n]! - LF[k]! - LF[n - k]! + k * Math.log(p) + (n - k) * Math.log(1 - p);
+  let total = 0;
+  for (let k = 0; k <= m; k++) {
+    const pk = Math.exp(lb(m, k, s));
+    if (pk < 1e-15) continue;
+    let tail = 0;
+    for (let a = 0; a <= Math.floor(k / 2); a++) tail += Math.exp(lb(k, a, w));
+    total += pk * Math.min(1, tail);
+  }
+  return Math.min(1, total);
 }
