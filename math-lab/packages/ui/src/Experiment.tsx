@@ -43,6 +43,7 @@ import { TestEntry, type TestDef } from "./ExperimentTest";
 import { DataEntry, type DataDef } from "./ExperimentData";
 import { ProbEntry, type ProbDef } from "./ExperimentProb";
 import { BayesEntry, type BayesDef } from "./ExperimentBayes";
+import { ChisqEntry, type ChisqDef } from "./ExperimentChisq";
 
 type Cond = { n: number; p: number };
 type Range = { min: number; max: number; step: number };
@@ -68,7 +69,8 @@ export type ExperimentDef =
   | TestDef
   | DataDef
   | ProbDef
-  | BayesDef;
+  | BayesDef
+  | ChisqDef;
 export type BinomDef = {
   id: string;
   version: number;
@@ -265,6 +267,15 @@ export function Experiment(props: Props) {
         ) : props.def.model === "data" ? (
           // データ構造と指標の実験室（stats2-course の issue 673）
           <DataEntry
+            def={props.def}
+            seed={props.seed}
+            onBack={props.onBack}
+            open={props.open}
+            found={(item) => foundOf(item as CatalogItem | undefined, props)}
+          />
+        ) : props.def.model === "chisq" ? (
+          // カイ二乗検定の実験室（stats2-course の issue 688）
+          <ChisqEntry
             def={props.def}
             seed={props.seed}
             onBack={props.onBack}
