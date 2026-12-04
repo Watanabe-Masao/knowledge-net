@@ -745,7 +745,10 @@ export function SurveyQ({
       // 揺れの行：中心は平均の正規の近似、標準偏差は標本の標準偏差の近似（2つの側は別々に起こしたので余事象）
       // 標準誤差が 0（名簿の全部を調べた）の行は外に出ない
       const outOf = (se: number) => (se > 1e-12 ? OUT2 : 0);
-      const rows = center
+      // 集落・系統の側は、推定値が取る値が少ない（町内会 12 通り・開始点 5 通り）。標本の標準偏差の揺れは正規の近似から大きく外れる
+      // （系統・五十音順の 100 個で、範囲の外に出るのは数え上げて約 0.58%、近似では 4.55%。渡辺さんの確かめ 2026-12-04）ので、範囲と頻度を出さない
+      const few = form === "period" ? "開始点は 5 通り" : form === "cluster" ? "選ぶ町内会は 12 通り" : "";
+      const rows: { text: string; out: number | null }[] = center
         ? [
             {
               text: `${sd.aName}の中心：${f2(sd.thA - (2 * sd.seA) / Math.sqrt(k))}〜${f2(sd.thA + (2 * sd.seA) / Math.sqrt(k))}`,
@@ -757,10 +760,15 @@ export function SurveyQ({
             },
           ]
         : [
-            {
-              text: `${sd.aName}の標準偏差：${f2(sd.seA * (1 - 2 / Math.sqrt(2 * (k - 1))))}〜${f2(sd.seA * (1 + 2 / Math.sqrt(2 * (k - 1))))}`,
-              out: outOf(sd.seA),
-            },
+            few
+              ? {
+                  text: `${sd.aName}：${few}。${k.toLocaleString()} 個の標本から求めた標準偏差も、取り直すと揺れる`,
+                  out: null,
+                }
+              : {
+                  text: `${sd.aName}の標準偏差：${f2(sd.seA * (1 - 2 / Math.sqrt(2 * (k - 1))))}〜${f2(sd.seA * (1 + 2 / Math.sqrt(2 * (k - 1))))}`,
+                  out: outOf(sd.seA),
+                },
             {
               text: `${sd.bName}の標準偏差：${f2(sd.seB * (1 - 2 / Math.sqrt(2 * (k - 1))))}〜${f2(sd.seB * (1 + 2 / Math.sqrt(2 * (k - 1))))}`,
               out: outOf(sd.seB),
@@ -768,15 +776,20 @@ export function SurveyQ({
           ];
       band = (
         <p className={s.muted} data-testid="sv-band">
-          理論どおりでも、取るたびに揺れる（{k.toLocaleString()} 個ずつ。ふつうはこの範囲。正規の近似）。2
-          行は別々に起こしているので、どちらかが外に出るのは約{" "}
-          {(
-            anyOut(
-              rows.map((r) => r.out),
-              false,
-            ) * 100
-          ).toFixed(1)}
-          %：
+          理論どおりでも、取るたびに揺れる（{k.toLocaleString()} 個ずつ。ふつうはこの範囲。正規の近似）。
+          {rows.every((r) => r.out !== null)
+            ? `2 行は別々に起こしているので、どちらかが外に出るのは約 ${(
+                anyOut(
+                  rows.map((r) => r.out!),
+                  false,
+                ) * 100
+              ).toFixed(1)}%：`
+            : `範囲を出した行の外に出るのは約 ${(
+                anyOut(
+                  rows.flatMap((r) => (r.out === null ? [] : [r.out])),
+                  false,
+                ) * 100
+              ).toFixed(1)}%：`}
           {rows.map((r) => (
             <span key={r.text} className={s.bandLine}>
               {r.text}
@@ -791,7 +804,7 @@ export function SurveyQ({
         notes.push(
           Math.abs(sd.seA - sd.seB) / Math.max(sd.seA, sd.seB) < 0.05
             ? `理論の標準誤差がほぼ同じなので、${k.toLocaleString()} 個ずつでは大小がどちらにも見える`
-            : `理論どおりでも、2つの標準偏差の大小が逆に見えるのは、いまの ${k.toLocaleString()} 個ずつで ${about(normalCdf(-Math.abs(z)))}（正規の近似）`,
+            : `理論どおりでも、2つの標準偏差の大小が逆に見えるのは、いまの ${k.toLocaleString()} 個ずつで ${about(normalCdf(-Math.abs(z)))}（正規の近似${few ? `。${few}なので目安` : ""}）`,
         );
         notes.push(`比：${f2(sd.seA / sd.seB)} 倍（理論の標準誤差の比）`);
       }

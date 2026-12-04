@@ -110,6 +110,10 @@ test("C-02 班ごとの名簿では系統抽出が大きく揺れる（偏らな
   await expect(x.getByTestId("sv-note")).toContainText("偏らない");
   await x.getByTestId("sv-order").getByRole("radio", { name: "五十音順" }).click();
   await expect(x.getByTestId("sv-note")).toContainText("周期が消え");
+  // 開始点は 5 通りしかないので、系統の側には正規の近似の範囲と「どちらかが外に出る」頻度を出さない（渡辺さんの確かめ 2026-12-04：数え上げで約 0.58%、近似で 4.55%）
+  await expect(x.getByTestId("sv-band")).toContainText("開始点は 5 通り");
+  await expect(x.getByTestId("sv-band")).not.toContainText("どちらかが外に出る");
+  await expect(x.getByTestId("sv-band")).toContainText("範囲を出した行の外に出るのは約 4.6%");
   await expect(x.getByTestId("exp-verdict")).toContainText("✓ 予測どおり");
 });
 
