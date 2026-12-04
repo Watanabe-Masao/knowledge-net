@@ -1355,7 +1355,21 @@ const qual: ModeDef = {
   fields: QUAL_CATS.map((c, i) => ({ key: `n.${i}`, label: `${c}の度数`, chip: c, min: 0, max: 100, step: 1 })),
   draw(st) {
     const n = QUAL_CATS.map((_, i) => Math.max(0, Math.round(getAt(st, `n.${i}`))));
-    const N = n.reduce((a, b) => a + b, 0) || 1;
+    if (n.every((v) => v === 0))
+      // 度数を全部 0 にすると割合が決まらない（0÷0）。図を描かず、数は「—」にする（円は合計 0 で描けない）
+      return {
+        view: { kind: "svg", svg: "", label: "度数がすべて 0" },
+        stats: (
+          [
+            ["topName", "いちばん多い"],
+            ["share:0", "食品の割合"],
+            ["angle:0", "食品の中心角"],
+            ["top2", "上位2つの割合"],
+          ] as const
+        ).map(([key, label]) => ({ key, label, value: "—" })),
+        label: "度数がすべて 0 なので、割合が決まらない",
+      };
+    const N = n.reduce((a, b) => a + b, 0);
     const order = n.map((_, i) => i).sort((a, b) => n[b]! - n[a]! || a - b);
     const kind = str(st, "kind", "bar");
     const pairs = QUAL_CATS.map((c, i) => [c, n[i]!] as [string, number]);

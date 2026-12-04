@@ -34,4 +34,10 @@ describe("質的データの図（qual）", () => {
     expect(stat(drawScene("qual", { kind: "bar", n: [0, 25, 15, 10, 5] }), "topName")).toBe("日用品（45.5%）");
     expect(sceneKeys("qual")).toEqual(expect.arrayContaining(["kind", "n"]));
   });
+  it("度数が全部 0 なら図を描かず、数は「—」（円は合計 0 で描けない。つまみを全部 0 にしても止まらない）", () => {
+    for (const kind of ["bar", "pie", "band", "pareto"]) {
+      const d = drawScene("qual", { kind, n: [0, 0, 0, 0, 0] })!;
+      expect(stat(d, "share:0")).toBe("—");
+    }
+  });
 });
