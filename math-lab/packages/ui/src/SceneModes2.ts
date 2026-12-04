@@ -1463,7 +1463,16 @@ const link: ModeDef = {
     const F = fiveNum(v);
     const lo = Math.min(d.lo, Math.floor(F.min / w) * w);
     const svg = drawData(
-      { type: "hist", data: v, start: lo, width: w, box: v, axis_label: d.unit ? `${d.name}（${d.unit}）` : d.name },
+      // 縦軸は度数（どの階級も同じ幅なので、柱の面積が度数に比例する）。幅は見せ方の変化で、データは変わらない（stats2-course の issue 708）
+      {
+        type: "hist",
+        data: v,
+        start: lo,
+        width: w,
+        box: v,
+        axis_label: d.unit ? `${d.name}（${d.unit}）` : d.name,
+        note: `柱の高さは度数（どの階級も幅 ${w}）。幅を変えても、データは同じなので平均・中央値・四分位数・箱は変わらない`,
+      },
       "page",
     );
     // 最頻の階級（いちばん高い柱。同じ高さが2つ以上なら全部）

@@ -32,4 +32,13 @@ describe("図をつなげる（link）", () => {
     expect(Number(stat(a, "mean")) - Number(stat(b, "mean"))).toBeCloseTo(0.75, 9); // 15÷20
     expect(sceneKeys("link")).toEqual(expect.arrayContaining(["data", "w", "pick", "value"]));
   });
+  // 渡辺さんのレビュー（2026-12-05。stats2-course の issue 708）：データの変化と見せ方の変化を分ける。
+  // 想定する故障：階級の幅で平均・中央値・四分位数・外れ値を数え直してしまう（階級の代表値で求めるなど）。幅で変わってよいのは柱だけ
+  it("階級の幅だけを変えると、平均・中央値・四分位数・外れ値は変わらず、いちばん高い柱の階級だけが変わる", () => {
+    const at = (w: number) => drawScene("link", { data: "sales", w, pick: 19, value: 55 })!;
+    const keep = ["mean", "median", "q1", "q3", "iqr", "outliers"];
+    for (const w of [5, 20]) expect(keep.map((k) => stat(at(w), k))).toEqual(keep.map((k) => stat(at(10), k)));
+    expect([stat(at(10), "modeClass"), stat(at(20), "modeClass")]).toEqual(["20〜30", "20〜40"]);
+    expect((at(20).view as { svg: string }).svg).toContain("柱の高さは度数（どの階級も幅 20）");
+  });
 });
