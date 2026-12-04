@@ -26,7 +26,7 @@ import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
 import { useRunner } from "./runner";
-import { VerdictHead } from "./probParts";
+import { sup, VerdictHead } from "./probParts";
 import s from "./Experiment.module.css";
 
 export type TestTheme = {
@@ -89,6 +89,17 @@ const MIX = 0.1;
 const MACHINES = 10;
 const SIZES = [24, 32, 40];
 const POWER_GOAL = 0.8;
+/** 文に出す有意水準・境目・検出力の数は、設定値から出す（書き写さない。stats2-course の issue 698：② 教材上の設定値・④ 計算結果） */
+const ALPHA2 = 0.01; // 有意水準を下げる問い（type2）の、下げた先
+const AL = `${Math.round(BASE.alpha * 100)}%`,
+  AL2 = `${Math.round(ALPHA2 * 100)}%`,
+  CONF = `${Math.round((1 - BASE.alpha) * 100)}%`,
+  KEEP = String(Number((1 - BASE.alpha).toFixed(2))); // 1台が棄却されない確率 0.95
+const ZT = String(Number(normalQuantile(1 - BASE.alpha / 2).toFixed(2))), // 両側の境目 1.96
+  ZB = String(Number(normalQuantile(POWER_GOAL).toFixed(2))); // 検出力の目標の点 0.84
+const fmt1 = (v: number) => String(Number(v.toFixed(1)));
+const OFF = String(Number(((MACHINES - 1) * BASE.alpha).toFixed(3))); // ずれていない台からの棄却（台分）0.45
+const SQRT_N = ((normalQuantile(1 - BASE.alpha / 2) + normalQuantile(POWER_GOAL)) * SIG) / (SHIFT - MU0); // 検出力の目標に要る √n
 /** break の問いで聞く1回の数（観察のつまみの始まり） */
 const LOT_N0 = 16;
 const LOT_NS = [1, 2, 4, 8, 16, 32, 64];
@@ -367,7 +378,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
   const anyM = anyRejectProb({ ...BASE, tests: MACHINES });
   const need = nForPower(SHIFT - MU0, SIG, BASE.alpha, POWER_GOAL);
   const pSizes = SIZES.map((n) => rejectProb({ ...BASE, mu: SHIFT, n }));
-  const pLotAsked = rejectProb({ ...BASE, n: 16, lotSd });
+  const pLotAsked = rejectProb({ ...BASE, n: LOT_N0, lotSd });
   const sigmaNote = `1${bag}の重さのばらつき（標準偏差）は σ＝${SIG} ${unit}と分かっている`;
   const ch: { ask: string; choices: string[]; answer: string } = (() => {
     switch (form) {
@@ -376,7 +387,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           c2 = "0 回",
           c3 = "約 50 回";
         return {
-          ask: `H₀：平均＝${MU0} ${unit}。本当の平均はちょうど ${MU0} ${unit}（H₀ が正しい）。${sigmaNote}。${BASE.n} ${bag}を取って有意水準 5% の両側の検定をすることを 100 回くり返すと、棄却するのは何回くらい？`,
+          ask: `H₀：平均＝${MU0} ${unit}。本当の平均はちょうど ${MU0} ${unit}（H₀ が正しい）。${sigmaNote}。${BASE.n} ${bag}を取って有意水準 ${AL} の両側の検定をすることを 100 回くり返すと、棄却するのは何回くらい？`,
           choices: [c1, c2, c3],
           answer: pA > 0.02 && pA < 0.2 ? c1 : pA <= 0.02 ? c2 : c3,
         };
@@ -386,7 +397,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           c2 = `約 ${pct0(Math.min(1, 2 * pN[0]!))}`,
           c3 = `約 ${pct0(pN[1]!)}`;
         return {
-          ask: `本当の平均は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。${sigmaNote}。${N_PAIR[0]} ${bag}で有意水準 5% の検定をすると、棄却されるのは約 ${pct0(pN[0]!)}（検出力）。${N_PAIR[1]} ${bag}にすると？`,
+          ask: `本当の平均は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。${sigmaNote}。${N_PAIR[0]} ${bag}で有意水準 ${AL} の検定をすると、棄却されるのは約 ${pct0(pN[0]!)}（検出力）。${N_PAIR[1]} ${bag}にすると？`,
           choices: [c1, c2, c3],
           answer: pN[1]! > 2 * pN[0]! + 0.05 ? c3 : pN[1]! > pN[0]! + 0.05 ? c2 : c1,
         };
@@ -396,7 +407,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           c2 = `約 ${pct0(miss[1]!)} に増える`,
           c3 = `約 ${pct0(miss[0]!)} のまま`;
         return {
-          ask: `本当の平均は ${SHIFT} ${unit}。${sigmaNote}。${BASE.n} ${bag}で検定すると、有意水準 5% では見逃す（棄却しない）のが約 ${pct0(miss[0]!)}（第2種の過誤）。同じデータを有意水準 1% で判定すると、見逃しは？`,
+          ask: `本当の平均は ${SHIFT} ${unit}。${sigmaNote}。${BASE.n} ${bag}で検定すると、有意水準 ${AL} では見逃す（棄却しない）のが約 ${pct0(miss[0]!)}（第2種の過誤）。同じデータを有意水準 ${AL2} で判定すると、見逃しは？`,
           choices: [c1, c2, c3],
           answer: miss[1]! > miss[0]! + 0.05 ? c2 : miss[1]! < miss[0]! - 0.05 ? c1 : c3,
         };
@@ -406,29 +417,29 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         // 選び肢に理由の括弧は付けない（括弧のないものだけが答え、という形で当たるため。理由は考察で言う）：
         // 約 5%＝有意水準をそのまま誤りの割合と読む、約 31%＝ずれた台は必ず棄却されると考える（0.45÷1.45）
         const wrongAll = ((1 - MIX) * BASE.alpha) / ((1 - MIX) * BASE.alpha + MIX);
-        const c1 = "約 5%",
+        const c1 = `約 ${AL}`,
           c2 = `約 ${pct0(share)}`,
           c3 = `約 ${pct0(wrongAll)}`;
         return {
-          ask: `機械が 10 台あり、この場面では 1 台だけが本当は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。どれがずれているかは分からない。${sigmaNote}。1回ごとに 10 台から1台を無作為に選び、その台の ${BASE.n} ${bag}で H₀：平均＝${MU0} ${unit}を有意水準 5% で検定する。棄却された回のうち、選んだ台が本当はずれていなかった割合は？`,
+          ask: `機械が ${MACHINES} 台あり、この場面では 1 台だけが本当は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。どれがずれているかは分からない。${sigmaNote}。1回ごとに ${MACHINES} 台から1台を無作為に選び、その台の ${BASE.n} ${bag}で H₀：平均＝${MU0} ${unit}を有意水準 ${AL} で検定する。棄却された回のうち、選んだ台が本当はずれていなかった割合は？`,
           choices: [c1, c2, c3],
           answer: share > 0.2 && share < 0.75 ? c2 : share <= 0.2 ? c1 : c3,
         };
       }
       case "multi": {
         const c1 = `約 ${pct0(anyM)}`,
-          c2 = "約 5%",
-          c3 = `約 ${pct0(MACHINES * 0.05)}`;
+          c2 = `約 ${AL}`,
+          c3 = `約 ${pct0(MACHINES * BASE.alpha)}`;
         return {
-          ask: `${MACHINES} 台の機械が、どれも本当は ${MU0} ${unit}（どの台も H₀ が正しい）。${sigmaNote}。台ごとに別々の ${BASE.n} ${bag}を取り、1台ずつ有意水準 5% で検定する。${MACHINES} 台のうち、どれか1台でも棄却される回の割合は？`,
+          ask: `${MACHINES} 台の機械が、どれも本当は ${MU0} ${unit}（どの台も H₀ が正しい）。${sigmaNote}。台ごとに別々の ${BASE.n} ${bag}を取り、1台ずつ有意水準 ${AL} で検定する。${MACHINES} 台のうち、どれか1台でも棄却される回の割合は？`,
           choices: [c1, c2, c3],
-          answer: Math.abs(anyM - 0.05) < 0.02 ? c2 : Math.abs(anyM - MACHINES * 0.05) < 0.03 ? c3 : c1,
+          answer: Math.abs(anyM - BASE.alpha) < 0.02 ? c2 : Math.abs(anyM - MACHINES * BASE.alpha) < 0.03 ? c3 : c1,
         };
       }
       case "size": {
         const cs = SIZES.map((n) => `${n} ${bag}`);
         return {
-          ask: `本当は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。${sigmaNote}。有意水準 5% の検定で、${pct0(POWER_GOAL)} 以上の確率で棄却したい（検出力 ${pct0(POWER_GOAL)} 以上）。そのための、いちばん少ない${bag}の数は？`,
+          ask: `本当は ${SHIFT} ${unit}（${SHIFT - MU0} ${unit}重い）。${sigmaNote}。有意水準 ${AL} の検定で、${pct0(POWER_GOAL)} 以上の確率で棄却したい（検出力 ${pct0(POWER_GOAL)} 以上）。そのための、いちばん少ない${bag}の数は？`,
           choices: cs,
           answer: cs[SIZES.indexOf(need)] ?? cs[SIZES.findIndex((n) => n >= need)] ?? cs[2]!,
         };
@@ -436,9 +447,9 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
       case "break": {
         // 予測の段には τ を出さないので、数でなく向きで聞く（どれも予測の段の情報から決まる。公開前のレビュー 2026-12-02）。
         // 「似ている → 散らばりが小さい → 棄却が減る」はよくある誤解なので、1つ目に置く（理由の括弧は付けない。考察で答える）
-        const c1 = "5% より小さい",
-          c2 = "約 5%",
-          c3 = "5% より大きい";
+        const c1 = `${AL} より小さい`,
+          c2 = `約 ${AL}`,
+          c3 = `${AL} より大きい`;
         return {
           ask: `どの${bag}も1つずつ見れば平均 ${MU0} ${unit}・標準偏差 ${SIG} ${unit}（ロットの違いも含めた全部の${bag}の散らばり）。検定は σ＝${SIG} ${unit}を使う（分かっている）。H₀ は「どのロットも合わせた機械全体の平均が ${MU0} ${unit}」で、これは正しい。1回の検定の 16 ${bag}を同じロットから取ると、棄却される割合は？（比べる側は、ばらばらのロットから 16 ${bag}）`,
           choices: [c1, c2, c3],
@@ -595,7 +606,7 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         case "n":
           return `検出力は ${N_PAIR[0]} ${bag}で ${pct(pN[0]!)}、${N_PAIR[1]} ${bag}で ${pct(pN[1]!)}`;
         case "level":
-          return `見逃しは有意水準 5% で ${pct(miss[0]!)}、1% で ${pct(miss[1]!)}`;
+          return `見逃しは有意水準 ${AL} で ${pct(miss[0]!)}、${AL2} で ${pct(miss[1]!)}`;
         case "share":
           return `棄却された回のうち、選んだ台がずれていなかったのは ${pct(share)}`;
         case "multi":
@@ -657,10 +668,11 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         );
         const mr = (I: ReturnType<typeof useTests>) => (I.H ? 1 - rejOf(I) / I.H : undefined);
         tiles = [
-          tile("ht-miss-1", "見逃しの割合（5%）", num(mr(A)), pct(miss[0]!)),
-          tile("ht-miss-2", "見逃しの割合（1%）", num(mr(Bc)), pct(miss[1]!)),
+          tile("ht-miss-1", `見逃しの割合（${AL}）`, num(mr(A)), pct(miss[0]!)),
+          tile("ht-miss-2", `見逃しの割合（${AL2}）`, num(mr(Bc)), pct(miss[1]!)),
         ];
-        rows = A.H && Bc.H ? [bandRow("5% の見逃し", A.H, miss[0]!), bandRow("1% の見逃し", Bc.H, miss[1]!)] : [];
+        rows =
+          A.H && Bc.H ? [bandRow(`${AL} の見逃し`, A.H, miss[0]!), bandRow(`${AL2} の見逃し`, Bc.H, miss[1]!)] : [];
         together = true;
         break;
       }
@@ -837,9 +849,9 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
         case "alpha":
           return [
             `H₀ が正しく、${bag}どうしが独立で σ が分かっていれば、z＝(X̄−${MU0})／(σ／√n) は標準正規分布に従う`,
-            `棄却域 |z|≧${r2(crit(BASE))} に入る確率は、ちょうど有意水準 5%。だから H₀ が正しくても、100 回のうち約 5 回は棄却してしまう（第1種の過誤）`,
-            "p 値も回ごとに揺れる。H₀ が正しくても小さな p 値が出る回があり、p≦0.05 になる回がちょうど棄却した回（p 値と棄却域は同じ判定）",
-            `σ が分かっている平均の信頼区間で言えば、「${MU0} を棄却する」は「95% 区間が ${MU0} を含まない」と同じこと（信頼区間の実験室の A-01「95% 区間を100本作ると、本当の平均を含むのは何本？」の裏返し）`,
+            `棄却域 |z|≧${r2(crit(BASE))} に入る確率は、ちょうど有意水準 ${AL}。だから H₀ が正しくても、100 回のうち約 5 回は棄却してしまう（第1種の過誤）`,
+            `p 値も回ごとに揺れる。H₀ が正しくても小さな p 値が出る回があり、p≦${BASE.alpha} になる回がちょうど棄却した回（p 値と棄却域は同じ判定）`,
+            `σ が分かっている平均の信頼区間で言えば、「${MU0} を棄却する」は「${CONF} 区間が ${MU0} を含まない」と同じこと（信頼区間の実験室の A-01「${CONF} 区間を100本作ると、本当の平均を含むのは何本？」の裏返し）`,
             `題の問いへの答え：約 ${Math.round(pA * 100)} 回`,
           ];
         case "n":
@@ -852,43 +864,43 @@ export function TestQ({ def, item, seed, onBack, form, cx }: QProps & { form: Te
           ];
         case "level":
           return [
-            `有意水準を 1% に下げると、棄却域の境目が |z|≧${r2(crit({ ...BASE, alpha: 0.05 }))} から |z|≧${r2(crit({ ...BASE, alpha: 0.01 }))} へ外に動く`,
-            "H₀ が正しいときに誤って棄却する確率（第1種の過誤）は 5% から 1% に減る（A-01「H₀ が正しいのに 100 回検定すると、棄却するのは何回？」）",
+            `有意水準を ${AL2} に下げると、棄却域の境目が |z|≧${r2(crit(BASE))} から |z|≧${r2(crit({ ...BASE, alpha: ALPHA2 }))} へ外に動く`,
+            `H₀ が正しいときに誤って棄却する確率（第1種の過誤）は ${AL} から ${AL2} に減る（A-01「H₀ が正しいのに 100 回検定すると、棄却するのは何回？」）`,
             `ただし本当にずれているときも棄却しにくくなるので、同じ ${BASE.n} ${bag}では見逃し（第2種の過誤）が増える：${pct(miss[0]!)} → ${pct(miss[1]!)}`,
-            `片方を厳しくすると、もう片方が起こりやすくなる。両方を小さくしたいなら、${bag}を増やす（B-01「2 g 重いとき、10 袋で約 35% 棄却される。40 袋では？」）`,
+            `片方を厳しくすると、もう片方が起こりやすくなる。両方を小さくしたいなら、${bag}を増やす（B-01「${SHIFT - MU0} ${unit}重いとき、${N_PAIR[0]} ${bag}で約 ${pct0(pN[0]!)} 棄却される。${N_PAIR[1]} ${bag}では？」）`,
             `題の問いへの答え：約 ${pct0(miss[1]!)} に増える`,
           ];
         case "share":
           return [
-            `10 台中 9 台はずれていないので、その 9 台からも 5% の割合で棄却が出る（9 台×5%＝0.45 台分）`,
+            `${MACHINES} 台中 ${MACHINES - 1} 台はずれていないので、その ${MACHINES - 1} 台からも ${AL} の割合で棄却が出る（${MACHINES - 1} 台×${AL}＝${OFF} 台分）`,
             `ずれている 1 台は検出力 ${pct(rejectProbAt({ ...BASE, mu: SHIFT }, SHIFT))} で棄却される（${(MIX * rejectProbAt({ ...BASE, mu: SHIFT }, SHIFT) * 10).toFixed(3)} 台分）`,
-            `棄却された中では、ずれていない台が 0.45÷(0.45＋${(MIX * rejectProbAt({ ...BASE, mu: SHIFT }, SHIFT) * 10).toFixed(3)})≒${pct(share)}（条件付き確率。ベイズの定理と同じ計算）`,
-            "「有意水準 5% なら、棄却した結論の 5% が誤り」ではない。誤りの割合は、ずれている台がどれくらいあるか（この場面で決めた 10 台中 1 台）と検出力で変わる",
+            `棄却された中では、ずれていない台が ${OFF}÷(${OFF}＋${(MIX * rejectProbAt({ ...BASE, mu: SHIFT }, SHIFT) * 10).toFixed(3)})≒${pct(share)}（条件付き確率。ベイズの定理と同じ計算）`,
+            `「有意水準 ${AL} なら、棄却した結論の ${AL} が誤り」ではない。誤りの割合は、ずれている台がどれくらいあるか（この場面で決めた ${MACHINES} 台中 1 台）と検出力で変わる`,
             `題の問いへの答え：約 ${pct0(share)}`,
           ];
         case "multi":
           return [
-            `1台ずつは、H₀ が正しいとき 5% の確率で棄却される`,
-            `台ごとに別々の${bag}で検定するので、台どうしは独立。どの台も棄却されない確率は 0.95¹⁰≒${pct(1 - anyM)}`,
-            `だから、どれか1台でも棄却されるのは 1−0.95¹⁰≒${pct(anyM)}。5% の ${MACHINES} 台分（50%）を足すのは重なりを数えすぎ（独立でないときは、足した値が上限）`,
-            `全体で 5% にしたいなら、1台ずつを 5%÷${MACHINES}＝0.5% で検定する（ボンフェローニの方法）。全体では ${pct(anyRejectProb({ ...BASE, tests: MACHINES, adjust: true }))}`,
+            `1台ずつは、H₀ が正しいとき ${AL} の確率で棄却される`,
+            `台ごとに別々の${bag}で検定するので、台どうしは独立。どの台も棄却されない確率は ${KEEP}${sup(MACHINES)}≒${pct(1 - anyM)}`,
+            `だから、どれか1台でも棄却されるのは 1−${KEEP}${sup(MACHINES)}≒${pct(anyM)}。${AL} の ${MACHINES} 台分（${pct0(MACHINES * BASE.alpha)}）を足すのは重なりを数えすぎ（独立でないときは、足した値が上限）`,
+            `全体で ${AL} にしたいなら、1台ずつを ${AL}÷${MACHINES}＝${pct(BASE.alpha / MACHINES)} で検定する（ボンフェローニの方法）。全体では ${pct(anyRejectProb({ ...BASE, tests: MACHINES, adjust: true }))}`,
             `題の問いへの答え：約 ${pct0(anyM)}`,
           ];
         case "size":
           return [
-            `z の中心は d＝${SHIFT - MU0}×√n÷${SIG}。棄却されるのは z が 1.96（両側 5% の境目）を超えるときで、反対側の裾はほぼ 0 なので、検出力は「標準正規分布で d−1.96 以下になる確率」`,
-            `${pct0(POWER_GOAL)} にするには d−1.96≧0.84（標準正規分布で 0.84 以下になる確率が 80%）、つまり √n≧(1.96＋0.84)×${SIG}÷${SHIFT - MU0}≒5.60、n≧31.4`,
-            `n は整数なので切り上げて 32。31 ${bag}では ${pct(rejectProb({ ...BASE, mu: SHIFT, n: 31 }))} で届かない`,
-            `24 ${bag}では ${pct(pSizes[0]!)}、40 ${bag}では ${pct(pSizes[2]!)}。40 でも 80% を超えるが、いちばん少ないのは 32`,
+            `z の中心は d＝${SHIFT - MU0}×√n÷${SIG}。棄却されるのは z が ${ZT}（両側 ${AL} の境目）を超えるときで、反対側の裾はほぼ 0 なので、検出力は「標準正規分布で d−${ZT} 以下になる確率」`,
+            `${pct0(POWER_GOAL)} にするには d−${ZT}≧${ZB}（標準正規分布で ${ZB} 以下になる確率が ${pct0(POWER_GOAL)}）、つまり √n≧(${ZT}＋${ZB})×${SIG}÷${SHIFT - MU0}≒${SQRT_N.toFixed(2)}、n≧${fmt1(SQRT_N ** 2)}`,
+            `n は整数なので切り上げて ${need}。${need - 1} ${bag}では ${pct(rejectProb({ ...BASE, mu: SHIFT, n: need - 1 }))} で届かない`,
+            `24 ${bag}では ${pct(pSizes[0]!)}、40 ${bag}では ${pct(pSizes[2]!)}。${SIZES[2]} でも ${pct0(POWER_GOAL)} を超えるが、いちばん少ないのは ${need}`,
             `題の問いへの答え：${need} ${bag}`,
           ];
         case "break":
           return [
             `同じロットの${bag}は、ロットのずれ L をみな共有する。1${bag}ずつ見れば平均 ${MU0}・標準偏差 ${SIG} のままだが、${bag}どうしが独立でない`,
             `X̄ の分散は σ²／n ではなく τ²＋(σ²−τ²)／n（τ＝${lotSd} はロットのずれの標準偏差）。検定は σ²／n だと思って割るので、z が大きく出すぎる`,
-            `${bag}を増やすと、検定が割る σ²／n は 0 に近づくが、X̄ の分散には τ² が残る。だから z の分散は 1＋(n−1)τ²÷σ² で増え（16 ${bag}で ${r2(1 + (15 * lotSd ** 2) / SIG ** 2)}）、棄却の割合は 1 に近づく（1 ${bag}ならちょうど 5%）`,
+            `${bag}を増やすと、検定が割る σ²／n は 0 に近づくが、X̄ の分散には τ² が残る。だから z の分散は 1＋(n−1)τ²÷σ² で増え（${LOT_N0} ${bag}で ${r2(1 + ((LOT_N0 - 1) * lotSd ** 2) / SIG ** 2)}）、棄却の割合は 1 に近づく（1 ${bag}ならちょうど ${AL}）`,
             `崩れているのは「${bag}どうしが独立」という条件。中心極限定理の実験室の E-01「同じ時刻に並んだ人を平均すると、散らばりは縮む？」と同じ仕組み（共通の上乗せ）で、ここでは検定の判定が狂う。「似ているから散らばりが小さい」は1つのロットの中だけの話で、ロットごとのずれが X̄ をまるごと動かす`,
-            `題の問いへの答え：5% より大きい（16 ${bag}で約 ${pct0(pLotAsked)}）`,
+            `題の問いへの答え：${ch.answer}（${LOT_N0} ${bag}で約 ${pct0(pLotAsked)}）`,
           ];
       }
     })();
