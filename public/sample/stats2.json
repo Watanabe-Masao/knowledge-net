@@ -2,7 +2,7 @@
  "schema": "kn-schema",
  "version": 2,
  "schema_revision": 20,
- "experiment_revision": 24,
+ "experiment_revision": 25,
  "course": {
   "id": "stats2",
   "title": "統計検定2級",
@@ -9817,7 +9817,7 @@
    "figures": [
     {
      "id": "FIG-U16-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.svg?v=5d4e41843e",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.svg?v=c6d2848f6d",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.dark.svg?v=9f6161c51f",
      "caption": "平均100・標準偏差10 の正規分布（例題A）。90〜110 に約68%、80〜120 の外側に合わせて約5%。確率は高さではなく面積。"
     }
@@ -10227,7 +10227,7 @@
    "figures": [
     {
      "id": "FIG-U13-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.svg?v=e4b7e4b1cd",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.svg?v=a0f7438e75",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.dark.svg?v=929d2244db",
      "caption": "1人が買う個数 X の確率分布（例題A）。▲が期待値1.1（分布の重心）、薄い帯が期待値±標準偏差（0.4〜1.8）。"
     }
@@ -11887,7 +11887,7 @@
    "figures": [
     {
      "id": "FIG-U13-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.svg?v=e4b7e4b1cd",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.svg?v=a0f7438e75",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U13-concept.dark.svg?v=929d2244db",
      "caption": "1人が買う個数 X の確率分布（例題A）。▲が期待値1.1（分布の重心）、薄い帯が期待値±標準偏差（0.4〜1.8）。"
     }
@@ -12869,26 +12869,26 @@
    "figures": [
     {
      "id": "FIG-U14-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg?v=14fb072f31",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg?v=03909dc923",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.dark.svg?v=5a7edc658b",
      "caption": "二項分布 B(4, 0.25)。購入率25%の売場に4人。ちょうど1人がいちばん起きやすく、▲の平均 np＝1人。"
     },
     {
      "id": "FIG-LAB-binom-def-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-1.svg?v=0e69de0555",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-1.dark.svg?v=5f5c385b35",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-1.svg?v=119287ad3d",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-1.dark.svg?v=c1b4fa59e6",
      "caption": "成功（塗った丸）の確率は p、失敗（白抜きの丸）は 1−p。p＝0.3 で1回だけ試す。"
     },
     {
      "id": "FIG-LAB-binom-def-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-2.svg?v=bab9172259",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-2.dark.svg?v=e88066a682",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-2.svg?v=b990f25f68",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-2.dark.svg?v=9a1fb02700",
      "caption": "n 回くり返すと、成功1回の並びは n 通りに増える。"
     },
     {
      "id": "FIG-LAB-binom-def-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-3.svg?v=62b89f6b66",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-3.dark.svg?v=e33397eaa5",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-3.svg?v=e8294242e7",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-def-tour-3.dark.svg?v=53516c5c7b",
      "caption": "成功を2回にする。どの並びも確率は同じ pᵏ(1−p)ⁿ⁻ᵏ（独立なので掛け算）。"
     }
    ],
@@ -13199,7 +13199,7 @@
    "figures": [
     {
      "id": "FIG-U15-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U15-concept.svg?v=9ef3396353",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U15-concept.svg?v=517318348f",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U15-concept.dark.svg?v=6c9b8c2b1a",
      "caption": "ポアソン分布（λ＝2）。1時間に平均2件。1件と2件がいちばん高く、右に裾が伸びる。▲の平均と分散はどちらも2。"
     }
@@ -23537,7 +23537,7 @@
    "figures": [
     {
      "id": "FIG-U16-stdnormal",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=9100a2628c",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=65b073d984",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=5f4b2e3978",
      "caption": "標準正規分布 N(0, 1)。どの正規分布も、平均を引いて標準偏差で割ると、この形になる。−1〜1 に約68%。"
     }
@@ -24322,19 +24322,19 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-approx-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-1.svg?v=989472ec31",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-1.svg?v=1e0ca330ab",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-1.dark.svg?v=4e1f76b2e7",
      "caption": "平均 n×p＝3 を保つ（形の違いは「比べる」で見た）。まず n＝10・p＝0.3。"
     },
     {
      "id": "FIG-LAB-pois-rel-approx-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-2.svg?v=ed541a8a7d",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-2.svg?v=baf77cf745",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-2.dark.svg?v=f658085592",
      "caption": "n を大きく、p＝λ÷n を小さくする。棒が点線に寄っていく。"
     },
     {
      "id": "FIG-LAB-pois-rel-approx-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-3.svg?v=66014cc7d6",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-3.svg?v=219a216718",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-approx-tour-3.dark.svg?v=7d5f9733db",
      "caption": "n＝1000（p＝0.003）まで。(1−p) が1に近づき、分散も λ に近づく。"
     }
@@ -24494,19 +24494,19 @@
    "figures": [
     {
      "id": "FIG-LAB-binom-rel-norm-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-1.svg?v=ac10465c0f",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-1.svg?v=037cd735dd",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-1.dark.svg?v=e1ca050e98",
      "caption": "B(10, 0.3) の棒に、平均 np・分散 np(1−p) の正規分布の曲線を重ねる。"
     },
     {
      "id": "FIG-LAB-binom-rel-norm-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-2.svg?v=829bcdc568",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-2.svg?v=0ca9b23236",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-2.dark.svg?v=589e803999",
      "caption": "n を大きくすると、棒の山がなめらかになり、曲線との差が小さくなる。"
     },
     {
      "id": "FIG-LAB-binom-rel-norm-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-3.svg?v=26c2393bcf",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-3.svg?v=b1a3750397",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-binom-rel-norm-tour-3.dark.svg?v=bbcf22d0da",
      "caption": "p＝0.02 だと np＝2。山が端に寄り曲線とずれる（np・n(1−p)≧5 が目安）。"
     }
@@ -24646,13 +24646,13 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-contrast-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-1.svg?v=989472ec31",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-1.svg?v=1e0ca330ab",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-1.dark.svg?v=4e1f76b2e7",
      "caption": "二項 B(10, 0.3) とポアソン λ＝3。平均はどちらも3で、山の位置もほぼ同じ。"
     },
     {
      "id": "FIG-LAB-pois-rel-contrast-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-2.svg?v=38072a348a",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-2.svg?v=c4190bb608",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-contrast-tour-2.dark.svg?v=71b78fe0ed",
      "caption": "回数を 5回 に減らす（p＝0.6）。二項は5より大きくならない。ポアソンに上限はない。"
     }
@@ -24694,13 +24694,13 @@
    "figures": [
     {
      "id": "FIG-U16-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.svg?v=5d4e41843e",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.svg?v=c6d2848f6d",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-concept.dark.svg?v=9f6161c51f",
      "caption": "平均100・標準偏差10 の正規分布（例題A）。90〜110 に約68%、80〜120 の外側に合わせて約5%。確率は高さではなく面積。"
     },
     {
      "id": "FIG-U16-stdnormal",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=9100a2628c",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=65b073d984",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=5f4b2e3978",
      "caption": "標準正規分布 N(0, 1)。どの正規分布も、平均を引いて標準偏差で割ると、この形になる。−1〜1 に約68%。"
     }
@@ -24840,13 +24840,13 @@
    "figures": [
     {
      "id": "FIG-LAB-expect-rel-varcov-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-1.svg?v=fc429e7933",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-1.svg?v=45d48fdfa2",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-1.dark.svg?v=c53ed55190",
      "caption": "共分散は X と Y のずれの積の平均。弁当とお茶なら Cov＝0.1。"
     },
     {
      "id": "FIG-LAB-expect-rel-varcov-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-2.svg?v=bf94c037f9",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-2.svg?v=58a4161bbe",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-varcov-tour-2.dark.svg?v=011983a981",
      "caption": "Y＝X にすると Cov(X, X)＝V(X)＝0.25。分散は共分散の特別な場合。"
     }
@@ -24960,19 +24960,19 @@
    "figures": [
     {
      "id": "FIG-LAB-expect-rel-indep-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-1.svg?v=6319815352",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-1.svg?v=1d4e8b3b6f",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-1.dark.svg?v=0045ca4889",
      "caption": "両方＝20%＝50%×40%。独立なら E(XY)＝E(X)E(Y) で 共分散は0。"
     },
     {
      "id": "FIG-LAB-expect-rel-indep-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-2.svg?v=fc429e7933",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-2.svg?v=45d48fdfa2",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-2.dark.svg?v=c53ed55190",
      "caption": "両方を30%にする（XとYの割合は同じ）。一緒に起きやすいと共分散は正。"
     },
     {
      "id": "FIG-LAB-expect-rel-indep-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-3.svg?v=676651bf6b",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-3.svg?v=9500121571",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-indep-tour-3.dark.svg?v=64251bab22",
      "caption": "両方を10%にすると共分散は負。0でないので独立ではない。"
     }
@@ -25079,13 +25079,13 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-geom-contrast-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-1.svg?v=78ac2beeba",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-1.svg?v=7c3e3e0026",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-1.dark.svg?v=0427312faa",
      "caption": "二項：回数を10回に決めて、当たり（p＝0.3）の数 0〜10 を数える。"
     },
     {
      "id": "FIG-LAB-pois-rel-geom-contrast-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-2.svg?v=1c4d238b1b",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-2.svg?v=3ef1154bd4",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-geom-contrast-tour-2.dark.svg?v=aed7467e88",
      "caption": "幾何：当たり1回に決めて、そこまでの回数 1, 2, 3, … を数える。上限はない。"
     }
@@ -25193,13 +25193,13 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-hyper-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.svg?v=14a746fffd",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.svg?v=931c605fdc",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-1.dark.svg?v=eefac456a5",
      "caption": "20個中6個（割合0.3）の箱から5個取る。戻さない方の分散は、戻す二項の ×0.789。"
     },
     {
      "id": "FIG-LAB-pois-rel-hyper-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.svg?v=31c76a82c3",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.svg?v=ba65d5284a",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-tour-2.dark.svg?v=ab46bbc9d4",
      "caption": "割合0.3のまま箱を大きくすると、補正 (N−n)/(N−1) が 1に近づく。"
     }
@@ -25342,19 +25342,19 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-hyper-contrast-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.svg?v=14a746fffd",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.svg?v=931c605fdc",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-1.dark.svg?v=eefac456a5",
      "caption": "20個中6個が当たりの箱から5個取る。戻さない（超幾何）と戻す（二項）で、平均はどちらも1.5。"
     },
     {
      "id": "FIG-LAB-pois-rel-hyper-contrast-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.svg?v=644121a092",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.svg?v=6bda6cb2a0",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-2.dark.svg?v=a62baf092f",
      "caption": "取る数を増やすと、戻さない方の分散は (N−n)/(N−1) 倍に小さくなる。"
     },
     {
      "id": "FIG-LAB-pois-rel-hyper-contrast-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.svg?v=c57a94de87",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.svg?v=a39ce41a88",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-hyper-contrast-tour-3.dark.svg?v=bc3f9626c9",
      "caption": "全部取る（n＝N）と、当たりは必ず6個。戻さない方のばらつきは0。"
     }
@@ -25506,13 +25506,13 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-negbinom-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-1.svg?v=4e5b075291",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-1.svg?v=4d06584217",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-1.dark.svg?v=9c7a7c1609",
      "caption": "幾何分布：当たり（p＝0.3）の 1回目が何回目に来るか。平均 1/p≒3.3回。"
     },
     {
      "id": "FIG-LAB-pois-rel-negbinom-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-2.svg?v=3cb05bde99",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-2.svg?v=79e42b331a",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-negbinom-tour-2.dark.svg?v=fe6ec1e71e",
      "caption": "待つ当たりを r 回に広げると負の二項分布。平均 r/p も r 倍に。"
     }
@@ -25611,13 +25611,13 @@
    "figures": [
     {
      "id": "FIG-LAB-count-rel-perm-comb-contrast-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-1.svg?v=60cd9a82d1",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-1.svg?v=b794296e79",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-1.dark.svg?v=98bd5aa57c",
      "caption": "どちらも 6人から3人を取り出す数で、取り出す3人の組は同じ 20 組。"
     },
     {
      "id": "FIG-LAB-count-rel-perm-comb-contrast-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-2.svg?v=f1b690bfbb",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-2.svg?v=f93364bc61",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-contrast-tour-2.dark.svg?v=7319c7594a",
      "caption": "役割（1番・2番・3番）を区別すると、1つの組の中の並べ方 3!＝6 通りを別々に数えるので、20×6＝120 通り。"
     }
@@ -25776,13 +25776,13 @@
    "figures": [
     {
      "id": "FIG-LAB-expect-rel-excl-indep-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-1.svg?v=d364d87db9",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-1.svg?v=44f4855b16",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-1.dark.svg?v=c69f4a1d4a",
      "caption": "P(A)＝30%・P(B)＝20%。両方 6%＝30%×20% で独立。"
     },
     {
      "id": "FIG-LAB-expect-rel-excl-indep-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-2.svg?v=ef45d9c295",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-2.svg?v=541b2323e6",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-expect-rel-excl-indep-tour-2.dark.svg?v=82b57b6084",
      "caption": "両方を 0% に。A∩B が空で排反。積 6% と違うので独立でない。"
     }
@@ -25878,7 +25878,7 @@
    "figures": [
     {
      "id": "FIG-LAB-prob-rel-mult-total-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-mult-total-tour-1.svg?v=495d9e6101",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-mult-total-tour-1.svg?v=222bee2ff0",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-mult-total-tour-1.dark.svg?v=a0259da9cd",
      "caption": "1000 個のうち不良 20 個 × 検出 90% ＝ 18 個（乗法定理：P(不良)×P(検出｜不良)）。"
     }
@@ -26016,19 +26016,19 @@
    "figures": [
     {
      "id": "FIG-LAB-prob-rel-prior-post-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-1.svg?v=495d9e6101",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-1.svg?v=222bee2ff0",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-1.dark.svg?v=a0259da9cd",
      "caption": "元の不良率 2%（事前確率）。検出の道すじは、不良で 18 個・良品で 49 個。"
     },
     {
      "id": "FIG-LAB-prob-rel-prior-post-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-3.svg?v=8da181a846",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-3.svg?v=f515ddc7ee",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-3.dark.svg?v=1046b2a4b4",
      "caption": "誤りが独立な同じ検品をもう1回。2回とも検出なら約 87%。"
     },
     {
      "id": "FIG-LAB-prob-rel-prior-post-tour-4",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-4.svg?v=c6283cd2bc",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-4.svg?v=ce91ae8b5f",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-prob-rel-prior-post-tour-4.dark.svg?v=915360eb91",
      "caption": "1回の検品で、元の不良率を 0.5% と 10% にすると、事後確率は約 8% と約 67%。"
     }
@@ -26261,13 +26261,13 @@
    "figures": [
     {
      "id": "FIG-LAB-tcf-rel-t-normal-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.svg?v=c041182e6d",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.svg?v=d17f7562b5",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.dark.svg?v=c4c67627f8",
      "caption": "自由度5の t 分布（実線）は、標準正規分布（点線）より山が低く、裾が厚い。両側5%の点は 2.571 で、正規の 1.96 より外。"
     },
     {
      "id": "FIG-LAB-tcf-rel-t-normal-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.svg?v=0ea225f2c9",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.svg?v=3baaf19e9f",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.dark.svg?v=1c29bc5685",
      "caption": "自由度120では 1.98 で、正規の 1.96 との差は 0.02 ほど。図では見分けにくいが、等しくはならない（自由度を限りなく大きくした極限で標準正規分布になる）。"
     }
@@ -26432,13 +26432,13 @@
    "figures": [
     {
      "id": "FIG-LAB-ci-rel-point-interval-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-2.svg?v=93385ca3a5",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-2.svg?v=2e72992848",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-2.dark.svg?v=ed837e5533",
      "caption": "点推定は 120 のまま変わらないが、区間は信頼係数で幅が変わる。99%にすると確率点が 2.576 になり、誤差幅は 10.304、区間は 109.696〜130.304 に広がる。"
     },
     {
      "id": "FIG-LAB-ci-rel-point-interval-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-3.svg?v=3fd408eb5d",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-3.svg?v=3e93e5b47c",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-ci-rel-point-interval-tour-3.dark.svg?v=7a119c6e63",
      "caption": "95%に戻して n を 100 にすると、標準誤差は 2 に半減し、区間は 116.08〜123.92 に狭まる。点推定の 120 は同じでも、区間の幅が「どれだけ確かか」を伝える。"
     }
@@ -26564,13 +26564,13 @@
    "figures": [
     {
      "id": "FIG-LAB-two-rel-paired-welch-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.svg?v=5fc6770597",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.svg?v=b921d7282f",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.dark.svg?v=b45ece856a",
      "caption": "同じ数を、前と後が別々の10店ずつの2群（どちらも標準偏差10）とみてウェルチで区間を作ると、標準誤差は 4.47、区間は −6.40〜12.40 と広がり、0を含む。店ごとの違いが2群のばらつきに残ったまま。"
     },
     {
      "id": "FIG-LAB-two-rel-paired-welch-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.svg?v=df345ac47c",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.svg?v=44b0b07e7f",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.dark.svg?v=9c50c9fe36",
      "caption": "前と後に相関がなければ、差の標準偏差は √(10²＋10²)≒14.1。区間は −7.09〜13.09 で、自由度が9に減る分、ウェルチより少し広い。10店なら、相関が0.14ほどを超えると対応ありの方が狭い。"
     }
@@ -26731,13 +26731,13 @@
    "figures": [
     {
      "id": "FIG-LAB-test-rel-pvalue-alpha-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.svg?v=71c12c4fe4",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.svg?v=952f4fbbed",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.dark.svg?v=aa53886d28",
      "caption": "同じデータで、有意水準を1%（境目2.576）にすると、p 値 0.036 は1%より大きく、棄却しない。有意水準は判断の線で、データを見る前に決める数。"
     },
     {
      "id": "FIG-LAB-test-rel-pvalue-alpha-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.svg?v=03c4ab82c1",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.svg?v=15f9886a12",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.dark.svg?v=a3af140606",
      "caption": "有意水準を5%に戻し、別の36人で平均が102.6 だったとする。z＝1.3、p 値は 0.194 に変わり、棄却しない。p 値は標本ごとに変わる数。"
     }
@@ -26862,13 +26862,13 @@
    "figures": [
     {
      "id": "FIG-LAB-test-rel-type1-type2-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-2.svg?v=67c2ba5845",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-2.svg?v=864e720c63",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-2.dark.svg?v=0058e98484",
      "caption": "有意水準を1%にすると、第1種の過誤は0.01 に減るが、境目が外へ動き、β は 0.78 に増える。"
     },
     {
      "id": "FIG-LAB-test-rel-type1-type2-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-3.svg?v=7427b3dc18",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-3.svg?v=07a9f4ecfc",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-type1-type2-tour-3.dark.svg?v=37df42a6ef",
      "caption": "人数を4倍の144人にすると標準誤差が半分になる。有意水準を1%にしたままでも、β は 0.15 まで下がる。段1（有意水準0.05・β 0.56）と比べて、2つの誤りがどちらも減った。"
     }
@@ -27076,7 +27076,7 @@
    "figures": [
     {
      "id": "FIG-U06-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg?v=49137e480a",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg?v=4f0048e8bc",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.dark.svg?v=f0809c7cdf",
      "caption": "10人の購入額（千円）を数直線に積み、平均・中央値・最頻値の位置に線を引いた。17千円の1人が平均を右へ引っ張る"
     }
@@ -27099,7 +27099,7 @@
    "figures": [
     {
      "id": "FIG-U06-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg?v=49137e480a",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg?v=4f0048e8bc",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.dark.svg?v=f0809c7cdf",
      "caption": "10人の購入額（千円）を数直線に積み、平均・中央値・最頻値の位置に線を引いた。17千円の1人が平均を右へ引っ張る"
     }
@@ -27144,7 +27144,7 @@
    "figures": [
     {
      "id": "FIG-U05-exA",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=0f8a63847b",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=aaf926ce9a",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.dark.svg?v=8628a35135",
      "caption": "上：20日の売上のヒストグラム（10万円ごと）。下：箱ひげ図（ひげは柵の内側の最大値42まで、55は外れ値候補）"
     }
@@ -27168,7 +27168,7 @@
    "figures": [
     {
      "id": "FIG-U05-exA",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=0f8a63847b",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=aaf926ce9a",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.dark.svg?v=8628a35135",
      "caption": "上：20日の売上のヒストグラム（10万円ごと）。下：箱ひげ図（ひげは柵の内側の最大値42まで、55は外れ値候補）"
     }
@@ -27226,7 +27226,7 @@
    "figures": [
     {
      "id": "FIG-U05-exA",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=0f8a63847b",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=aaf926ce9a",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.dark.svg?v=8628a35135",
      "caption": "上：20日の売上のヒストグラム（10万円ごと）。下：箱ひげ図（ひげは柵の内側の最大値42まで、55は外れ値候補）"
     }
@@ -27295,7 +27295,7 @@
    "figures": [
     {
      "id": "FIG-U05T-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05T-concept.svg?v=668d5b0626",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05T-concept.svg?v=44a2cb51c6",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05T-concept.dark.svg?v=69197d9e06",
      "caption": "実際の 100→150→81 と、毎期同じ倍率で100から81に届く線（幾何平均）、率の算術平均（＋2%）で増やした線"
     }
@@ -27329,7 +27329,7 @@
    "figures": [
     {
      "id": "FIG-U14-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg?v=14fb072f31",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg?v=03909dc923",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.dark.svg?v=5a7edc658b",
      "caption": "二項分布 B(4, 0.25)。購入率25%の売場に4人。ちょうど1人がいちばん起きやすく、▲の平均 np＝1人。"
     }
@@ -27397,8 +27397,8 @@
    "figures": [
     {
      "id": "FIG-U29-r2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.svg?v=d39f4cfb39",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.dark.svg?v=f8712c0e58",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.svg?v=003541a0a3",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.dark.svg?v=cce371e441",
      "caption": "例題Aの5週。平均からの偏差の2乗の和 SST＝10 のうち、回帰直線の残差として残ったのが SSE＝1.9。R²＝1−1.9÷10＝0.81 は、相関係数0.9 の2乗と同じ"
     }
    ]
@@ -27431,8 +27431,8 @@
    "figures": [
     {
      "id": "FIG-U29-resid",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-resid.svg?v=6d826717fa",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-resid.dark.svg?v=908b70e47e",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-resid.svg?v=63c0bdd159",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-resid.dark.svg?v=61f35bfbe9",
      "caption": "例題A の5週。点線は平均 ȳ からの偏差（y のばらつき SST のもと）、実線は回帰直線からの残差（SSE のもと）。直線で見込むと、平均で見込むより縦のずれが小さくなる"
     }
    ]
@@ -27576,7 +27576,7 @@
    "figures": [
     {
      "id": "FIG-U31-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-concept.svg?v=dfa80465c1",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-concept.svg?v=3ea8f7c769",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-concept.dark.svg?v=24e22b866d",
      "caption": "10地域×10店（1行が1地域）から10店を選ぶ。層化はどの地域からも1店ずつ、集落は1つの地域の10店を全部選ぶ"
     }
@@ -27599,7 +27599,7 @@
    "figures": [
     {
      "id": "FIG-U31-error",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-error.svg?v=808ad3e0c6",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-error.svg?v=0e726a256f",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U31-error.dark.svg?v=ae3d2ffb27",
      "caption": "偏りが10ポイントの調べ方で、回答数を100人から1万人まで増やしたときの標準誤差と総合誤差（割合が0.5 前後、単位はポイント）"
     }
@@ -27634,7 +27634,7 @@
    "figures": [
     {
      "id": "FIG-U32-randomize",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U32-randomize.svg?v=e17c2c191b",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U32-randomize.svg?v=e13474dbc3",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U32-randomize.dark.svg?v=d2608bcc4e",
      "caption": "同じ100店。無作為抽出は、調べる店をくじで選ぶ。無作為化は、全部の店をくじで2つの群に分ける"
     }
@@ -27726,7 +27726,7 @@
    "figures": [
     {
      "id": "FIG-U14-concept",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg?v=14fb072f31",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.svg?v=03909dc923",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U14-concept.dark.svg?v=5a7edc658b",
      "caption": "二項分布 B(4, 0.25)。購入率25%の売場に4人。ちょうど1人がいちばん起きやすく、▲の平均 np＝1人。"
     }
@@ -27748,7 +27748,7 @@
    "figures": [
     {
      "id": "FIG-U16-stdnormal",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=9100a2628c",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=65b073d984",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=5f4b2e3978",
      "caption": "標準正規分布 N(0, 1)。どの正規分布も、平均を引いて標準偏差で割ると、この形になる。−1〜1 に約68%。"
     }
@@ -28006,13 +28006,13 @@
    "figures": [
     {
      "id": "FIG-LAB-tcf-rel-t-f-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.svg?v=707029cf01",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.svg?v=a960e6dcae",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.dark.svg?v=b91d8eb5cd",
      "caption": "自由度9の t 分布で、両側5%の点は 2.262。|T| が 2.262 を超える確率が 5%。"
     },
     {
      "id": "FIG-LAB-tcf-rel-t-f-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-2.svg?v=eb76c30a22",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-2.svg?v=263dc0c9e7",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-2.dark.svg?v=3c366650e7",
      "caption": "T＝Z÷√(V÷9) を2乗すると T²＝(Z²÷1)÷(V÷9)。Z² は χ²(1) なので、T² は F(1, 9)（分子の自由度1：n₁＝2、分母の自由度9：n₂＝10）に従う。"
     }
@@ -28107,13 +28107,13 @@
    "figures": [
     {
      "id": "FIG-LAB-clt-rel-lln-clt-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-2.svg?v=18b2f1ffd4",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-2.svg?v=cf73e58d63",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-2.dark.svg?v=2c7b97e4bf",
      "caption": "5人分の平均。X̄ は 5分のまわりに寄り、X̄ の標準偏差は 5÷√5≒2.24分。n を増やすほど幅は縮み、5分から1分以上離れる確率は 0 に近づく。"
     },
     {
      "id": "FIG-LAB-clt-rel-lln-clt-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-3.svg?v=6c61af674d",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-3.svg?v=cb099510b4",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-clt-rel-lln-clt-tour-3.dark.svg?v=488be1946a",
      "caption": "20人分の平均。幅は 1.12分まで縮み、形は同じ平均・幅の正規分布（点線）とかなり重なる。歪み（歪度）は 2÷√20≒0.45。"
     }
@@ -28408,13 +28408,13 @@
    "figures": [
     {
      "id": "FIG-LAB-est-rel-unb-cons-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.svg?v=a7722ab95f",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.svg?v=58875fe8cd",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.dark.svg?v=738116c198",
      "caption": "n を 50 にすると、標本平均の標準誤差は 1.41 まで縮むが、最初の1個は 10 のまま。最初の1個は不偏だが、n を増やしても母平均に近づかない（一致しない）。"
     },
     {
      "id": "FIG-LAB-est-rel-unb-cons-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.svg?v=604d81e282",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.svg?v=504adb3feb",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.dark.svg?v=8924e30853",
      "caption": "分散 σ²＝4 を n で割る v で推し量ると、n＝5 で偏りは −0.8。不偏ではない。"
     }
@@ -28704,8 +28704,8 @@
    "figures": [
     {
      "id": "FIG-U29-r2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.svg?v=d39f4cfb39",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.dark.svg?v=f8712c0e58",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.svg?v=003541a0a3",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-r2.dark.svg?v=cce371e441",
      "caption": "例題Aの5週。平均からの偏差の2乗の和 SST＝10 のうち、回帰直線の残差として残ったのが SSE＝1.9。R²＝1−1.9÷10＝0.81 は、相関係数0.9 の2乗と同じ"
     }
    ]
@@ -28728,7 +28728,7 @@
    "figures": [
     {
      "id": "FIG-U29-slope",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.svg?v=80ad40e878",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.svg?v=878193c159",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.dark.svg?v=bef6bf24e6",
      "caption": "例題Aの5週（丸）と店Pの5週（四角）。どちらも相関係数は0.9 だが、店Pは y の標準偏差が x の2倍で、回帰直線の傾きも2倍"
     }
@@ -28752,7 +28752,7 @@
    "figures": [
     {
      "id": "FIG-U29-slope",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.svg?v=80ad40e878",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.svg?v=878193c159",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U29-slope.dark.svg?v=bef6bf24e6",
      "caption": "例題Aの5週（丸）と店Pの5週（四角）。どちらも相関係数は0.9 だが、店Pは y の標準偏差が x の2倍で、回帰直線の傾きも2倍"
     }
@@ -28775,7 +28775,7 @@
    "figures": [
     {
      "id": "FIG-U30-adjr2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U30-adjr2.svg?v=53733c4d6c",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U30-adjr2.svg?v=ea773863d6",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U30-adjr2.dark.svg?v=1ad86a997e",
      "caption": "20日のデータで、説明変数2つのモデル A と、A に3つを足した5つのモデル B。R² は B の方が高いが、自由度調整済み R² は A の方が高い"
     }
@@ -28798,7 +28798,7 @@
    "figures": [
     {
      "id": "FIG-U07-cov",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U07-cov.svg?v=72fc0e659f",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U07-cov.svg?v=875c0838e3",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U07-cov.dark.svg?v=374ac4a2ec",
      "caption": "売場A（横）と売場C（縦）の同じ日の販売数。平均の点からの偏差の積を長方形にした。同じ向きに動く5日では、長方形がみな正の側に来る"
     }
@@ -29106,19 +29106,19 @@
    "figures": [
     {
      "id": "FIG-LAB-count-rel-perm-comb-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-1.svg?v=0c18f444c9",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-1.svg?v=5015b54143",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-1.dark.svg?v=ea94528cac",
      "caption": "6人から2人を、役割を区別して並べる。1人目は6通り、2人目は残りの5通りで、6×5＝30 通り。"
     },
     {
      "id": "FIG-LAB-count-rel-perm-comb-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-2.svg?v=9c866fa586",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-2.svg?v=b8e98846d0",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-2.dark.svg?v=3de4cadce2",
      "caption": "区別したときの帯1本（A→B と B→A）が、役割を区別しないと 1つの組 {A,B} になる。どの組も 2!＝2 回ずつ数えていたので、30÷2＝15 通り。"
     },
     {
      "id": "FIG-LAB-count-rel-perm-comb-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-3.svg?v=60cd9a82d1",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-3.svg?v=b794296e79",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-comb-tour-3.dark.svg?v=98bd5aa57c",
      "caption": "3人を選ぶと、1つの組の中の並べ方は 3!＝6 通り。順列 120 通りを 6 で割ると、組合せは 20 通り。"
     }
@@ -29221,13 +29221,13 @@
    "figures": [
     {
      "id": "FIG-LAB-count-rel-perm-fact-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-1.svg?v=1036d06565",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-1.svg?v=9a6a1fc6cd",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-1.dark.svg?v=bb73f19e87",
      "caption": "4人から何人かを役割を区別して並べる。1人なら 4 通り、2人なら 4×3＝12 通り。"
     },
     {
      "id": "FIG-LAB-count-rel-perm-fact-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-2.svg?v=93eb62c219",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-2.svg?v=4f7e014b07",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-count-rel-perm-fact-tour-2.dark.svg?v=3f672d1576",
      "caption": "選ぶ人数を増やす。3人で 4×3×2＝24 通り。4人目は残った1人に決まり、選ぶ余地がない（×1）ので、全員を並べても 24 通りのまま。全員を並べる ₄P₄ は 4!。"
     }
@@ -35337,6 +35337,195 @@
      "text": "1人ずつ互いに影響しないなら Σ(O−E)²÷E の平均は 5（区分の数−1）だが、家族の2人が同じ答えだと度数のばらつきが2倍になり、平均は約 10 になる。χ²(5) の 11.07 で判定すると、H₀ が正しいのに約 37% で棄却する。家族の大きさが 1 なら差は出ない"
     }
    ]
+  },
+  {
+   "id": "stats2:EXP-survey",
+   "version": 1,
+   "title": "標本調査 実験室",
+   "question": "選び方は何を保証し、何を保証しない？",
+   "model": "survey",
+   "themes": [
+    {
+     "id": "town",
+     "name": "町の世帯",
+     "unit": "千円・世帯",
+     "item": "個（標本）",
+     "story": "町の世帯から一部を選んで、購入額の平均や賛成の割合を推し量る。選び方で、推定値の分布の中心とばらつきがどう変わるかを見る。"
+    }
+   ],
+   "catalog": [
+    {
+     "id": "A",
+     "title": "偏りと標本誤差",
+     "items": [
+      {
+       "id": "stats2:survey-A-01",
+       "title": "名簿に載っていない世帯がある。選ぶ世帯を 20 から 160 に増やすと、標本平均の分布の中心と町の平均の差は？",
+       "finds": "標本平均の分布の中心は名簿の 180 世帯の平均で、町の 240 世帯の平均からずれる（偏り）。選ぶ世帯を増やすとばらつき（標準誤差）は小さくなるが、中心の差は変わらない。名簿の 180 世帯を全部調べるとばらつきは 0 になり、差は残る",
+       "concept": "stats2:TERM-frame",
+       "related": [
+        "stats2:TERM-bias",
+        "stats2:TERM-sampling-error"
+       ],
+       "predict": "選ぶ世帯を 20 から 160 に増やしたときの、標本平均の分布の中心と町の平均の差（変わらない・小さくなる・大きくなる）",
+       "operate": "取る標本の個数（20 世帯と 160 世帯を同じ個数ずつ）と、観察で選ぶ世帯の数（20〜180）",
+       "judge": "偏りは名簿の外の世帯を別に選んで重みで合わせれば消せる。名簿に載っていない 60 世帯からも別に 20 世帯を選び、名簿の側を 0.75、載っていない側を 0.25 の重みで合わせると、推定の中心が町の平均になる理由を言える",
+       "open": "frame"
+      }
+     ]
+    },
+    {
+     "id": "B",
+     "title": "層化",
+     "items": [
+      {
+       "id": "stats2:survey-B-01",
+       "title": "大家族と、それ以外の世帯から 10 世帯ずつ選んだ。20 世帯をそのまま平均すると、町の平均と比べて？",
+       "finds": "同じ数ずつ選ぶと大家族を選びすぎるので、そのまま平均した値の分布の中心は約 27.5 千円で、町の平均 17.5 千円より大きい側にずれる。層の割合（0.1・0.9）で重みを付けると中心は 17.5 千円",
+       "concept": "stats2:TERM-strat-sampling",
+       "related": [
+        "stats2:TERM-bias"
+       ],
+       "predict": "20 世帯をそのまま平均した値の分布の中心（ほぼ同じ・小さい側にずれる・大きい側にずれる）",
+       "operate": "取る標本の個数と、観察で大家族から選ぶ数（2〜18。合わせて 20）",
+       "judge": "層の大きさに比例した数を選ぶと、そのまま平均しても重みを付けた平均と同じになる。大家族から 2 世帯・それ以外から 18 世帯のとき、そのまま平均した値の中心を求め、理由を言える",
+       "open": "weight"
+      },
+      {
+       "id": "stats2:survey-B-02",
+       "title": "地区で分けて選ぶ（層化）と、同じ 20 世帯を町全体から選ぶより、ばらつきは？",
+       "finds": "この町では、地区ごとに 10 世帯ずつ選ぶ層化の標準誤差は、町全体から単純無作為に選ぶより小さい（約 0.45 倍）。地区の間の差が層化のばらつきに入らず、地区の中のばらつきだけが効く。地区の差が 0 ならほぼ同じ",
+       "concept": "stats2:TERM-strat-sampling",
+       "related": [
+        "stats2:TERM-sampling-error"
+       ],
+       "predict": "層化の標準誤差を、町全体から単純無作為に選ぶときと比べると（小さい・ほぼ同じ・大きい）",
+       "operate": "取る標本の個数（層化と単純無作為を同じ個数ずつ）と、観察で2つの地区の平均の差（0〜8 千円）",
+       "judge": "層の中が似ていて層の間が違う分け方ほど層化が効く。地区で分けると層の中の標準偏差が約 2 千円、世帯の人数で分けると約 4 千円のとき、どちらで分けると標準誤差が小さいかを選び、理由を言える",
+       "open": "strat"
+      }
+     ]
+    },
+    {
+     "id": "C",
+     "title": "集落と系統",
+     "items": [
+      {
+       "id": "stats2:survey-C-01",
+       "title": "12 の町内会から 1 つを選び、20 世帯を全部調べる。20 世帯を町全体から選ぶより、ばらつきは？",
+       "finds": "この町では、集落抽出の標準誤差は単純無作為より大きい（約 2.1 倍）。同じ町内会の世帯は似ているので、20 世帯を調べても 1 町内会ぶんの情報しかない。町内会の傾向がなければほぼ同じ",
+       "concept": "stats2:TERM-cluster-sampling",
+       "related": [
+        "stats2:TERM-sampling-error"
+       ],
+       "predict": "集落抽出の標準誤差を、町全体から単純無作為に選ぶときと比べると（小さい・ほぼ同じ・大きい）",
+       "operate": "取る標本の個数（集落と単純無作為を同じ個数ずつ）と、観察で町内会の傾向の強さ（0・中・強）",
+       "judge": "集落抽出の分散は集落の平均どうしの違いだけで決まる。町内会を 2 つ選んで全部（40 世帯）調べると、1 つのときと比べて標準誤差が約 0.67 倍になることを求められる",
+       "open": "cluster"
+      },
+      {
+       "id": "stats2:survey-C-02",
+       "title": "班ごとに並んだ名簿から 5 世帯おきに選ぶ。48 世帯を単純無作為に選ぶより、ばらつきは？",
+       "finds": "系統抽出は、5 つの開始点を大きさの等しい集落とみた集落抽出（1 つを選ぶ）。並びの周期（5）が間隔と合うので、班長ばかり、または班長なしの標本になり、標準誤差は単純無作為より大きい。中心は町の平均のまま。名簿を五十音順に並べ替えると、単純無作為とほぼ同じ",
+       "concept": "stats2:TERM-systematic-sampling",
+       "related": [
+        "stats2:TERM-cluster-sampling",
+        "stats2:TERM-sampling-error"
+       ],
+       "predict": "系統抽出の標準誤差を、単純無作為に選ぶときと比べると（大きい・ほぼ同じ・小さい）",
+       "operate": "取る標本の個数と、観察で名簿の並び（班ごと・五十音順）",
+       "judge": "名簿の並びに周期があり、間隔と合うと系統抽出が大きく揺れる。名簿の並びを見て、並べ替えてから選ぶべき名簿かを決められる",
+       "open": "period"
+      }
+     ]
+    },
+    {
+     "id": "D",
+     "title": "選ばれる確率",
+     "items": [
+      {
+       "id": "stats2:survey-D-01",
+       "title": "4 つの校区から 2 つを選び、選んだ校区で 10 世帯ずつ選ぶ。30 世帯の校区の世帯が選ばれる確率は？",
+       "finds": "1 世帯が選ばれる確率は (2/4)×(10/校区の世帯の数)。30 世帯の校区は 1/6、60 世帯は 1/12、90 世帯は 1/18。同じ数ずつ選ぶと、小さい校区の世帯ほど選ばれやすい",
+       "concept": "stats2:TERM-multistage-sampling",
+       "related": [
+        "stats2:TERM-random-sampling"
+       ],
+       "predict": "30 世帯の校区の世帯が選ばれる確率（1/3・1/6・1/12）",
+       "operate": "取る標本の個数と、観察で校区ごとの「選ばれた世帯の数÷（校区の世帯の数×標本の個数）」",
+       "judge": "2 段の選ばれる確率は段ごとの確率の積。校区の大きさに比例した数（30 世帯の校区から 5、60 から 10、90 から 15）を選ぶと、どの世帯も 1/12 になることを求められる",
+       "open": "incl"
+      }
+     ]
+    },
+    {
+     "id": "E",
+     "title": "前提と限界",
+     "items": [
+      {
+       "id": "stats2:survey-E-01",
+       "title": "賛成の世帯の方が答えてくれやすい。100 世帯を選んで聞くと、集まった答えの賛成の割合は？",
+       "finds": "答える確率がどの世帯も同じなら、集まった答えの割合の中心は 0.4。賛成の方が答えやすい（0.8・0.4）と、中心は約 0.57 で、答えやすい側にずれる。偏りは答える確率の差ではなく比で決まり、両方を半分（0.4・0.2）にしても約 0.57 のまま（答える世帯が減ってばらつきは大きくなる）",
+       "concept": "stats2:TERM-nonsampling-error",
+       "related": [
+        "stats2:TERM-bias"
+       ],
+       "predict": "集まった答えの賛成の割合の分布の中心（0.4 のまわり・0.4 より大きい所・0.4 より小さい所）",
+       "operate": "取る標本の個数（崩した側と、答える確率を両方 0.56 にした側を同じ個数ずつ）と、観察で賛成・反対の答える確率（0.2〜1）",
+       "judge": "無回答の偏りは答えやすさの比で決まる。賛成・反対の答える確率を両方半分（0.4・0.2）にしたときの中心を求め、回答率を上げるだけでは偏りが減らない理由を言える",
+       "open": "break:nonresp"
+      }
+     ]
+    },
+    {
+     "id": "F",
+     "title": "応用",
+     "items": [
+      {
+       "id": "stats2:survey-F-01",
+       "title": "無作為に選んだ 500 世帯と、偏り 0.02 の名簿から 5,000 世帯。本当の割合 ±0.03 に入ることが多いのは？",
+       "finds": "500 世帯は標準誤差約 0.022 で、±0.03 に入るのはおおよそ 83%。5,000 世帯は標準誤差約 0.007 で、中心が 0.02 ずれていてもおおよそ 93%。偏りが約 0.023 を超えると 500 世帯の方が多くなり、偏り 0.05 なら約 0.2%",
+       "concept": "stats2:TERM-bias",
+       "related": [
+        "stats2:TERM-sampling-error"
+       ],
+       "predict": "本当の割合 ±0.03 に入ることが多いのは（500 世帯・5,000 世帯・ほぼ同じ）",
+       "operate": "名簿の偏り（0〜0.1）",
+       "judge": "推定が本当の値に近いかは、偏りと標準誤差の両方で決まる。偏りが 0.03 の名簿なら、5,000 世帯より無作為の 500 世帯の方がよいことを、境目（約 0.023）から言える",
+       "open": "plan"
+      }
+     ]
+    }
+   ],
+   "links": {
+    "concepts": [
+     "stats2:TERM-random-sampling",
+     "stats2:TERM-frame",
+     "stats2:TERM-sampling-error",
+     "stats2:TERM-nonsampling-error",
+     "stats2:TERM-bias",
+     "stats2:TERM-strat-sampling",
+     "stats2:TERM-cluster-sampling",
+     "stats2:TERM-systematic-sampling",
+     "stats2:TERM-multistage-sampling",
+     "stats2:TERM-sample-prop"
+    ]
+   },
+   "counterexamples": [
+    {
+     "id": "nonresp",
+     "name": "賛成の世帯の方が答えてくれやすい",
+     "breaks": "答える確率が値によらない（どの要素も同じ確率 r で答える）",
+     "mechanism": {
+      "kind": "nonresp",
+      "agree": 0.8,
+      "disagree": 0.4
+     },
+     "concept": "stats2:TERM-nonsampling-error",
+     "story": "新しい直売所に賛成かを、名簿から選んだ世帯に聞く。賛成の世帯の方が答えてくれやすい。",
+     "text": "どの世帯も同じ確率で答えるなら、集まった答えの賛成の割合の中心は町の割合 0.4 のまま。賛成の世帯が 0.8、反対の世帯が 0.4 の確率で答えると、中心は約 0.57 にずれ、選ぶ世帯を増やしてもずれは残る。ずれは答える確率の比で決まり、両方を半分にしても変わらない"
+    }
+   ]
   }
  ],
  "walk_texts": {
@@ -37554,13 +37743,13 @@
    "figures": [
     {
      "id": "FIG-LAB-pois-rel-expo-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-1.svg?v=9e0810dcb1",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-1.svg?v=8720f48118",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-1.dark.svg?v=fb14be7544",
      "caption": "1時間に平均2件（λ＝2）。1時間に0件の確率は e⁻²≒0.135。"
     },
     {
      "id": "FIG-LAB-pois-rel-expo-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-2.svg?v=2fe0674b99",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-2.svg?v=330135a04d",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-pois-rel-expo-tour-2.dark.svg?v=dc763b9596",
      "caption": "時間 t を延ばすと λ＝2t が増え、0件の確率 e^(−2t) は小さくなる。"
     }
@@ -40792,6 +40981,269 @@
     {
      "source": {
       "title": "適合度では Eᵢ＝総数×pᵢ、クロス集計表では Eᵢⱼ＝行の合計×列の合計÷総数で、どちらも度数を c 倍すると c 倍になる。(cO−cE)²÷(cE)＝c(O−E)²÷E を足すと c 倍"
+     }
+    }
+   ]
+  },
+  {
+   "id": "stats2:CLM-77",
+   "label": "④-77",
+   "kind": "推定量の性質",
+   "statement": {
+    "text": "母集団（要素 N 個、平均 Ȳ）を調べるのに、要素 N_F 個（1≦N_F）・平均 Ȳ_F の抽出枠（重複や母集団の外の項目も1つずつ数え、どの項目にも値が1つ決まる）から、大きさ n（1≦n≦N_F）の標本を非復元の単純無作為抽出で選び、選んだ項目は全部値が得られるとき、標本平均 ȳ の期待値は Ȳ_F で、母集団の平均に対する偏り E(ȳ)−Ȳ＝Ȳ_F−Ȳ は n によらない（枠の全部を調べても残る）"
+   },
+   "teaching": {
+    "conclusion": true,
+    "proof": "扱う"
+   },
+   "version": 1,
+   "premises": {
+    "subjects": [
+     "stats2:TERM-frame",
+     "stats2:TERM-random-sampling"
+    ]
+   },
+   "conclusion": {
+    "subjects": [
+     "stats2:TERM-sample-mean"
+    ],
+    "predicates": [
+     "stats2:TERM-bias"
+    ]
+   },
+   "conditions": [
+    {
+     "text": "大きさ n のどの組み合わせも同じ確率で選ぶ（非復元の単純無作為抽出）",
+     "kind": "仮定",
+     "outside": "標本平均の期待値が枠の平均になるとは限らない（偏りは枠のずれのほかに、選び方からも加わりうる）",
+     "target": "claim"
+    }
+   ],
+   "grounds": [
+    {
+     "claim": "stats2:CLM-40"
+    },
+    {
+     "source": {
+      "title": "「単純無作為抽出の包含確率は n/N」で、枠のどの項目も標本に入る確率は n/N_F。ȳ＝Σ（入った項目の値）÷n なので、期待値の線形性で E(ȳ)＝Σ(n/N_F)yᵢ÷n＝Ȳ_F（N_F＝1 でも成り立つ）。母集団の平均を引くと E(ȳ)−Ȳ＝Ȳ_F−Ȳ で、n を含まない。Ȳ_F＝Ȳ なら偏りはない（枠が母集団と一致するときなど）",
+      "uses": [
+       "stats2:CLM-40"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stats2:CLM-78",
+   "label": "④-78",
+   "kind": "推定量の性質",
+   "statement": {
+    "text": "要素 N 個の母集団を H 個（H≧2）の層に分け（層 h の要素の数 N_h、平均 Ȳ_h、W_h＝N_h÷N）、各層で大きさ n_h（1≦n_h≦N_h）の標本を非復元の単純無作為抽出で層ごとに独立に選ぶとき、ȳ_st＝ΣW_h·ȳ_h（ȳ_h は層 h の標本平均）は母集団の平均 Ȳ＝ΣW_h·Ȳ_h の不偏推定量で、分散は ΣW_h²(1−n_h/N_h)S_h²÷n_h（S_h² は N_h≧2 の層で、層 h の値の N_h−1 で割った分散。N_h＝1 の層の項は 0）。分散は層の平均 Ȳ_h によらない（層ごとに値へ定数を足しても変わらない）"
+   },
+   "teaching": {
+    "conclusion": true,
+    "proof": "扱う"
+   },
+   "version": 1,
+   "premises": {
+    "subjects": [
+     "stats2:TERM-random-sampling"
+    ]
+   },
+   "conclusion": {
+    "subjects": [
+     "stats2:TERM-strat-sampling"
+    ],
+    "predicates": [
+     "stats2:TERM-sampling-error",
+     "stats2:TERM-unbiased"
+    ]
+   },
+   "conditions": [
+    {
+     "text": "各層で、その層の要素から大きさ n_h のどの組み合わせも同じ確率で選ぶ",
+     "kind": "仮定",
+     "outside": "ȳ_st が不偏になるとも、分散がこの式になるとも保証されない",
+     "target": "claim"
+    },
+    {
+     "text": "層どうしの選び方は互いに独立",
+     "kind": "仮定",
+     "outside": "不偏性は残る（期待値の線形性は独立を使わない）が、分散には層どうしの共分散の項が加わり、この式になるとは保証されない",
+     "target": "claim"
+    }
+   ],
+   "grounds": [
+    {
+     "claim": "stats2:CLM-40"
+    },
+    {
+     "claim": "stats2:CLM-54"
+    },
+    {
+     "claim": "stats2:CLM-13"
+    },
+    {
+     "source": {
+      "title": "「単純無作為抽出の包含確率は n/N」から、層ごとに E(ȳ_h)＝Ȳ_h（N_h＝1 でも）。期待値の線形性で E(ȳ_st)＝ΣW_hȲ_h＝Σ(N_h/N)Ȳ_h＝Ȳ。N_h≧2 の層では「単純無作為抽出の標本誤差の分散」で V(ȳ_h)＝(1−n_h/N_h)S_h²÷n_h、N_h＝1 の層では ȳ_h が決まって 0。層どうし独立なら共分散は 0（独立なら共分散が 0）なので、V(ȳ_st)＝ΣW_h²V(ȳ_h)。S_h² は層の中の偏差だけで決まるので、層の平均 Ȳ_h によらない",
+      "uses": [
+       "stats2:CLM-40",
+       "stats2:CLM-54",
+       "stats2:CLM-13"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stats2:CLM-79",
+   "label": "④-79",
+   "kind": "推定量の性質",
+   "statement": {
+    "text": "要素 N＝KM 個の母集団を、要素 M 個ずつの K 個（K≧2）の集落に分け（集落 k の平均 Ȳ_k）、大きさ m（1≦m≦K）の集落の標本を非復元の単純無作為抽出で選び、選んだ集落の要素を全部調べるとき、調べた要素の平均（選んだ集落の平均の平均）は母集団の平均 Ȳ の不偏推定量で、分散は (1−m/K)S_b²÷m（S_b²＝Σ(Ȳ_k−Ȳ)²÷(K−1)。集落の中のばらつきは入らない）"
+   },
+   "teaching": {
+    "conclusion": true,
+    "proof": "扱う"
+   },
+   "version": 1,
+   "premises": {
+    "subjects": [
+     "stats2:TERM-random-sampling"
+    ]
+   },
+   "conclusion": {
+    "subjects": [
+     "stats2:TERM-cluster-sampling"
+    ],
+    "predicates": [
+     "stats2:TERM-sampling-error",
+     "stats2:TERM-unbiased"
+    ]
+   },
+   "conditions": [
+    {
+     "text": "集落の大きさ M がどれも等しい",
+     "kind": "仮定",
+     "outside": "調べた要素の平均が不偏になるとは保証されない（大きさの違う集落では、大きい集落の要素の割合が標本で変わる）",
+     "target": "claim"
+    },
+    {
+     "text": "大きさ m のどの集落の組み合わせも同じ確率で選ぶ",
+     "kind": "仮定",
+     "outside": "調べた要素の平均が不偏になるとも、分散がこの式になるとも保証されない",
+     "target": "claim"
+    }
+   ],
+   "grounds": [
+    {
+     "claim": "stats2:CLM-54"
+    },
+    {
+     "source": {
+      "title": "集落を1つの単位とみて、値を集落の平均 Ȳ_k とする K 個の枠に「単純無作為抽出の標本誤差の期待値と分散」を当てる。集落の大きさが等しいので、調べた要素の平均は選んだ集落の平均の平均で、その期待値は ΣȲ_k÷K＝Ȳ、分散は (1−m/K)S_b²÷m",
+      "uses": [
+       "stats2:CLM-54"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stats2:CLM-80",
+   "label": "④-80",
+   "kind": "等しい",
+   "statement": {
+    "text": "要素が K 個の単位のちょうど1つずつに属する2段の抽出で、1段目に K 個の単位から m 個（1≦m≦K）を非復元の単純無作為抽出で選び、選んだ単位 k の中で、その単位の要素 M_k 個から n_k 個（1≦n_k≦M_k。単位ごとに前もって決めた数）を非復元の単純無作為抽出で選ぶとき、単位 k に属する要素が標本に入る確率は (m/K)×(n_k/M_k)"
+   },
+   "teaching": {
+    "conclusion": true,
+    "proof": "扱う"
+   },
+   "version": 1,
+   "premises": {
+    "subjects": [
+     "stats2:TERM-random-sampling"
+    ]
+   },
+   "conclusion": {
+    "subjects": [
+     "stats2:TERM-multistage-sampling"
+    ],
+    "predicates": [
+     "stats2:TERM-prob"
+    ]
+   },
+   "conditions": [
+    {
+     "text": "2段目の選び方は、1段目にどの単位が選ばれたかによらず、選んだ単位の中で大きさ n_k のどの組み合わせも同じ確率で選ぶ",
+     "kind": "仮定",
+     "outside": "要素の選ばれる確率が (m/K)×(n_k/M_k) になるとは保証されない（2段目で人が選ぶと、確率が決まらない）",
+     "target": "claim"
+    }
+   ],
+   "grounds": [
+    {
+     "claim": "stats2:CLM-40"
+    },
+    {
+     "claim": "stats2:CLM-33"
+    },
+    {
+     "source": {
+      "title": "要素が属する単位はちょうど1つなので、要素が標本に入るのは、その単位 k が1段目で選ばれ、かつ2段目で選ばれるとき。単純無作為抽出の包含確率（n/N）で、1段目に単位 k が入る確率は m/K、選ばれたもとで要素が入る確率は n_k/M_k。乗法定理で掛ける",
+      "uses": [
+       "stats2:CLM-40",
+       "stats2:CLM-33"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stats2:CLM-81",
+   "label": "④-81",
+   "kind": "推定量の性質",
+   "statement": {
+    "text": "要素 N 個（N≧1）の抽出枠（ある性質をもつ要素の割合 p）から大きさ n（1≦n≦N）の標本を非復元の単純無作為抽出で選び、選んだ要素が互いに独立に確率 r（0＜r≦1）で答える（答えない要素は無回答）とき、起こりうる（確率が正の）答えた要素の数 m（m≧1）を決めたもとで、答えた要素は枠からの大きさ m の単純無作為抽出になり、答えた要素の中のその性質の割合の期待値は p（無回答によるずれの期待値は0）"
+   },
+   "teaching": {
+    "conclusion": true,
+    "proof": "扱う"
+   },
+   "version": 1,
+   "premises": {
+    "subjects": [
+     "stats2:TERM-frame",
+     "stats2:TERM-random-sampling"
+    ]
+   },
+   "conclusion": {
+    "subjects": [
+     "stats2:TERM-sample-prop"
+    ],
+    "predicates": [
+     "stats2:TERM-nonsampling-error"
+    ]
+   },
+   "conditions": [
+    {
+     "text": "答える確率が値によらない（どの要素も同じ確率 r で答える）",
+     "kind": "仮定",
+     "outside": "答えた要素は枠からの単純無作為抽出にならず、答えた中の割合の期待値は p とは限らない。性質をもつ要素が r₁、もたない要素が r₀（p·r₁＋(1−p)·r₀＞0）で答えると、答えた中の割合は、n（とそれ以上の N）が大きいとき p·r₁÷(p·r₁＋(1−p)·r₀) のまわりに集まる（有限のときの期待値ではない）。r₁≠r₀ かつ 0＜p＜1 なら、選ぶ数を増やしてもずれは残り、p を決めればずれは r₁ と r₀ の比で決まる",
+     "target": "claim"
+    }
+   ],
+   "grounds": [
+    {
+     "claim": "stats2:CLM-40"
+    },
+    {
+     "source": {
+      "title": "答えるかどうかは値によらず互いに独立なので、選んだ n 個のうちどの m 個が答えるかは、m を決めたもとで、どの組み合わせも同じ確率。選んだ n 個が枠からの単純無作為抽出なので、答えた m 個も枠からの大きさ m の単純無作為抽出になる。「単純無作為抽出の包含確率は m/N」と期待値の線形性を性質の有無（1・0）の値に当てると、答えた中の割合の期待値は Σ(m/N)yᵢ÷m＝p（N＝1 でも成り立つ）",
+      "uses": [
+       "stats2:CLM-40"
+      ]
      }
     }
    ]

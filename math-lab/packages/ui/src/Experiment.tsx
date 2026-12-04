@@ -45,6 +45,7 @@ import { ProbEntry, type ProbDef } from "./ExperimentProb";
 import { BayesEntry, type BayesDef } from "./ExperimentBayes";
 import { ChisqEntry, type ChisqDef } from "./ExperimentChisq";
 import { SurveyEntry, type SurveyDef } from "./ExperimentSurvey";
+import { DoeEntry, type DoeDef } from "./ExperimentDoe";
 
 type Cond = { n: number; p: number };
 type Range = { min: number; max: number; step: number };
@@ -72,7 +73,8 @@ export type ExperimentDef =
   | ProbDef
   | BayesDef
   | ChisqDef
-  | SurveyDef;
+  | SurveyDef
+  | DoeDef;
 export type BinomDef = {
   id: string;
   version: number;
@@ -269,6 +271,15 @@ export function Experiment(props: Props) {
         ) : props.def.model === "data" ? (
           // データ構造と指標の実験室（stats2-course の issue 673）
           <DataEntry
+            def={props.def}
+            seed={props.seed}
+            onBack={props.onBack}
+            open={props.open}
+            found={(item) => foundOf(item as CatalogItem | undefined, props)}
+          />
+        ) : props.def.model === "doe" ? (
+          // 実験計画・分散分析の実験室（stats2-course の issue 695）
+          <DoeEntry
             def={props.def}
             seed={props.seed}
             onBack={props.onBack}

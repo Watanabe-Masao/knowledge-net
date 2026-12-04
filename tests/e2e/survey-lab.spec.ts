@@ -4,22 +4,15 @@
 //   端（名簿の全部・比例配分・地区の差 0・傾向なし・五十音順・答える確率が同じ）の文、図の字の実寸。
 // 想定する故障：偏りを n で小さくする・重みを付け忘れる・層化と単純無作為の比を逆にする・集落と単純無作為で世帯の数が違う・
 //   系統抽出を偏ると言う・2段の確率で1段目を忘れる・無回答の側と比べる側の答える数をそろえない・照らしが観察の条件で変わる。
-// 見つけ方：見本の読み込みを page.route で書き換え（教材の公開の前に画面を先に公開するため）、教材の定義の写し（tests/fixtures/survey-lab.json）を足す。
+// 見つけ方：見本（教材の公開データの写し）の実験室を開き、問いごとに予測 → 実験 → 観察を通す。
 // 既存との違い：engine の survey.test.ts は式と起こし方。ここは画面の問いの流れ。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { smallChartText } from "./sheet";
 
-const DEF = JSON.parse(readFileSync(new URL("../fixtures/survey-lab.json", import.meta.url), "utf8"));
 const X = encodeURIComponent("stats2:EXP-survey");
 
 const open = async (page: Page, q: string) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    d.experiments = [...(d.experiments ?? []).filter((e: { id: string }) => e.id !== DEF.id), DEF];
-    await r.fulfill({ json: d });
-  });
   await page.goto(`./?src=sample/stats2.json&x=${X}&q=${encodeURIComponent(`stats2:survey-${q}`)}`);
   return page.getByTestId("experiment");
 };

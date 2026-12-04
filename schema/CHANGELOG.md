@@ -76,6 +76,7 @@
 | 23 | 2026-12-04 | 実験室の model に `bayes`（ベイズの定理の実験室）を足し、その定義 `experimentBayes`（テーマは id・name・unit・item・story、links に relations も書ける、反例の mechanism＝corr〔prior・sens・fp・repeat。崩すのは病気でないもとでの2回の独立だけ〕）を足した（stats2-course の issue 685）。新しい model なので画面を先に公開する |
 | 24 | 2026-12-04 | 実験室の model に `chisq`（カイ二乗検定の実験室）を足し、その定義 `experimentChisq`（形は experimentBayes と同じ。反例の mechanism＝pair〔size：家族の大きさ 2〜5。家族の人はみな同じ区分に入り、どの区分に入る割合も H₀ のまま。崩すのは観測の独立だけ〕）（stats2-course の issue 688）。任意 |
 | 25 | 2026-12-04 | 実験室の model に `survey`（標本調査の実験室）を足し、その定義 `experimentSurvey`（形は experimentChisq と同じ。反例の mechanism＝nonresp〔agree・disagree：性質あり・なしの答える確率。崩すのは「答える確率が値によらない」だけ〕）（stats2-course の issue 691）。任意 |
+| 26 | 2026-12-04 | 実験室の model に `doe`（実験計画・分散分析の実験室）を足し、その定義 `experimentDoe`（形は experimentSurvey と同じ。反例の mechanism＝bigfirst〔規模の大きい店から処置に入れる。崩すのは割り付けの確率だけ〕）（stats2-course の issue 695）。任意 |
 
 ## v2（schema/kn-schema-v2.json）
 
