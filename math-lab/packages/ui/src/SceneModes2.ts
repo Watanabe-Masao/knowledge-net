@@ -1337,9 +1337,10 @@ const power: ModeDef = {
 /** 質的データの図（教材の統計図ラボの qual。stats2-course の issue 696）：同じ度数を棒・円・帯・パレート図で描く。
  *  状態の項目は教材のラボの約束（tool.yaml の qual：kind・n）と同じ。n は5つの部門の度数。割合・中心角・上位の累積は度数から求める */
 const QUAL_CATS = ["食品", "日用品", "衣料", "家電", "その他"];
+const QUAL_N0 = [45, 25, 15, 10, 5];
 const qual: ModeDef = {
   name: "質的データの図",
-  defaults: { kind: "bar", n: [45, 25, 15, 10, 5] },
+  defaults: { kind: "bar", n: QUAL_N0 },
   toggles: [
     {
       key: "kind",
@@ -1354,7 +1355,9 @@ const qual: ModeDef = {
   ],
   fields: QUAL_CATS.map((c, i) => ({ key: `n.${i}`, label: `${c}の度数`, chip: c, min: 0, max: 100, step: 1 })),
   draw(st) {
-    const n = QUAL_CATS.map((_, i) => Math.max(0, Math.round(getAt(st, `n.${i}`))));
+    // 度数を渡さない版（解説の set が空・kind だけ）は初めの度数で描く（ほかのモードの num(st, key, 既定) と同じ）
+    const s0 = Array.isArray(st.n) ? st : { ...st, n: QUAL_N0 };
+    const n = QUAL_CATS.map((_, i) => Math.max(0, Math.round(getAt(s0, `n.${i}`))));
     if (n.every((v) => v === 0))
       // 度数を全部 0 にすると割合が決まらない（0÷0）。図を描かず、数は「—」にする（円は合計 0 で描けない）
       return {

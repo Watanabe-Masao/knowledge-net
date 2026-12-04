@@ -33,6 +33,8 @@ describe("質的データの図（qual）", () => {
   it("食品を 0 にすると、いちばん多いは日用品。教材の版の項目 kind・n を受け取る", () => {
     expect(stat(drawScene("qual", { kind: "bar", n: [0, 25, 15, 10, 5] }), "topName")).toBe("日用品（45.5%）");
     expect(sceneKeys("qual")).toEqual(expect.arrayContaining(["kind", "n"]));
+    // 度数を渡さない版（解説の set が空）は初めの度数（45・25・15・10・5）で描く
+    expect(stat(drawScene("qual", { kind: "pie" }), "angle:0")).toBe("162°");
   });
   it("度数が全部 0 なら図を描かず、数は「—」（円は合計 0 で描けない。つまみを全部 0 にしても止まらない）", () => {
     for (const kind of ["bar", "pie", "band", "pareto"]) {
