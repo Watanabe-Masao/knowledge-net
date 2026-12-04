@@ -5,13 +5,11 @@
 // 問いの形：pair（2つのさいころの和）・union（偶数か4以上）・atleast（少なくとも1回の6）・cond（傘の人を見たら雨）・
 //   indep（偶数と分かったときの奇数）・urn（戻さずに取る2回目）・break:<反例>（雨が続きやすい）。
 // 数える語は問いごとに1つ：さいころは「回」、少なくとも1回は「組」（1組＝n 回振る）、傘は「日」、袋は「袋」（1袋＝5個を全部取り出す）、反例は「組」（1組＝n 日）。
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   anyOut,
   atLeastOnce,
   binomCdf,
-  countBand,
-  createRandom,
   dieEvents,
   markovAtLeastOnce,
   markovDays,
@@ -22,15 +20,15 @@ import {
   urnKthRed,
   urnOrder,
   urnSecondRedGiven,
-  type Random,
 } from "@math-lab/engine";
 import { FoundContext, LabShell } from "./labParts";
 import { about } from "./QuestionParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
-import { haptic, reduced } from "./motion";
-import { useRunner } from "./runner";
+import { haptic } from "./motion";
 import s from "./Experiment.module.css";
+import { bandLine, fmt, frac, pct1, sup, useRuns } from "./probParts";
+import { PLAN_FORMS, PlanQ, type PlanForm } from "./ExperimentProbPlan";
 
 export type ProbTheme = { id: string; name: string; icon?: string; unit: string; item?: string; story?: string };
 type CatalogItem = {
@@ -97,64 +95,6 @@ const RED = 2,
   ASK_K = 2; // urn：赤2・青3、2回目で聞く
 const DAYS_MAX = 10; // break：1組の日数の上限
 const ASK_DAYS = 4;
-
-const fmt = (v: number, d = 2) => String(Number(v.toFixed(d)));
-const pct1 = (p: number) => `${(p * 100).toFixed(1)}%`;
-/** 入る確率：99.95% 以上を 100.0% に丸めて見せない（⑦ の 2） */
-const pctIn = (p: number) => (p >= 0.9995 ? "99.9% より大きい" : pct1(p));
-const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
-const sup = (n: number) => String(n).replace(/\d/g, (d) => SUP[Number(d)]!);
-const frac = (v: number) => {
-  for (let q = 1; q <= 36; q++) {
-    const p = Math.round(v * q);
-    if (Math.abs(p / q - v) < 1e-9) return q === 1 ? String(p) : `${p}/${q}`;
-  }
-  return fmt(v, 3);
-};
-
-/** 取った記録を貯めるフック。1回ぶん（1回・1組・1日・1袋）ずつ step で記録に足す。大きい数はコマ送りで見せる */
-function useRuns<R>(seed: number, init: () => R, step: (r: Random, rec: R) => void) {
-  const rng = useRef(createRandom(seed));
-  const rec = useRef<R>(init());
-  const [n, setN] = useState(0);
-  const { start, stop } = useRunner();
-  const draw = (m: number) => {
-    for (let i = 0; i < m; i++) step(rng.current, rec.current);
-    setN((c) => c + m);
-  };
-  useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const run = (c: number) => {
-    stop();
-    if (c <= 10 || reduced()) return draw(c);
-    let done = 0;
-    const per = Math.ceil(c / 10);
-    start(() => {
-      const m = Math.min(per, c - done);
-      done += m;
-      draw(m);
-      return done >= c;
-    }, 45);
-  };
-  const clear = () => {
-    stop();
-    rng.current = createRandom(seed);
-    rec.current = init();
-    setN(0);
-  };
-  /** 同じ種から起こし直す（条件を変えたとき。いまの数だけ、すぐに） */
-  const redo = (c: number) => {
-    clear();
-    for (let i = 0; i < c; i++) step(rng.current, rec.current);
-    setN(c);
-  };
-  return { n, rec: rec.current, run, clear, redo, halt: stop };
-}
-
-/** 揺れの範囲の1行：k 回（組・日・袋）のうち確率 p で起きる数の範囲を、割合で */
-function bandLine(name: string, k: number, p: number) {
-  const b = countBand(k, p);
-  return { text: `${name}：${fmt(b.lo / k, 3)}〜${fmt(b.hi / k, 3)}（入る確率 ${pctIn(b.prob)}）`, out: 1 - b.prob };
-}
 
 type QProps = { def: ProbDef; item?: CatalogItem; seed?: number; onBack?: () => void };
 
@@ -1036,7 +976,10 @@ export function ProbEntry(props: {
       items: g.items
         .filter((it) => !it.retired)
         .map((it) =>
-          it.open && ((PROB_FORMS as readonly string[]).includes(it.open) || cxOf(it.open))
+          it.open &&
+          ((PROB_FORMS as readonly string[]).includes(it.open) ||
+            (PLAN_FORMS as readonly string[]).includes(it.open) ||
+            cxOf(it.open))
             ? {
                 id: it.open,
                 key: short(it.id),
@@ -1064,9 +1007,16 @@ export function ProbEntry(props: {
     : (PROB_FORMS as readonly string[]).includes(pick)
       ? (pick as ProbForm)
       : "pair";
+  // 応用の段 F（plan・replan）は別の画面。replan は E-01 の反例（雨が続きやすい町）をそのまま使う
+  const plan = (PLAN_FORMS as readonly string[]).includes(pick) ? (pick as PlanForm) : undefined;
+  const streak = def.counterexamples?.find((c) => c.mechanism.kind === "streak");
   return (
     <FoundContext.Provider value={props.found?.(item)}>
-      <ProbQ key={pick} def={def} item={item} seed={props.seed} onBack={back} form={form} cx={cx} />
+      {plan ? (
+        <PlanQ key={pick} def={def} item={item} seed={props.seed} onBack={back} form={plan} cx={streak} />
+      ) : (
+        <ProbQ key={pick} def={def} item={item} seed={props.seed} onBack={back} form={form} cx={cx} />
+      )}
     </FoundContext.Provider>
   );
 }
