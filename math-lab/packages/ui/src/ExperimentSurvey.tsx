@@ -9,6 +9,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
   anyOut,
+  countBand,
   clusterDraw,
   clusterVar,
   createRandom,
@@ -105,6 +106,7 @@ const PLAN_P = 0.4,
 const SCH_PICK = 2,
   SCH_N = 10; // incl：4 校区から 2、10 世帯ずつ
 
+const OUT2 = 2 * normalCdf(-2); // 正規の近似で ±2 標準誤差の外に出る確率（約 4.55%）
 const f1 = (v: number) => fmt(v, 1);
 const f2 = (v: number) => fmt(v, 2);
 const f3 = (v: number) => fmt(v, 3);
@@ -510,8 +512,10 @@ export function SurveyQ({
         const a = A.rec.map((sd) => est.resp(sd, ra, rd)).filter((x): x is number => x !== null);
         const b = B.rec.map((sd) => est.resp(sd, equalR, equalR)).filter((x): x is number => x !== null);
         const p = E_AGREE / E_TOWN;
-        const mA = (E_N * (p * ra + (1 - p) * rd)) | 0 || 1,
-          mB = (E_N * equalR) | 0 || 1;
+        // 答える世帯の数の期待値（丸める）。答えた世帯は 500 世帯からの単純無作為抽出の形（④-81）なので、有限母集団修正を入れる
+        const mA = Math.max(1, Math.round(E_N * (p * ra + (1 - p) * rd))),
+          mB = Math.max(1, Math.round(E_N * equalR));
+        const fpc = (m: number) => (E_TOWN - m) / (E_TOWN - 1);
         const cA = respondCenter(p, ra, rd);
         return {
           a,
@@ -520,10 +524,10 @@ export function SurveyQ({
           bName: `どの世帯も ${f2(equalR)} で答える`,
           thA: cA,
           thB: p,
-          seA: Math.sqrt((cA * (1 - cA)) / mA),
-          seB: Math.sqrt((p * (1 - p)) / mB),
-          lo: 0.1,
-          hi: 0.9,
+          seA: Math.sqrt(((cA * (1 - cA)) / mA) * fpc(mA)),
+          seB: Math.sqrt(((p * (1 - p)) / mB) * fpc(mB)),
+          lo: 0,
+          hi: 1,
         };
       }
     }
@@ -597,7 +601,7 @@ export function SurveyQ({
       );
     } else if (form === "weight") {
       const xs = A.rec.map((sd) => est.weight(sd, K_BIG).naive);
-      now = strip(xs, 12, 34, "sv-strip-a", "20 世帯をそのまま平均した値");
+      now = strip(xs, 12, 40, "sv-strip-a", "20 世帯をそのまま平均した値");
     } else {
       const hits = SCHOOL_SIZES.map(() => 0);
       for (const sd of A.rec) for (const k of est.incl(sd)) hits[k]! += 1;
@@ -711,7 +715,7 @@ export function SurveyQ({
               "sv-got-1",
               `${sd.aName}：中心`,
               f2(meanOf(sd.a)),
-              `${form === "break" ? "約 " : ""}${f2(sd.thA)}${sd.town !== undefined ? `（町の平均 ${f1(sd.town)}）` : ""}`,
+              `${form === "break" && Math.abs(ra - rd) > 1e-9 ? "約 " : ""}${f2(sd.thA)}${sd.town !== undefined ? `（町の平均 ${f1(sd.town)}）` : ""}`,
             ),
             tile(
               "sv-got-2",
@@ -721,8 +725,8 @@ export function SurveyQ({
             ),
           ]
         : [
-            tile("sv-got-1", `${sd.aName}：標準偏差`, f2(sdOf(sd.a)), `標準誤差 ${f2(sd.seA)}`),
-            tile("sv-got-2", `${sd.bName}：標準偏差`, f2(sdOf(sd.b)), `標準誤差 ${f2(sd.seB)}`),
+            tile("sv-got-1", `${sd.aName}：推定値の標準偏差`, f2(sdOf(sd.a)), `標準誤差 ${f2(sd.seA)}`),
+            tile("sv-got-2", `${sd.bName}：推定値の標準偏差`, f2(sdOf(sd.b)), `標準誤差 ${f2(sd.seB)}`),
           ];
       const marks = (th: number) => [
         { x: th, name: "th", strong: true },
@@ -738,25 +742,27 @@ export function SurveyQ({
         </section>
       );
       // 揺れの行：中心は平均の正規の近似、標準偏差は標本の標準偏差の近似（2つの側は別々に起こしたので余事象）
+      // 標準誤差が 0（名簿の全部を調べた）の行は外に出ない
+      const outOf = (se: number) => (se > 1e-12 ? OUT2 : 0);
       const rows = center
         ? [
             {
               text: `${sd.aName}の中心：${f2(sd.thA - (2 * sd.seA) / Math.sqrt(k))}〜${f2(sd.thA + (2 * sd.seA) / Math.sqrt(k))}`,
-              out: 0.046,
+              out: outOf(sd.seA),
             },
             {
               text: `${sd.bName}の中心：${f2(sd.thB - (2 * sd.seB) / Math.sqrt(k))}〜${f2(sd.thB + (2 * sd.seB) / Math.sqrt(k))}`,
-              out: 0.046,
+              out: outOf(sd.seB),
             },
           ]
         : [
             {
               text: `${sd.aName}の標準偏差：${f2(sd.seA * (1 - 2 / Math.sqrt(2 * (k - 1))))}〜${f2(sd.seA * (1 + 2 / Math.sqrt(2 * (k - 1))))}`,
-              out: 0.046,
+              out: outOf(sd.seA),
             },
             {
               text: `${sd.bName}の標準偏差：${f2(sd.seB * (1 - 2 / Math.sqrt(2 * (k - 1))))}〜${f2(sd.seB * (1 + 2 / Math.sqrt(2 * (k - 1))))}`,
-              out: 0.046,
+              out: outOf(sd.seB),
             },
           ];
       band = (
@@ -789,13 +795,20 @@ export function SurveyQ({
         notes.push(`比：${f2(sd.seA / sd.seB)} 倍（理論の標準誤差の比）`);
       }
       switch (form) {
-        case "frame":
+        case "frame": {
+          // 2つの中心の差：理論では 0。別々に起こした平均どうしなので、差の目安は ±2√(seA²＋seB²)÷√k
+          const dh = (2 * Math.sqrt(sd.seA ** 2 + sd.seB ** 2)) / Math.sqrt(k);
           notes.push(
-            `選ぶ世帯を増やすと広がりは小さくなる（標準誤差 ${f2(sd.seA)} → ${f2(sd.seB)}）が、中心は名簿の平均 ${f1(frameMean)} のまま。町の平均との差 ${f1(frameMean - townMean)} は残る`,
+            `2つの中心の差は理論では 0 で、いまは ${f2(meanOf(sd.b) - meanOf(sd.a))}。${k.toLocaleString()} 個ずつでは、理論どおりでも ±${f2(dh)} くらいは違って見える（その外に出るのは約 ${fmt(OUT2 * 100, 1)}%）。差の向きは半々で、「小さくなった」「大きくなった」のどちらにも見える`,
           );
-          if (nBig === 180) notes.push("名簿の 180 世帯を全部調べると広がりは 0 になる。それでも町の平均との差は残る");
+          notes.push(
+            `選ぶ世帯を増やすとばらつきは小さくなる（標準誤差 ${f2(sd.seA)} → ${f2(sd.seB)}）が、中心は名簿の平均 ${f1(frameMean)} のまま。町の平均との差 ${f1(frameMean - townMean)} は残る`,
+          );
+          if (nBig === 180)
+            notes.push("名簿の 180 世帯を全部調べるとばらつき（標準誤差）は 0 になる。それでも町の平均との差は残る");
           ctrl = slider("2つ目の側で選ぶ世帯", nBig, (v) => setNBig(v), 20, 180, 20, "sv-n", `${nBig} 世帯`);
           break;
+        }
         case "strat":
           notes.push(
             diff === 0
@@ -836,7 +849,7 @@ export function SurveyQ({
           notes.push(
             Math.abs(ra - rd) < 1e-9
               ? "答える確率が同じなら、答えた世帯は選んだ世帯からの単純無作為抽出になり、中心は 0.4"
-              : `ずれは答える確率の比（${f2(ra / rd)}）で決まる。中心は約 ${f2(respondCenter(E_AGREE / E_TOWN, ra, rd))}。比が同じなら、両方を半分にしても変わらない（答える世帯が減って広がりは大きくなる）`,
+              : `ずれは答える確率の比（${f2(ra / rd)}）で決まる。中心は約 ${f2(respondCenter(E_AGREE / E_TOWN, ra, rd))}。比が同じなら、両方を半分にしても変わらない（答える世帯が減ってばらつきは大きくなる）`,
           );
           ctrl = (
             <>
@@ -881,7 +894,7 @@ export function SurveyQ({
           {strip(
             res.map((x) => x.naive),
             12,
-            34,
+            40,
             "sv-strip-a",
             "そのまま平均した値",
             [
@@ -892,7 +905,7 @@ export function SurveyQ({
           {strip(
             res.map((x) => x.weighted),
             12,
-            34,
+            40,
             "sv-strip-b",
             "重みを付けた平均",
             [{ x: houseMean, name: "th", strong: true }],
@@ -907,21 +920,60 @@ export function SurveyQ({
           ? "大家族 2・それ以外 18 は層の大きさ（0.1・0.9）に比例した配分。そのまま平均しても重みを付けた平均と同じ中心になる"
           : `大家族は町の 0.1 なのに、20 世帯の ${f2(kBig / N_SMALL)} を占める。そのまま平均すると大家族に引っ張られる`,
       );
+      {
+        // 2枚のタイルは同じ記録から出すので、どちらかが外に出るのは最大で和
+        const k = res.length;
+        const seN = Math.sqrt(
+          (kBig / N_SMALL) ** 2 * srsVar(house[0]!, kBig) +
+            ((N_SMALL - kBig) / N_SMALL) ** 2 * srsVar(house[1]!, N_SMALL - kBig),
+        );
+        const seW = Math.sqrt(stratVar(house, [kBig, N_SMALL - kBig]));
+        const line = (name: string, th: number, se: number) =>
+          `${name}の中心：${f2(th - (2 * se) / Math.sqrt(k))}〜${f2(th + (2 * se) / Math.sqrt(k))}`;
+        band = (
+          <p className={s.muted} data-testid="sv-band">
+            理論どおりでも、取るたびに揺れる（{k.toLocaleString()} 個。ふつうはこの範囲。正規の近似）。2
+            行は同じ標本から出しているので、どちらかが外に出るのは最大で約{" "}
+            {(anyOut([OUT2, OUT2], true) * 100).toFixed(1)}%：
+            <span className={s.bandLine}>{line("そのまま平均", thN, seN)}</span>
+            <span className={s.bandLine}>{line("重みを付けた平均", houseMean, seW)}</span>
+          </p>
+        );
+      }
       ctrl = slider("大家族から選ぶ数", kBig, setKBig, 2, 18, 1, "sv-k", `${kBig} 世帯（それ以外 ${N_SMALL - kBig}）`);
     } else if (form === "incl") {
       const hits = SCHOOL_SIZES.map(() => 0);
       for (const sd of A.rec) for (const k of est.incl(sd)) hits[k]! += 1;
       const k = A.rec.length;
-      tiles = SCHOOL_SIZES.map((M, i) => {
-        const p = twoStageIncl(4, SCH_PICK, M, SCH_N);
-        const half = (2 * (SCH_N / M) * 0.5) / Math.sqrt(k); // 選ばれる世帯の数 ÷ M は、確率 1/2 で 10/M、そうでなければ 0
-        return tile(
+      tiles = SCHOOL_SIZES.map((M, i) =>
+        tile(
           `sv-got-${i + 1}`,
           `${M} 世帯の校区：選ばれた割合`,
           f3(hits[i]! / (M * k)),
-          `${f3(p)}（ずれの目安 ±${f3(half)}）`,
-        );
-      });
+          f3(twoStageIncl(4, SCH_PICK, M, SCH_N)),
+        ),
+      );
+      // 校区が選ばれた標本の数は二項分布 B(k, 2/4)。選ばれた割合＝(10/M)×（選ばれた標本の数）÷k。4 行は同じ記録から出すので最大で和
+      const b = countBand(k, SCH_PICK / 4);
+      band = (
+        <p className={s.muted} data-testid="sv-band">
+          理論どおりでも、取るたびに揺れる。ふつうはこの範囲（校区が選ばれた標本の数が二項分布 B({k.toLocaleString()},
+          1/2) の {b.lo}〜{b.hi} 個に入る確率 {fmt(b.prob * 100, 1)}%）。4
+          行は同じ標本から出しているので、どれかが外に出るのは最大で約{" "}
+          {(
+            anyOut(
+              SCHOOL_SIZES.map(() => 1 - b.prob),
+              true,
+            ) * 100
+          ).toFixed(1)}
+          %：
+          {SCHOOL_SIZES.map((M) => (
+            <span key={M} className={s.bandLine}>
+              {M} 世帯の校区：{f3(((SCH_N / M) * b.lo) / k)}〜{f3(((SCH_N / M) * b.hi) / k)}
+            </span>
+          ))}
+        </p>
+      );
       notes.push(
         `選ばれた割合＝選ばれた世帯の数÷（校区の世帯の数×標本の個数）。校区が選ばれる確率 ${SCH_PICK}/4 と、校区の中で選ばれる確率 ${SCH_N}/校区の世帯の数 の積`,
       );
@@ -931,7 +983,7 @@ export function SurveyQ({
     } else {
       extra = planCard();
       notes.push(
-        `${PLAN_N2.toLocaleString()} 世帯の方が多いのは、偏りが約 ${fmt(planCross(), 3)} より小さいとき。偏り 0.05 なら ${pct(inP(0.05, se2))}`,
+        `${PLAN_N2.toLocaleString()} 世帯の方が多いのは、偏りが約 ${fmt(planCross(), 3)} より小さいとき。偏り 0.05 ならおおよそ ${pct(inP(0.05, se2))}（正規の近似）`,
       );
     }
     body = (
@@ -968,7 +1020,7 @@ export function SurveyQ({
           return [
             `名簿から単純無作為に選ぶと、標本平均の期待値は名簿の 180 世帯の平均 ${f1(frameMean)} 千円（選ばれる確率がどの世帯も n/180）`,
             `町の平均 ${f1(townMean)} 千円との差 ${f1(frameMean - townMean)} は、名簿に載っていない 60 世帯から来る。選ぶ数 n は式に入らないので、n を増やしても変わらない（偏り）`,
-            `n を増やして小さくなるのは広がり（標準誤差）：n＝${N_SMALL} で ${f2(Math.sqrt(srsVar(frameTown.inFrame, N_SMALL)))}、n＝${N_BIG} で ${f2(Math.sqrt(srsVar(frameTown.inFrame, N_BIG)))}、180 世帯を全部調べると 0`,
+            `n を増やして小さくなるのはばらつき（標準誤差）：n＝${N_SMALL} で ${f2(Math.sqrt(srsVar(frameTown.inFrame, N_SMALL)))}、n＝${N_BIG} で ${f2(Math.sqrt(srsVar(frameTown.inFrame, N_BIG)))}、180 世帯を全部調べると 0`,
             "偏りを消すには、名簿の外の世帯も選べるようにする。載っていない 60 世帯からも別に選び、名簿の側を 0.75、載っていない側を 0.25 の重みで合わせると、中心が町の平均になる（層化と同じ考え方）",
             "題の問いへの答え：変わらない",
           ];
@@ -990,7 +1042,7 @@ export function SurveyQ({
           return [
             "集落抽出の推定値の分散は (1−m/K)×（集落の平均の分散）÷m で、集落の平均どうしの違いだけで決まる",
             `同じ町内会の世帯は似ているので、20 世帯を全部調べても「1 町内会ぶん」の情報しかない。この町では単純無作為の約 ${f1(ratioCl)} 倍`,
-            `町内会を 2 つ選んで全部（40 世帯）調べると、1 つのときの約 ${f2(Math.sqrt(clusterVar(clTown, 2) / clusterVar(clTown, 1)))} 倍。調べる単位（集落）を増やすほど小さくなる`,
+            `町内会を 2 つ選んで全部（40 世帯）調べると、標準誤差は 1 つのときの約 ${f2(Math.sqrt(clusterVar(clTown, 2) / clusterVar(clTown, 1)))} 倍。調べる単位（集落）を増やすほど小さくなる`,
             "題の問いへの答え：大きい",
           ];
         case "period":
@@ -1121,7 +1173,7 @@ export function SurveyQ({
         </svg>
         <p className={s.muted} style={{ margin: 0 }}>
           点：その偏りで、{PLAN_N2.toLocaleString()} 世帯の推定が ±{PLAN_H} に入る確率（濃い点：
-          {PLAN_N1.toLocaleString()} 世帯より高い）　点線：無作為の {PLAN_N1.toLocaleString()} 世帯（{pct(a)}）
+          {PLAN_N1.toLocaleString()} 世帯より高い）　点線：無作為の {PLAN_N1.toLocaleString()} 世帯（おおよそ {pct(a)}）
         </p>
         <p className={s.muted} data-testid="sv-plan-now">
           偏り {f3(bias)}：{PLAN_N2.toLocaleString()} 世帯は {pct(inP(bias, se2))}、{PLAN_N1.toLocaleString()} 世帯は{" "}

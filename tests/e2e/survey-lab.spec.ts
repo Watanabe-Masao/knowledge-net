@@ -58,7 +58,7 @@ test("A-01 名簿の偏りは選ぶ数で変わらない。中心は名簿の平
   expect(Math.abs((await num(x.getByTestId("sv-got-2"))) - 15)).toBeLessThan(0.2);
   await expect(x.getByTestId("sv-band")).toContainText("別々に起こしている");
   await dragTo(page, x.getByTestId("sv-n"), "max");
-  await expect(x.getByTestId("sv-note")).toContainText("全部調べると広がりは 0");
+  await expect(x.getByTestId("sv-note")).toContainText("全部調べるとばらつき（標準誤差）は 0");
   await expect(x.getByTestId("exp-verdict-head")).toHaveText("最初の問い（20 世帯と 160 世帯）の答え合わせ");
   await expect(x.getByTestId("exp-verdict")).toContainText("「変わらない」");
   expect(await smallChartText(x)).toEqual([]);
@@ -140,7 +140,7 @@ test("E-01 賛成が答えやすいと中心は約 0.57。比べる側（0.56 �
   await expect(x.getByTestId("sv-got-1")).toContainText("理論 約 0.57");
   await expect(x.getByTestId("exp-verdict-head")).toContainText("最初の問い");
   for (let i = 0; i < 2; i++) await x.getByTestId("sv-rd").press("ArrowRight"); // 0.2 → 0.4（賛成と同じ）
-  await expect(x.getByTestId("sv-got-1")).toContainText("理論 約 0.4");
+  await expect(x.getByTestId("sv-got-1")).toContainText(/理論 0\.4$/);
   await expect(x.getByTestId("sv-note")).toContainText("答える確率が同じなら");
   await expect(x.getByTestId("exp-verdict")).toContainText("「0.4 より大きい所」");
 });
