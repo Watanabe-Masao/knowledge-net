@@ -132,6 +132,13 @@ test("E-01 家族の2人が同じ答えだと平均は約 10。1人ずつと家�
   const fam = await num(x.getByTestId("cq-got-2"));
   expect(Math.abs(fam - 10)).toBeLessThan(3);
   await expect(x.getByTestId("cq-band")).toContainText("別々に起こしている");
+  // 凡例は1つの印に1行（ひと続きの文だと図と照らしにくい。渡辺さん 2026-12-04）
+  const keys = x.getByTestId("cq-keys").locator("li");
+  await expect(keys).toHaveCount(3);
+  await expect(keys.nth(0)).toHaveText(/^棒家族の側の標本$/);
+  await expect(keys.nth(2)).toContainText("点線1人ずつのときの境目 11.07");
+  const ys = await keys.evaluateAll((ls) => ls.map((l) => l.getBoundingClientRect().top));
+  expect(ys[1]! - ys[0]!).toBeGreaterThan(10);
   await x.getByTestId("cq-fam").getByRole("radio", { name: "1 人" }).click();
   await expect(x.getByTestId("cq-got-2")).toContainText("1×5＝5");
   await expect(x.getByTestId("cq-note")).toContainText("理論の平均はどちらも 5");

@@ -21,7 +21,7 @@ import {
   updatePath,
   chainPath,
 } from "@math-lab/engine";
-import { FoundContext, LabShell } from "./labParts";
+import { FoundContext, Keys, LabShell } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
@@ -431,9 +431,12 @@ export function BayesQ({
         <>
           <section className={s.card}>
             {fpChart(SENS, fp)}
-            <p className={s.muted} style={{ margin: 0 }}>
-              点：その誤検出率で、1回陽性の人が病気である確率（濃い点：{TARGET} 以上）　点線：目標 {TARGET}
-            </p>
+            <Keys
+              items={[
+                ["点", <>その誤検出率で、1回陽性の人が病気である確率（濃い点：{TARGET} 以上）</>],
+                ["点線", <>目標 {TARGET}</>],
+              ]}
+            />
             <p className={s.muted} data-testid="by-target-now">
               誤検出率 {fmt(fp, 3)}：1回陽性の人が病気である確率 {fmtP(updatePath(PRIOR, SENS, fp, [true])[1]!)}
             </p>
@@ -635,9 +638,12 @@ export function BayesQ({
         extra = (
           <section className={s.card}>
             {fpChart(sens, fp)}
-            <p className={s.muted} style={{ margin: 0 }}>
-              点：その誤検出率で、1回陽性の人が病気である確率（濃い点：{TARGET} 以上）　点線：目標 {TARGET}
-            </p>
+            <Keys
+              items={[
+                ["点", <>その誤検出率で、1回陽性の人が病気である確率（濃い点：{TARGET} 以上）</>],
+                ["点線", <>目標 {TARGET}</>],
+              ]}
+            />
             <p className={s.muted} data-testid="by-target-now">
               感度 {fmt(sens, 2)}・誤検出率 {fmt(fp, 3)}：1回陽性の人が病気である確率 {fmtP(now)}
             </p>

@@ -912,3 +912,18 @@ export function Replay({
     </section>
   );
 }
+
+/** 図の凡例：1つの印に1行（印と説明を照らしやすく。ひと続きの文にしない。渡辺さん 2026-12-04 のカイ二乗 E-01）。
+ *  印（棒・点・点線…）は太字で先に、説明はそのあとに置く（色と形だけで伝えない。画面の原則 7） */
+export function Keys({ items, testid }: { items: readonly (readonly [string, ReactNode])[]; testid?: string }) {
+  return (
+    <ul className={s.keys} data-testid={testid}>
+      {items.map(([k, v]) => (
+        <li key={k}>
+          <b>{k}</b>
+          <span>{v}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

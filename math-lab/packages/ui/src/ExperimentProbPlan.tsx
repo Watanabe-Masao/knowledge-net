@@ -15,7 +15,7 @@ import {
   markovMinTrials,
   minTrials,
 } from "@math-lab/engine";
-import { LabShell } from "./labParts";
+import { Keys, LabShell } from "./labParts";
 import { about } from "./QuestionParts";
 import { haptic } from "./motion";
 import s from "./Experiment.module.css";
@@ -289,10 +289,15 @@ export function PlanQ({
       <>
         <section className={s.card}>
           <PlanChart p={P_HIT} n={n} target={TARGET} testid="pb-plan-chart" />
-          <p className={s.muted} style={{ margin: 0 }}>
-            点：その回数で少なくとも1回成功する確率（濃い点：目標に届く・淡い点：届かない・大きい点：いまの回数）　点線：目標{" "}
-            {TARGET}
-          </p>
+          <Keys
+            items={[
+              [
+                "点",
+                "その回数で少なくとも1回成功する確率（濃い点：目標に届く・淡い点：届かない・大きい点：いまの回数）",
+              ],
+              ["点線", <>目標 {TARGET}</>],
+            ]}
+          />
           <p className={s.muted} data-testid="pb-plan-now">
             {n} 回：少なくとも1回成功 1−{QT}
             {sup(n)}＝{fmtP(atLeastOnce(P_HIT, n))}・1回も成功しない {QT}
@@ -396,10 +401,15 @@ export function PlanQ({
               ))}
             </div>
             <PlanChart p={P_HIT} n={n} target={goal} testid="pb-plan-chart" />
-            <p className={s.muted} style={{ margin: 0 }}>
-              点：その回数で少なくとも1回成功する確率（濃い点：目標に届く・淡い点：届かない・大きい点：いまの回数）　点線：目標{" "}
-              {goal}
-            </p>
+            <Keys
+              items={[
+                [
+                  "点",
+                  "その回数で少なくとも1回成功する確率（濃い点：目標に届く・淡い点：届かない・大きい点：いまの回数）",
+                ],
+                ["点線", <>目標 {goal}</>],
+              ]}
+            />
             <p className={s.muted} data-testid="pb-plan-now">
               {n} 回：少なくとも1回成功 1−{QT}
               {sup(n)}＝{fmtP(atLeastOnce(P_HIT, n))}・1回も成功しない {QT}

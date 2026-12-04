@@ -21,7 +21,7 @@ import {
   zBound,
   zScores,
 } from "@math-lab/engine";
-import { FoundContext, LabShell, r2 } from "./labParts";
+import { FoundContext, Keys, LabShell, r2 } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
@@ -497,9 +497,14 @@ export function DataQ({ def, item, seed, onBack, form, cx }: QProps & { form: Da
         mark={mark}
         cLine={form === "center" ? c : undefined}
       />
-      <p className={s.muted} style={{ margin: 0 }}>
-        ●：値　▲：平均　縦の線：中央値{form === "center" ? "　点線：c" : ""}
-      </p>
+      <Keys
+        items={[
+          ["●", "値"],
+          ["▲", "平均"],
+          ["縦の線", "中央値"],
+          ...(form === "center" ? [["点線", "c"] as const] : []),
+        ]}
+      />
       <p className={s.muted} data-testid={`${testid}-sum`}>
         {summary(xs)}
       </p>

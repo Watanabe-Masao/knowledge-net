@@ -35,7 +35,7 @@ import {
   withinProb,
   SCHOOL_SIZES,
 } from "@math-lab/engine";
-import { FoundContext, LabShell } from "./labParts";
+import { FoundContext, Keys, LabShell } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
@@ -1185,10 +1185,23 @@ export function SurveyQ({
             </text>
           ))}
         </svg>
-        <p className={s.muted} style={{ margin: 0 }}>
-          点：その偏りで、{PLAN_N2.toLocaleString()} 世帯の推定が ±{PLAN_H} に入る確率（濃い点：
-          {PLAN_N1.toLocaleString()} 世帯より高い）　点線：無作為の {PLAN_N1.toLocaleString()} 世帯（おおよそ {pct(a)}）
-        </p>
+        <Keys
+          items={[
+            [
+              "点",
+              <>
+                その偏りで、{PLAN_N2.toLocaleString()} 世帯の推定が ±{PLAN_H} に入る確率（濃い点：
+                {PLAN_N1.toLocaleString()} 世帯より高い）
+              </>,
+            ],
+            [
+              "点線",
+              <>
+                無作為の {PLAN_N1.toLocaleString()} 世帯（おおよそ {pct(a)}）
+              </>,
+            ],
+          ]}
+        />
         <p className={s.muted} data-testid="sv-plan-now">
           偏り {f3(bias)}：{PLAN_N2.toLocaleString()} 世帯は {pct(inP(bias, se2))}、{PLAN_N1.toLocaleString()} 世帯は{" "}
           {pct(a)}（正規の近似）
