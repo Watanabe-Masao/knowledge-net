@@ -18,6 +18,8 @@ import {
   crdVar,
   drawNull,
   drawShops,
+  BONF_REF,
+  MULTI_REF,
   exactValues,
   fCrit,
   fMean,
@@ -110,10 +112,6 @@ const SPLIT_DEV = (() => {
   const r = createRandom(6951);
   return [0, 1, 2].map(() => exactValues(r, 6, 0, 2));
 })();
-/** 参考：5 群 × 7 店で 2 群ずつ 10 通りの「どれかが有意」の割合と、ボンフェローニ（1 通り 0.5%）の割合。
- *  閉じた式がないので、公開前の独立な読み直し（2026-12-04）で 20 万回起こした値を決めて書く（engine の doe.test.ts が同じ起こし方で照らす） */
-const MULTI_REF = 0.2875,
-  BONF_REF = 0.0408;
 /** 上側の二項の確率 P(X≧c)（上側を直接足す） */
 const binomUpper = (k: number, p: number, c: number) => {
   let t = 0;

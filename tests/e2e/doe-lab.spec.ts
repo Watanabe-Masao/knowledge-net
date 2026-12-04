@@ -81,9 +81,8 @@ test("B-02 2 群ずつ 10 通り：どれかが有意は独立な 40% より小�
   await expect(x.getByTestId("exp-verdict")).toContainText("「40% より小さい」");
   await expect(x.getByTestId("dx-got-1")).toContainText("独立なら 40.1%");
   await expect(x.getByTestId("dx-got-2")).toContainText("理論 5%");
-  // 観察と「なぜそうなる？」で、参考の割合を別々に書き写すとずれる（issue 695 で 28% と 29% が並んだ）
+  // 観察と「なぜそうなる？」で、参考の割合を別々に書き写すとずれる（issue 695 で 28% と 29% が並んだ）。値の正しさは engine の doe.test.ts
   const ref = (await x.getByTestId("dx-got-1").textContent())!.match(/参考 約 (\d+)%/)![1];
-  expect(ref).toBe("29");
   await x.getByTestId("dx-alpha").getByRole("radio", { name: "0.5%（ボンフェローニ）" }).click();
   await expect(x.getByTestId("dx-got-1")).toContainText("5% 以下");
   await expect(x.getByTestId("dx-band")).toContainText("5% を超えて見える");

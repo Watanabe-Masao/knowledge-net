@@ -14,6 +14,7 @@ permissions:
 jobs:
   fast:
     runs-on: ubuntu-latest
+    timeout-minutes: 30   # 止まったときに既定の 6 時間残さない（stats2-course の issue 699）
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -29,6 +30,7 @@ jobs:
   e2e:
     needs: fast
     runs-on: ubuntu-latest
+    timeout-minutes: 45   # webkit が止まったときに既定の 6 時間残さない（stats2-course の issue 699）
     # Playwright の公式の実行環境：ブラウザと OS の依存が入っている（apt の取り込みをしない）。版は package-lock の @playwright/test と同じ
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     strategy:
