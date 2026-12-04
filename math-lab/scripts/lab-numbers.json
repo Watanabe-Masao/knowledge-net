@@ -1,7 +1,6 @@
 {
   "ExperimentBayes.tsx": 13,
   "ExperimentChisq.tsx": 16,
-  "ExperimentCi.tsx": 36,
   "ExperimentCount.tsx": 3,
   "ExperimentData.tsx": 3,
   "ExperimentDoe.tsx": 23,
