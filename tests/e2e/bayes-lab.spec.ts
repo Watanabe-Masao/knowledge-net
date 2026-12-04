@@ -86,6 +86,10 @@ test("B-02 陽性→陰性と陰性→陽性は、途中が違っても最後は
   await expect(x.getByTestId("by-path-c")).toContainText(/→ 0\.022$/);
   await expect(x.getByTestId("by-path-d")).toContainText(/→ 0\.42\d$/);
   await expect(x.getByTestId("exp-verdict")).toContainText("「同じ」"); // 照らしは互いに影響しない検査のまま
+  // 条件を切り替えたら、どの条件の答え合わせかを見出しに書く（渡辺さんの確かめ 2026-12-04）
+  await expect(x.getByTestId("exp-verdict-head")).toHaveText("最初の問い（互いに影響しない検査）の答え合わせ");
+  await x.getByTestId("by-chain").getByRole("radio", { name: "互いに影響しない検査" }).click();
+  await expect(x.getByTestId("exp-verdict-head")).toHaveCount(0);
 });
 
 test("F-01 誤検出率の上限は約 0.016。感度を 1 にしても 0.1 のままでは 0.169", async ({ page }) => {

@@ -27,7 +27,7 @@ import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic } from "./motion";
 import s from "./Experiment.module.css";
-import { bandLine, fmt, frac, pct1, sup, useRuns } from "./probParts";
+import { bandLine, fmt, frac, pct1, sup, useRuns, VerdictHead } from "./probParts";
 import { PLAN_FORMS, PlanQ, type PlanForm } from "./ExperimentProbPlan";
 
 export type ProbTheme = { id: string; name: string; icon?: string; unit: string; item?: string; story?: string };
@@ -595,6 +595,16 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
     );
   } else if (stage === 2) {
     const ok = guess === actual;
+    // 観察で条件を動かして、予測で聞いた条件と違う値を見ているか（答え合わせの見出しに、どの条件の答え合わせかを書く）
+    const away = {
+      pair: { moved: false, cond: "" },
+      union: { moved: bU !== 0, cond: `B＝${B_UNION[0]!.name}` },
+      indep: { moved: bI !== 0, cond: `B＝${B_INDEP[0]!.name}` },
+      atleast: { moved: nA !== ASK_N, cond: `${ASK_N} 回` },
+      cond: { moved: Math.abs(rain - RAIN) > 1e-9, cond: `雨の日の割合 ${RAIN}` },
+      urn: { moved: k !== ASK_K, cond: `${ASK_K} 回目` },
+      break: { moved: days !== ASK_DAYS, cond: `${ASK_DAYS} 日` },
+    }[form];
     const theory = (() => {
       switch (form) {
         case "pair":
@@ -846,6 +856,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          <VerdictHead moved={away.moved} cond={away.cond} />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
           {ch.choices[guess!]}」。
         </div>
