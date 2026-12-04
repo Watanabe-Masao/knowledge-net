@@ -18,7 +18,7 @@ export function subText(text: string | undefined | null): ReactNode {
       out.push(seg);
       return;
     }
-    const s = seg.replace(/_([A-Za-z0-9])([A-Za-z])_/g, "_$1\u0000$2_"); // b_kx_k は b_k と x_k
+    const s = seg.replace(/_([A-Za-z0-9])([A-Za-zȲȳĀāĒēĪīŌōŪū])_/g, "_$1\u0000$2_"); // b_kx_k は b_k と x_k（W_hȲ_h も。stats2-course #691）
     let last = 0;
     for (const m of s.matchAll(SUBSCRIPT)) {
       const at = m.index!;
