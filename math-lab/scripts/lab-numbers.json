@@ -1,15 +1,16 @@
 {
-  "ExperimentBayes.tsx": 9,
-  "ExperimentChisq.tsx": 8,
-  "ExperimentCi.tsx": 1,
-  "ExperimentCount.tsx": 1,
+  "ExperimentBayes.tsx": 13,
+  "ExperimentChisq.tsx": 16,
+  "ExperimentCi.tsx": 36,
+  "ExperimentCount.tsx": 4,
   "ExperimentData.tsx": 4,
-  "ExperimentDoe.tsx": 4,
-  "ExperimentProb.tsx": 6,
+  "ExperimentDoe.tsx": 23,
+  "ExperimentProb.tsx": 7,
   "ExperimentProbPlan.tsx": 1,
-  "ExperimentScatter.tsx": 8,
-  "ExperimentSurvey.tsx": 15,
+  "ExperimentQuestion2.tsx": 1,
+  "ExperimentScatter.tsx": 13,
+  "ExperimentSurvey.tsx": 18,
   "ExperimentTable.tsx": 1,
-  "ExperimentTest.tsx": 22,
-  "ExperimentXbar.tsx": 5
+  "ExperimentTest.tsx": 62,
+  "ExperimentXbar.tsx": 14
 }
