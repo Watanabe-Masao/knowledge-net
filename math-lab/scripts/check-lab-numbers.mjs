@@ -6,6 +6,7 @@
 //   有意水準 5%）は設定元から参照する（99%・1% を扱う所があるので直接書かない）。③ 実験条件（成功確率 0.2・標本数 30）は条件の定義から参照する。
 //   ④ 計算結果（中央値 26.5・確率 32.8%）は計算から生成する。数えないのは ① だけ。今ある数は上限に入れ、ふだんは増やさないことを止め、
 //   実験室ごとに上限を下げていく。独立な検証のテストは期待値を固定してよい（ここはテストを見ない）。
+//   JSX の文は、すき間や = のない > のあと（<b>…</b> の中）だけを見る（a > 0.2 && b < 0.3 の比べや => を文と読まない）
 // 既存との違い：check-design は色・動きの値だけを見ていた。
 // 上限を書き直す：node scripts/check-lab-numbers.mjs --update
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -32,7 +33,7 @@ export function labNumbers(src) {
       inBlock = true;
     }
     code = code.replace(/\/\/.*$/, "").replace(/\$\{[^}]*\}/g, "");
-    for (const str of code.match(/"[^"]*"|`[^`]*`|>[^<{]*</g) ?? []) {
+    for (const str of code.match(/"[^"]*"|`[^`]*`|(?<![\s=])>[^<{]*</g) ?? []) {
       for (const m of str.match(/(?<![\w.])\d+\.\d+(?![\w.])|(?<![\w.])\d+(?:\.\d+)?%/g) ?? []) {
         if (!MATH_CONSTANTS.has(m)) hits.push(`${i + 1}: ${m}`);
       }
