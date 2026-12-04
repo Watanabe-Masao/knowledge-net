@@ -79,10 +79,13 @@ test("B-02 2 群ずつ 10 通り：どれかが有意は独立な 40% より小�
   await pick(x, "ほぼ 40%");
   await runToObserve(x);
   await expect(x.getByTestId("exp-verdict")).toContainText("「40% より小さい」");
-  await expect(x.getByTestId("dx-got-1")).toContainText("独立なら 40.1%");
+  await expect(x.getByTestId("dx-got-1")).toContainText("独立なら理論 40.1%");
   await expect(x.getByTestId("dx-got-2")).toContainText("理論 5%");
+  // 起こして決めた値（参考）と式から出る値（理論）を、照らしの文でも分ける（渡辺さん 2026-12-04）
+  await expect(x.getByTestId("exp-verdict")).toContainText("（参考（20 万回起こした値）：約");
+  await expect(x.getByTestId("dx-got-1")).not.toContainText("理論 参考");
   // 観察と「なぜそうなる？」で、参考の割合を別々に書き写すとずれる（issue 695 で 28% と 29% が並んだ）。値の正しさは engine の doe.test.ts
-  const ref = (await x.getByTestId("dx-got-1").textContent())!.match(/参考 約 (\d+)%/)![1];
+  const ref = (await x.getByTestId("dx-got-1").textContent())!.match(/参考（20 万回） 約 (\d+)%/)![1];
   await x.getByTestId("dx-alpha").getByRole("radio", { name: "0.5%（ボンフェローニ）" }).click();
   await expect(x.getByTestId("dx-got-1")).toContainText("5% 以下");
   await expect(x.getByTestId("dx-band")).toContainText("5% を超えて見える");
@@ -123,6 +126,9 @@ test("F-01 似かた 0.75 なら 10 店。0.9 で 4 店（自由度 1）、0 で
   await expect(x.getByTestId("exp-verdict")).toContainText("「10 店」");
   await dragTo(page, x.getByTestId("dx-sim"), "max");
   await expect(x.getByTestId("dx-size-now")).toContainText("4 店（2 組）。対の t の自由度 1");
+  // 店の数のすぐ横で、そろうのは推定の精度だけと伝える（境目 12.71。全部くじ 40 店は 2.02）
+  await expect(x.getByTestId("dx-size-caveat")).toContainText("推定の精度は同程度。差の見つけやすさは別");
+  await expect(x.getByTestId("dx-size-caveat")).toContainText("12.71");
   await expect(x.getByTestId("exp-verdict-head")).toHaveText("最初の問い（似かた 0.75）の答え合わせ");
   await dragTo(page, x.getByTestId("dx-sim"), "min");
   await expect(x.getByTestId("dx-size-now")).toContainText("40 店（20 組）");
