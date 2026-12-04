@@ -92,7 +92,10 @@ export type Concept = {
       | "boxplot"
       | "centers"
       | "scatter"
-      | "line";
+      | "line"
+      | "bars"
+      | "bands"
+      | "pie";
     n?: number;
     p?: number;
     lam?: number;
@@ -119,7 +122,15 @@ export type Concept = {
     cumulative?: boolean;
     box?: number[];
     axis_label?: string;
-    rows?: { label?: string; data: number[] }[];
+    /** 箱ひげ図の行か、帯グラフの行（[全体の名前, [度数, …]]。型の改訂21） */
+    rows?: ({ label?: string; data: number[] } | [string, number[]])[];
+    /** 型の改訂21（stats2-course の issue 696）：棒グラフ・円グラフ・帯グラフ */
+    bars?: [string, number][];
+    parts?: [string, number][];
+    cats?: string[];
+    total?: boolean;
+    mark_extremes?: boolean;
+    decimals?: number;
     fence?: boolean;
     mean?: boolean;
     step?: number;
