@@ -116,11 +116,15 @@ describe("逆算：目標に届くいちばん少ない回数（応用）", () =
   });
   it("どの p・target でも、返した n は届き、n−1 は届かない（いちばん少ない）", () => {
     fc.assert(
-      fc.property(fc.double({ min: 0.01, max: 0.99, noNaN: true }), fc.double({ min: 0.01, max: 0.99, noNaN: true }), (p, t) => {
-        const n = minTrials(p, t)!;
-        expect(atLeastOnce(p, n)).toBeGreaterThanOrEqual(t - 1e-12);
-        if (n > 1) expect(atLeastOnce(p, n - 1)).toBeLessThan(t);
-      }),
+      fc.property(
+        fc.double({ min: 0.01, max: 0.99, noNaN: true }),
+        fc.double({ min: 0.01, max: 0.99, noNaN: true }),
+        (p, t) => {
+          const n = minTrials(p, t)!;
+          expect(atLeastOnce(p, n)).toBeGreaterThanOrEqual(t - 1e-12);
+          if (n > 1) expect(atLeastOnce(p, n - 1)).toBeLessThan(t);
+        },
+      ),
     );
   });
   it("p＝0 では届かない", () => {
