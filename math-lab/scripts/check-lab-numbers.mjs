@@ -2,15 +2,17 @@
 // 確かめる対象：packages/ui/src/Experiment*.tsx の文（"…"・`…` の ${…} の外・JSX の文）に出る小数と % の数。
 // 想定する故障：定数や engine の計算から出る数を文に書き写し、定数を変えたとき文だけ古くなる（B-02 で 28% と 29% が並んだ）。
 // 見つけ方：ファイルごとの数を、記録した上限（lab-numbers.json）と比べる。増えたら止める。減ったら上限を下げるよう止める（上限を古いままにしない）。
-//   有意水準・信頼係数のように決めごとの数（5%・95% など）は数えない。問いの条件として出す数（「1回の成功確率は 0.2」）を許すかは
-//   まだ決めていない（issue 698）ので、今ある数は上限に入れ、ふだんは増やさないことだけを止める。
+//   数の役割は4種類（渡辺さん 2026-12-05。issue 698）：① 数学的な定数（100%・確率の上限 1）は直接書いてよい。② 教材上の設定値（信頼水準 95%・
+//   有意水準 5%）は設定元から参照する（99%・1% を扱う所があるので直接書かない）。③ 実験条件（成功確率 0.2・標本数 30）は条件の定義から参照する。
+//   ④ 計算結果（中央値 26.5・確率 32.8%）は計算から生成する。数えないのは ① だけ。今ある数は上限に入れ、ふだんは増やさないことを止め、
+//   実験室ごとに上限を下げていく。独立な検証のテストは期待値を固定してよい（ここはテストを見ない）。
 // 既存との違い：check-design は色・動きの値だけを見ていた。
 // 上限を書き直す：node scripts/check-lab-numbers.mjs --update
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const DIR = "packages/ui/src";
 const LIMITS = "scripts/lab-numbers.json";
-const CONVENTION = new Set(["1%", "5%", "10%", "90%", "95%", "99%", "100%", "0.05", "0.95", "0.99", "0.5"]);
+const MATH_CONSTANTS = new Set(["100%"]); // ① 数学的な定数だけ（②〜④ は参照・計算から出す）
 
 export function labNumbers(src) {
   const hits = [];
@@ -32,7 +34,7 @@ export function labNumbers(src) {
     code = code.replace(/\/\/.*$/, "").replace(/\$\{[^}]*\}/g, "");
     for (const str of code.match(/"[^"]*"|`[^`]*`|>[^<{]*</g) ?? []) {
       for (const m of str.match(/(?<![\w.])\d+\.\d+(?![\w.])|(?<![\w.])\d+(?:\.\d+)?%/g) ?? []) {
-        if (!CONVENTION.has(m)) hits.push(`${i + 1}: ${m}`);
+        if (!MATH_CONSTANTS.has(m)) hits.push(`${i + 1}: ${m}`);
       }
     }
   });
