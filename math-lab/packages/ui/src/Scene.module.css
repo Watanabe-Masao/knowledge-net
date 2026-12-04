@@ -380,3 +380,10 @@
     transition: none;
   }
 }
+
+/* draw の図（SVG の文字列）を場面の幅に合わせる（stats2-course の issue 696） */
+.drawn svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}

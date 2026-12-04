@@ -30,6 +30,8 @@ export type BarsSpec = {
   between?: string[];
   /** 平均の点線（平均は図を作るときに求める） */
   mean?: boolean;
+  /** パレート図：累積の割合の折れ線（右端で 100%）と、点ごとの累積の %。棒は渡した順（多い順に並べて渡す） */
+  cumulative?: boolean;
   note?: string;
 };
 
@@ -44,7 +46,9 @@ export function drawBars(sp: BarsSpec, theme: Theme = "file"): string {
     right = 344;
   const fmt = (v: number) => (sp.decimals !== undefined ? v.toFixed(sp.decimals) : num(v));
   if (sp.title) c.para(8, 20, sp.title, sp.mean ? 230 : 344, 13.5, "ink", "bold");
-  const scale = (base - top - 16) / vmax;
+  // パレート図は棒も合計（100%）の目盛りで描く（累積の線と同じ目盛り。棒の上端がその分類までの累積の線より下に来る）
+  const T0 = data.reduce((a, [, v]) => a + v, 0);
+  const scale = (base - top - 16) / (sp.cumulative ? T0 : vmax);
   const n = data.length;
   const slot = (right - left) / n;
   const bw = Math.min(44, slot * 0.6);
@@ -68,6 +72,25 @@ export function drawBars(sp: BarsSpec, theme: Theme = "file"): string {
     const yv = base - Math.max(data[i]![1], data[i + 1]![1]) * scale - 26;
     label(c, x, yv, lab, 12.5, "data-hi");
   });
+  if (sp.cumulative) {
+    // 累積の割合（0〜100%）は棒と同じ目盛り。% は点の右上、棒と棒の間に書く（棒の上の数と重ねない）
+    const T = T0;
+    let acc = 0;
+    const pts = data.map(([, v], i) => {
+      acc += v;
+      return [left + slot * (i + 0.5), base - (acc / T) * (base - top - 16)] as const;
+    });
+    c.add(
+      `<polyline points="${pts.map(([x, y]) => `${f1(x)},${f1(y)}`).join(" ")}" fill="none"${c.paint({ stroke: "data-hi" })} stroke-width="2"/>`,
+    );
+    acc = 0;
+    data.forEach(([, v], i) => {
+      acc += v;
+      const [x, y] = pts[i]!;
+      c.circle(x, y, 3.5, "data-hi");
+      label(c, Math.min(x + slot * 0.5, 340), y - 6, `${Math.round((acc / T) * 100)}%`, 11.5, "data-hi", 3);
+    });
+  }
   if (sp.mean) {
     const m = vals.reduce((a, b) => a + b, 0) / n;
     const my = base - m * scale;
@@ -86,6 +109,11 @@ export function drawBars(sp: BarsSpec, theme: Theme = "file"): string {
       "ink",
       "bold",
     );
+  if (sp.cumulative) {
+    // 凡例は1つの印に1行（色と形だけで伝えない。画面の原則 7）
+    y = c.para(8, y + 2, "棒：度数（多い順）", 344, 12, "ink-2");
+    y = c.para(8, y, "折れ線：その分類までの累積の割合", 344, 12, "data-hi");
+  }
   if (sp.note) y = c.para(8, y + 2, sp.note, 344, 12.5, "ink-2");
   return c.done(y + 4, sp.title ?? `棒グラフ：${data.map(([l, v]) => `${l} ${fmt(v)}${unit}`).join("、")}`);
 }
