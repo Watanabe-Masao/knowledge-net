@@ -19,7 +19,7 @@ import { LabShell } from "./labParts";
 import { about } from "./QuestionParts";
 import { haptic } from "./motion";
 import s from "./Experiment.module.css";
-import { bandLine, fmt, sup, useRuns } from "./probParts";
+import { bandLine, fmt, fmtP, sig3, sup, useRuns } from "./probParts";
 import type { ProbDef } from "./ExperimentProb";
 
 const STAGES = ["予測", "実験", "観察", "考察"] as const;
@@ -37,11 +37,11 @@ type Break = ProbDef["counterexamples"] extends (infer T)[] | undefined ? T : ne
 /** 回数 n と確率の曲線（plan）：少なくとも1回の確率の点と、目標の横の線。いまの n を強める */
 function PlanChart({ p, n, target, testid }: { p: number; n: number; target: number; testid: string }) {
   const W = 320,
-    H = 150,
+    H = 162,
     L = 30,
     R = 8,
-    T = 8,
-    B = 122;
+    T = 22,
+    B = 134;
   const X = (k: number) => L + ((k - 1) / (N_MAX - 1)) * (W - L - R);
   const Y = (v: number) => B - v * (B - T);
   return (
@@ -53,7 +53,8 @@ function PlanChart({ p, n, target, testid }: { p: number; n: number; target: num
       data-testid={testid}
     >
       <line x1={L} x2={W - R} y1={B} y2={B} className={s.base} />
-      <line x1={L} x2={W - R} y1={Y(1)} y2={Y(1)} className={s.pbOne} />
+      {/* 1 の線は目標 0.99 の線とほぼ重なるので、目標が 0.99 のときは引かない（右上の「1（必ず）」は残す） */}
+      {target < 0.95 && <line x1={L} x2={W - R} y1={Y(1)} y2={Y(1)} className={s.pbOne} />}
       <line x1={L} x2={W - R} y1={Y(target)} y2={Y(target)} className={s.pbTarget} data-testid={`${testid}-target`} />
       {Array.from({ length: N_MAX }, (_, i) => {
         const k = i + 1,
@@ -68,7 +69,7 @@ function PlanChart({ p, n, target, testid }: { p: number; n: number; target: num
           />
         );
       })}
-      <text x={W - R} y={Y(1) - 3} textAnchor="end" className={s.tick}>
+      <text x={W - R} y={T - 8} textAnchor="end" className={s.tick}>
         1（必ず）
       </text>
       <text x={L - 4} y={Y(target) + 4} textAnchor="end" className={s.tick}>
@@ -161,7 +162,14 @@ export function PlanQ({
       svRef.current = s0;
       [DI, D6, DV].forEach((R) => R.clear());
     }
-    if (i >= 2) [DI, D6, DV].forEach((R) => R.halt());
+    if (i >= 2) {
+      // 観察へ進むとき、並べる町の組数をそろえる（コマ送りを止め、足りない分をすぐに起こす。動かした町も同じ組数に）
+      const m = Math.max(DI.count(), D6.count());
+      DI.fill(m);
+      D6.fill(m);
+      if (Math.abs(svRef.current - s0) > 1e-9) DV.redo(m);
+      else DV.halt();
+    }
     setStage(i);
     setReached((r) => (i === 0 ? 0 : Math.max(r, i)));
   };
@@ -171,7 +179,7 @@ export function PlanQ({
       ? (() => {
           const cs = ["5 回", "10 回", "11 回"];
           return {
-            ask: `1回の成功確率は ${P_HIT}（20%）。各回の成功は互いに影響せず、どの回も確率は ${P_HIT}。少なくとも1回成功する確率を ${TARGET}（90%）以上にしたい。いちばん少ない回数は？`,
+            ask: `1回の成功確率は ${P_HIT}。各回の成功は互いに影響せず、どの回も確率は ${P_HIT}。少なくとも1回成功する確率を ${TARGET}（90%）以上にしたい。いちばん少ない回数は？`,
             choices: cs,
             answer: cs.find((c) => parseInt(c) === planN) ?? cs[2]!,
           };
@@ -179,7 +187,7 @@ export function PlanQ({
       : (() => {
           const cs = ["11 日以上", "8〜10 日", `${planDays} 日のまま`];
           return {
-            ask: `雨の日に試験をしたい。どの日も雨の確率は ${pi}。毎日が互いに影響しないなら、少なくとも1日雨の確率は ${planDays} 日で 1−${fmt(1 - pi, 1)}${sup(planDays)}≒${fmt(atLeastOnce(pi, planDays), 3)}（${planDays - 1} 日では ${fmt(atLeastOnce(pi, planDays - 1), 3)}）なので、${planDays} 日の計画を立てた。ところがこの町は雨が続きやすい：雨の日の次の日は雨 ${s0}、晴れの日の次の日は雨 約 ${fmt(qOf(s0), 2)}（雨かどうかは前の日だけで決まり、どの日も雨の確率は ${pi} のまま）。この町で、少なくとも1日雨の確率を ${TARGET} 以上にするには、何日いる？`,
+            ask: `雨の日に試験をしたい。どの日も雨の確率は ${pi}。毎日が互いに影響しないなら、少なくとも1日雨の確率は ${planDays} 日で 1−${fmt(1 - pi, 1)}${sup(planDays)}≒${fmt(atLeastOnce(pi, planDays), 3)}（${planDays - 1} 日では ${fmt(atLeastOnce(pi, planDays - 1), 3)}）なので、${planDays} 日の計画を立てた。ところがこの町は雨が続きやすい：雨の日の次の日は雨 ${s0}、晴れの日の次の日は雨 約 ${fmt(qOf(s0), 2)}（雨かどうかは前の日だけで決まり、どの日も雨の確率は ${pi} のまま）。この町で、少なくとも1日雨の確率を ${TARGET}（90%）以上にするには、何日いる？`,
             choices: cs,
             answer: needS0 === undefined || needS0 >= 11 ? cs[0]! : needS0 >= 8 ? cs[1]! : cs[2]!,
           };
@@ -274,11 +282,12 @@ export function PlanQ({
         <section className={s.card}>
           <PlanChart p={P_HIT} n={n} target={TARGET} testid="pb-plan-chart" />
           <p className={s.muted} style={{ margin: 0 }}>
-            ●：その回数で少なくとも1回成功する確率　横の線：目標 {TARGET}
+            点：その回数で少なくとも1回成功する確率（濃い点：目標に届く・淡い点：届かない・大きい点：いまの回数）　点線：目標{" "}
+            {TARGET}
           </p>
           <p className={s.muted} data-testid="pb-plan-now">
-            {n} 回：少なくとも1回成功 1−0.8{sup(n)}＝{fmt(atLeastOnce(P_HIT, n), 4)}・1回も成功しない 0.8{sup(n)}＝
-            {fmt(1 - atLeastOnce(P_HIT, n), 4)}
+            {n} 回：少なくとも1回成功 1−0.8{sup(n)}＝{fmtP(atLeastOnce(P_HIT, n))}・1回も成功しない 0.8{sup(n)}≒
+            {sig3(0.8 ** n)}
           </p>
         </section>
         <section className={s.card}>
@@ -303,8 +312,8 @@ export function PlanQ({
         </p>
         <p className={s.muted}>
           最初の {planDays} 日のうちに雨が降った組：毎日が互いに影響しない町{" "}
-          {firstBy(DI.rec, planDays).toLocaleString()} 組・雨が続きやすい町 {firstBy(D6.rec, planDays).toLocaleString()}{" "}
-          組
+          {firstBy(DI.rec, planDays).toLocaleString()} 組・雨の次も雨 {s0} の町{" "}
+          {firstBy(D6.rec, planDays).toLocaleString()} 組
         </p>
       </section>
     );
@@ -343,8 +352,10 @@ export function PlanQ({
     const ok = guess === actual;
     const theory =
       form === "plan"
-        ? `1回も成功しない確率 0.8ⁿ を 0.1 以下にする。0.8¹⁰≒${fmt(0.8 ** 10, 3)}（0.1 より大きい）、0.8¹¹≒${fmt(0.8 ** 11, 3)}（0.1 以下）なので ${planN} 回`
-        : `この町で ${TARGET} に届くのは ${needS0 ?? "—"} 日（${(needS0 ?? 1) - 1} 日で ${fmt(markovAtLeastOnce(pi, s0, (needS0 ?? 2) - 1), 3)}、${needS0} 日で ${fmt(markovAtLeastOnce(pi, s0, needS0 ?? 1), 3)}）。${planDays} 日の計画では ${fmt(markovAtLeastOnce(pi, s0, planDays), 3)}`;
+        ? `1回も成功しない確率 0.8ⁿ を 0.1 以下にする。0.8¹⁰≒${sig3(0.8 ** 10)}（0.1 より大きい）、0.8¹¹≒${sig3(0.8 ** 11)}（0.1 以下）なので ${planN} 回`
+        : needS0 === undefined
+          ? `この町は ${N_MAX} 日でも ${TARGET} に届かない（${N_MAX} 日で ${fmtP(markovAtLeastOnce(pi, s0, N_MAX))}）`
+          : `この町で ${TARGET} に届くのは ${needS0} 日（${needS0 - 1} 日で ${fmtP(markovAtLeastOnce(pi, s0, needS0 - 1))}、${needS0} 日で ${fmtP(markovAtLeastOnce(pi, s0, needS0))}）。${planDays} 日の計画では ${fmtP(markovAtLeastOnce(pi, s0, planDays))}`;
     let main: ReactNode;
     if (form === "plan") {
       const need = minTrials(P_HIT, goal)!;
@@ -369,20 +380,24 @@ export function PlanQ({
               ))}
             </div>
             <PlanChart p={P_HIT} n={n} target={goal} testid="pb-plan-chart" />
+            <p className={s.muted} style={{ margin: 0 }}>
+              点：その回数で少なくとも1回成功する確率（濃い点：目標に届く・淡い点：届かない・大きい点：いまの回数）　点線：目標{" "}
+              {goal}
+            </p>
             <p className={s.muted} data-testid="pb-plan-now">
-              {n} 回：少なくとも1回成功 1−0.8{sup(n)}＝{fmt(atLeastOnce(P_HIT, n), 4)}・1回も成功しない 0.8{sup(n)}＝
-              {fmt(1 - atLeastOnce(P_HIT, n), 4)}
+              {n} 回：少なくとも1回成功 1−0.8{sup(n)}＝{fmtP(atLeastOnce(P_HIT, n))}・1回も成功しない 0.8{sup(n)}≒
+              {sig3(0.8 ** n)}
             </p>
             {slider("試す回数 n", n, (v) => setN(Math.round(v)), 1, N_MAX, 1, "pb-n", `${n} 回`)}
           </section>
           <ol className={s.steps} data-testid="pb-plan-points">
             <li data-testid="pb-plan-need">
               目標 {goal} に届くいちばん少ない回数：{need} 回（1回も成功しない確率 0.8ⁿ を {fmt(1 - goal, 2)}{" "}
-              以下にする。0.8{sup(need - 1)}≒{fmt(0.8 ** (need - 1), 4)} はまだ大きく、0.8{sup(need)}≒
-              {fmt(0.8 ** need, 4)}）
+              以下にする。0.8{sup(need - 1)}≒{sig3(0.8 ** (need - 1))} はまだ大きく、0.8{sup(need)}≒{sig3(0.8 ** need)}
+              ）
             </li>
             <li data-testid="pb-plan-never">
-              {N_MAX} 回でも 1回も成功しない確率は 0.8{sup(N_MAX)}≒{fmt(0.8 ** N_MAX, 4)} 残る。0.8 を何回掛けても 0
+              {N_MAX} 回でも 1回も成功しない確率は 0.8{sup(N_MAX)}≒{sig3(0.8 ** N_MAX)} 残る。0.8 を何回掛けても 0
               にならないので、1 には届かない
             </li>
             <li>この計算は、各回の成功が互いに影響せず、どの回も確率が {P_HIT} のときに成り立つ</li>
@@ -393,7 +408,7 @@ export function PlanQ({
       const DIr = (k: number) => (DI.n ? firstBy(DI.rec, k) / DI.n : undefined);
       const D6r = (k: number) => (D6.n ? firstBy(D6.rec, k) / D6.n : undefined);
       const DVr = (k: number) => (DV.n ? firstBy(DV.rec, k) / DV.n : undefined);
-      const show = (v: number | undefined) => (v === undefined ? "—" : fmt(v, 3));
+      const show = (v: number | undefined) => (v === undefined ? "—" : fmtP(v));
       const tile = (id: string, name: string, got: string, th: string) => (
         <div data-testid={id} key={id}>
           {name}
@@ -403,15 +418,15 @@ export function PlanQ({
       );
       const moved = Math.abs(sv - s0) > 1e-9;
       const tiles = [
-        tile("pb-got-1", `毎日が互いに影響しない町：最初の ${n} 日`, show(DIr(n)), fmt(atLeastOnce(pi, n), 3)),
+        tile("pb-got-1", `毎日が互いに影響しない町：最初の ${n} 日`, show(DIr(n)), fmtP(atLeastOnce(pi, n))),
         tile(
           "pb-got-2",
           `雨の次も雨 ${s0} の町（予測の町）：最初の ${n} 日`,
           show(D6r(n)),
-          fmt(markovAtLeastOnce(pi, s0, n), 3),
+          fmtP(markovAtLeastOnce(pi, s0, n)),
         ),
         ...(moved
-          ? [tile("pb-got-3", `${townOf(sv)}：最初の ${n} 日`, show(DVr(n)), fmt(markovAtLeastOnce(pi, sv, n), 3))]
+          ? [tile("pb-got-3", `${townOf(sv)}：最初の ${n} 日`, show(DVr(n)), fmtP(markovAtLeastOnce(pi, sv, n)))]
           : []),
       ];
       const rows = [
@@ -419,15 +434,20 @@ export function PlanQ({
         bandLine(`雨の次も雨 ${s0} の町`, D6.n, markovAtLeastOnce(pi, s0, n)),
         ...(moved && DV.n ? [bandLine(`雨の次も雨 ${sv} の町`, DV.n, markovAtLeastOnce(pi, sv, n))] : []),
       ];
-      const freq: string[] = [];
-      if (n === needS0)
-        freq.push(
-          `理論どおりでも、予測の町の ${n} 日の割合が ${TARGET} 未満に見えるのは、いまの ${D6.n.toLocaleString()} 組で ${about(binomCdf(D6.n, markovAtLeastOnce(pi, s0, n), Math.ceil(TARGET * D6.n) - 1))}`,
-        );
-      if (n === planDays)
-        freq.push(
-          `理論どおりでも、毎日が互いに影響しない町の ${n} 日の割合が ${TARGET} 未満に見えるのは、いまの ${DI.n.toLocaleString()} 組で ${about(binomCdf(DI.n, atLeastOnce(pi, n), Math.ceil(TARGET * DI.n) - 1))}`,
-        );
+      // 理論が目標の近く（±0.03）にある行は、理論どおりでも目標の反対側に見える頻度を書く（⑦ の 2）。どの町・どの日数でも同じ決まり
+      const cut = (N: number) => Math.ceil(TARGET * N - 1e-9); // 割合が目標以上になる組の数のいちばん小さい所
+      const freq = [
+        { name: "毎日が互いに影響しない町", D: DI, th: atLeastOnce(pi, n) },
+        { name: `雨の次も雨 ${s0} の町`, D: D6, th: markovAtLeastOnce(pi, s0, n) },
+        ...(moved ? [{ name: `雨の次も雨 ${sv} の町`, D: DV, th: markovAtLeastOnce(pi, sv, n) }] : []),
+      ]
+        .filter((r) => r.D.n > 0 && Math.abs(r.th - TARGET) < 0.03)
+        .map((r) => {
+          const below = binomCdf(r.D.n, r.th, cut(r.D.n) - 1); // 割合が目標未満に見える確率
+          return r.th < TARGET
+            ? `${r.name}の ${n} 日は理論 ${fmtP(r.th)} で ${TARGET} に届かないが、理論どおりでも割合が ${TARGET} 以上に見えるのは、いまの ${r.D.n.toLocaleString()} 組で ${about(1 - below)}`
+            : `${r.name}の ${n} 日は理論 ${fmtP(r.th)} で ${TARGET} に届くが、理論どおりでも割合が ${TARGET} 未満に見えるのは、いまの ${r.D.n.toLocaleString()} 組で ${about(below)}`;
+        });
       main = (
         <>
           <div className={s.tiles}>{tiles}</div>
@@ -503,18 +523,19 @@ export function PlanQ({
       form === "plan"
         ? [
             "全体は「n 回試す1組」、数えるのは「1回も成功しない組」。少なくとも1回成功する確率は、1 から1回も成功しない確率を引く：1−0.8ⁿ",
-            `目標 ${TARGET} は、1回も成功しない確率を ${fmt(1 - TARGET, 1)} 以下にすること。0.8 を掛けていくと 0.8¹⁰≒${fmt(0.8 ** 10, 3)} でまだ ${fmt(1 - TARGET, 1)} より大きく、0.8¹¹≒${fmt(0.8 ** 11, 3)} で初めて下回る。だから 10 回では約 ${fmt(atLeastOnce(P_HIT, 10), 3)} で足りず、11 回`,
+            `目標 ${TARGET} は、1回も成功しない確率を ${fmt(1 - TARGET, 1)} 以下にすること。0.8 を掛けていくと 0.8¹⁰≒${sig3(0.8 ** 10)} でまだ ${fmt(1 - TARGET, 1)} より大きく、0.8¹¹≒${sig3(0.8 ** 11)} で初めて下回る。だから 10 回では約 ${fmt(atLeastOnce(P_HIT, 10), 3)} で足りず、11 回`,
             "0.2×5＝1 だから 5 回で必ず、とすると誤る。2回以上成功する組を重ねて数えている（5 回では約 0.672）",
-            `目標を ${TARGET2} にすると、1回も成功しない確率を 0.01＝0.1² 以下にする。0.8ⁿ が 0.1 のあたりになるのが 10〜11 回なので、その2乗の 0.01 のあたりは回数がほぼ2倍の所：0.8²⁰≒${fmt(0.8 ** 20, 4)} はまだ大きく、0.8²¹≒${fmt(0.8 ** 21, 4)} で 21 回`,
+            `目標を ${TARGET2} にすると、1回も成功しない確率を 0.01＝0.1² 以下にする。0.8ⁿ が 0.1 のあたりになるのが 10〜11 回なので、その2乗の 0.01 のあたりは回数がほぼ2倍の所：0.8²⁰≒${sig3(0.8 ** 20)} はまだ大きく、0.8²¹≒${sig3(0.8 ** 21)} で 21 回`,
             "1回の確率が 1 より小さければ、1回も成功しない確率 0.8ⁿ は何回でも 0 にならないので、100% には届かない。1回の確率が 0 より大きければ、回数を増やすほど 1 に近づく",
             "この計画は、各回の成功が互いに影響せず、どの回も確率が同じときに成り立つ。崩れたらどうなるかは F-02「雨が続きやすい町で、独立として立てた 7 日の計画は信頼できる？」で確かめる",
             `題の問いへの答え：${planN} 回`,
           ]
         : [
             `毎日が互いに影響しないなら、${planDays} 日とも晴れの確率は ${fmt(1 - pi, 1)}${sup(planDays)}≒${fmt(1 - atLeastOnce(pi, planDays), 3)} で、計画どおり ${TARGET} に届く`,
-            `雨が続きやすい町では、晴れの次の日も晴れになりやすい（晴れの次の雨は約 ${fmt(qOf(s0), 3)}）。n 日とも晴れの確率は ${fmt(1 - pi, 1)}×(1−${fmt(qOf(s0), 3)})ⁿ⁻¹ で、${planDays} 日では ${fmt(1 - markovAtLeastOnce(pi, s0, planDays), 3)} 残る。計画どおりには届かない`,
-            `${TARGET} に届くには、${fmt(1 - pi, 1)}×(1−${fmt(qOf(s0), 3)})ⁿ⁻¹ を ${fmt(1 - TARGET, 1)} 以下にする日数 ${needS0} 日がいる`,
-            `向きは、雨の降り方で決まる。雨が固まって来ると、1日も降らない期間が長くなり、要る日数が増える。雨の次が晴れになりやすいと、雨が散らばって来るので、1日も降らない期間が短くなり、要る日数が減る（雨の次も雨 0.1 なら 6 日で約 ${fmt(markovAtLeastOnce(pi, 0.1, 6), 2)}）`,
+            `雨の次も雨 ${s0} の町（雨が続きやすい）では、晴れの次の日も晴れになりやすい（晴れの次の雨は約 ${fmt(qOf(s0), 3)}）。n 日とも晴れの確率は ${fmt(1 - pi, 1)}×(1−${fmt(qOf(s0), 3)})ⁿ⁻¹ で、${planDays} 日では ${fmt(1 - markovAtLeastOnce(pi, s0, planDays), 3)} 残る。計画どおりには届かない`,
+            `${TARGET} に届くには、${fmt(1 - pi, 1)}×(1−${fmt(qOf(s0), 3)})ⁿ⁻¹ を ${fmt(1 - TARGET, 1)} 以下にする：${(needS0 ?? 2) - 1} 日では ${sig3(1 - markovAtLeastOnce(pi, s0, (needS0 ?? 2) - 1))} でまだ大きく、${needS0 ?? "—"} 日で ${sig3(1 - markovAtLeastOnce(pi, s0, needS0 ?? 1))}。だから ${needS0 ?? "—"} 日いる`,
+            `1日も降らない確率 ${fmt(1 - pi, 1)}×(1−q)ⁿ⁻¹ を決めるのは、晴れの次の雨 q だけ。q が ${pi} より小さい（雨の次も雨が ${pi} より大きい）と、毎日が互いに影響しない町より1日も降らない確率が大きくなり、q が ${pi} より大きい（雨の次も雨が ${pi} より小さい）と小さくなる`,
+            `雨の降り方で言いかえると、雨が固まって来ると、1日も降らない期間が長くなり、要る日数が増える。雨の次が晴れになりやすいと、雨が散らばって来るので、1日も降らない期間が短くなり、要る日数が減る（雨の次も雨 0.1 なら 6 日で約 ${fmt(markovAtLeastOnce(pi, 0.1, 6), 2)}）`,
             "依存があると、要る日数は増えることも減ることもある。独立を前提に立てた計画は、続きやすさ・散らばりやすさを確かめないと信頼できない。1日ごとの確率が同じでも、日どうしのつながりで計画は外れる",
             `題の問いへの答え：雨の次も雨 ${s0} の町では、${planDays} 日の計画は信頼できない（${fmt(markovAtLeastOnce(pi, s0, planDays), 2)} にとどまる）。${needS0} 日いる`,
           ];

@@ -55,7 +55,7 @@ test("F-01 少なくとも1回 0.9 以上は 11 回（10 回は 0.893）。目�
   await expect(x.getByTestId("exp-verdict")).toContainText("✗");
   await expect(x.getByTestId("exp-verdict")).toContainText("「11 回」");
   await expect(x.getByTestId("pb-plan-need")).toContainText("11 回");
-  await expect(x.getByTestId("pb-plan-never")).toContainText("0.8³⁰≒0.0012");
+  await expect(x.getByTestId("pb-plan-never")).toContainText("0.8³⁰≒0.00124");
   await x.getByTestId("pb-goal").getByRole("radio", { name: "目標 0.99" }).click();
   await expect(x.getByTestId("pb-plan-need")).toContainText("21 回");
   await expect(x.getByTestId("exp-verdict")).toContainText("「11 回」");
@@ -76,7 +76,15 @@ test("F-02 雨が続きやすい町で 0.9 に届くのは 12 日。雨の次の
   await expect(x.getByTestId("exp-verdict")).toContainText("「11 日以上」");
   await expect(x.getByTestId("exp-verdict")).toContainText("12 日");
   await expect(x.getByTestId("pb-got-2")).toContainText("理論 0.773");
+  // 7 日：独立の町は 0.918 で目標の近く。理論どおりでも 0.9 未満に見える頻度を書く
   await expect(x.getByTestId("pb-freq")).toContainText("0.9 未満に見えるのは");
+  // 11 日：予測の町は 0.893 で届かないが、0.9 以上に見える頻度を書く（照らしの 12 日と逆に見える所）
+  await x.getByTestId("pb-days").fill("11");
+  await expect(x.getByTestId("pb-freq")).toContainText("雨の次も雨 0.6 の町の 11 日は理論 0.893 で 0.9 に届かないが");
+  // 30 日：1 に丸めない
+  await dragTo(page, x.getByTestId("pb-days"), "max");
+  await expect(x.getByTestId("pb-got-1")).toContainText("理論 0.999 より大きい");
+  await dragTo(page, x.getByTestId("pb-days"), "min");
   await expect(x.getByTestId("pb-band")).toContainText("別々に起こしている");
   // 雨の次の雨を 0 の側へ：要る日数が減る
   await dragTo(page, x.getByTestId("pb-stay"), "min");
