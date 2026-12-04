@@ -16,13 +16,13 @@ export function posteriorMany(priors: readonly number[], likes: readonly number[
   return joint.map((j) => j / total);
 }
 
-/** 検査の尤度：陽性なら感度・誤検出率、陰性ならその余り */
+/** 検査の尤度：陽性なら感度・偽陽性率、陰性ならその余り */
 const likeOf = (pos: boolean, sens: number, fp: number): readonly [number, number] =>
   pos ? [sens, fp] : [1 - sens, 1 - fp];
 
 /** ④-73：結果の並び（true＝陽性）を順に見て、1回ごとの事後確率の道すじ（はじめの事前確率を含む）。原因ごとに互いに影響しない検査 */
 export function updatePath(prior: number, sens: number, fp: number, results: readonly boolean[]): number[] {
-  // 感度は 1 まで受ける（「感度を 1 にしても」を見るため）。事前確率と誤検出率は 0 と 1 の間
+  // 感度は 1 まで受ける（「感度を 1 にしても」を見るため）。事前確率と偽陽性率は 0 と 1 の間
   if (!(prior > 0 && prior < 1)) throw new Error(`updatePath：prior は 0 と 1 の間（${prior}）`);
   if (!(sens > 0 && sens <= 1)) throw new Error(`updatePath：sens は 0 より大きく 1 以下（${sens}）`);
   if (!(fp > 0 && fp < 1)) throw new Error(`updatePath：fp は 0 と 1 の間（${fp}）`);
@@ -36,7 +36,7 @@ export function updatePath(prior: number, sens: number, fp: number, results: rea
   return out;
 }
 
-/** 誤った陽性が続きやすい検査：病気でない人で1回目が陰性のとき、2回目に誤って陽性になる確率（どの回も誤検出率が fp のままになる値） */
+/** 誤った陽性が続きやすい検査：病気でない人で1回目が陰性のとき、2回目に誤って陽性になる確率（どの回も偽陽性率が fp のままになる値） */
 export function corrAfterNeg(fp: number, repeat: number): number {
   if (!(fp > 0 && fp < 1)) throw new Error(`corrAfterNeg：fp は 0 と 1 の間（${fp}）`);
   if (!(repeat >= 0 && repeat <= 1)) throw new Error(`corrAfterNeg：repeat は 0〜1（${repeat}）`);
@@ -53,7 +53,7 @@ export function postTwoPos(prior: number, sens: number, fp: number, repeat?: num
   return d / (d + h);
 }
 
-/** 1人分の記録：病気か・3回の検査の乱数。判定は条件（感度・誤検出率・続きやすさ）で数え直す（画面が観察で条件を動かしても取り直さない） */
+/** 1人分の記録：病気か・3回の検査の乱数。判定は条件（感度・偽陽性率・続きやすさ）で数え直す（画面が観察で条件を動かしても取り直さない） */
 export type BayesPerson = { ill: boolean; u: [number, number, number] };
 
 /** 1人を起こす（病気かを事前確率で決め、3回の検査の乱数を残す） */
@@ -82,7 +82,7 @@ export function tallyAllPos(people: readonly BayesPerson[], k: number, sens: num
 /** 2回とも陽性：互いに影響しない検査と、病気でない人の誤った陽性が続きやすい検査（repeat）を、同じ人・同じ乱数で数える。
  *  続きやすい検査では、1回目に誤って陽性の人は2回目も陽性 repeat、1回目が陰性の人は corrAfterNeg（2回とも陽性の数には出ない） */
 export function tallyTwoPos(people: readonly BayesPerson[], sens: number, fp: number, repeat: number) {
-  corrAfterNeg(fp, repeat); // 範囲の確かめ（誤検出率を保てる repeat か）
+  corrAfterNeg(fp, repeat); // 範囲の確かめ（偽陽性率を保てる repeat か）
   let nI = 0,
     illI = 0,
     nC = 0,
@@ -103,7 +103,7 @@ export function tallyTwoPos(people: readonly BayesPerson[], sens: number, fp: nu
   return { nI, illI, fpI: nI - illI, nC, illC, fpC: nC - illC };
 }
 
-/** 逆算（応用）：1回の陽性で事後確率を target 以上にする、誤検出率の上限（prior·sens·(1−target) ÷ (target·(1−prior))） */
+/** 逆算（応用）：1回の陽性で事後確率を target 以上にする、偽陽性率の上限（prior·sens·(1−target) ÷ (target·(1−prior))） */
 export function fpBound(prior: number, sens: number, target: number): number {
   if (!(prior > 0 && prior < 1) || !(sens > 0 && sens <= 1) || !(target > 0 && target < 1))
     throw new Error(`fpBound：prior・target は 0 と 1 の間、sens は 0〜1（${prior}・${sens}・${target}）`);
@@ -142,7 +142,7 @@ export function notAheadProb(m: number, pA: number, pB: number): number {
 }
 
 /** 前の結果が次に効く検査（誤った陽性が次も続きやすい）の更新の道すじ。病気でない人は、前の回が陽性なら次も陽性 repeat、陰性なら
- *  corrAfterNeg（どの回も誤検出率は fp のまま）。病気の人は互いに影響しない（感度 sens）。毎回、そこまでの並び全体の尤度で求める
+ *  corrAfterNeg（どの回も偽陽性率は fp のまま）。病気の人は互いに影響しない（感度 sens）。毎回、そこまでの並び全体の尤度で求める
  *  （1回目の事後確率を事前確率にして同じ尤度で更新する ④-73 の形は、病気でない人どうしで前の結果が次の陽性率を変えるので使えない） */
 export function chainPath(
   prior: number,

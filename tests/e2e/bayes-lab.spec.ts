@@ -92,19 +92,19 @@ test("B-02 陽性→陰性と陰性→陽性は、途中が違っても最後は
   await expect(x.getByTestId("exp-verdict-head")).toHaveCount(0);
 });
 
-test("F-01 誤検出率の上限は約 0.016。感度を 1 にしても 0.1 のままでは 0.169", async ({ page }) => {
+test("F-01 偽陽性率の上限は約 0.016。感度を 1 にしても 0.1 のままでは 0.169", async ({ page }) => {
   const errs: string[] = [];
   page.on("pageerror", (e) => errs.push(e.message));
   const x = await open(page, "F-01");
   await pick(x, "約 0.002");
   await dragTo(page, x.getByTestId("by-fp"), "min");
-  await expect(x.getByTestId("by-target-now")).toContainText("誤検出率 0.001");
+  await expect(x.getByTestId("by-target-now")).toContainText("偽陽性率 0.001");
   expect(await smallChartText(x)).toEqual([]);
   await x.getByTestId("by-to-observe").click();
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 0.016」");
   await dragTo(page, x.getByTestId("by-sens"), "max");
   await dragTo(page, x.getByTestId("by-fp"), "max");
-  await expect(x.getByTestId("by-target-now")).toContainText("感度 1・誤検出率 0.1");
+  await expect(x.getByTestId("by-target-now")).toContainText("感度 1・偽陽性率 0.1");
   await expect(x.getByTestId("by-target-now")).toContainText("0.169");
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 0.016」"); // つまみを動かしても照らしは変わらない
   expect(errs).toEqual([]);

@@ -2,7 +2,7 @@
 // 起き方は「取る」と「動かす」：
 //   取る（cause・update・break:corr）：1つ・1人ずつ原因を事前確率で決め、結果を尤度で起こし、結果の出たものの中で原因の割合を数える。
 //     1つ・1人ずつの記録（工場・不良か／病気か・3回の検査の乱数）を残し、観察で条件（回数・続きやすさ）を動かしても、同じ記録から数え直す。
-//   動かす（order・target）：乱数なし。更新の道すじ（order）と、誤検出率の逆算（target）を式とグラフで見る。
+//   動かす（order・target）：乱数なし。更新の道すじ（order）と、偽陽性率の逆算（target）を式とグラフで見る。
 // 照らしは予測で聞いた条件の理論（engine の bayes.ts。主張 ④-23・④-34・④-73）で決め、観察で動かしても変えない（docs/rollout.md 6）。
 // 取る問いの頻度の文は1つの決まり：理論どおりでも、ほかの選び肢（の方）に見える頻度を出す（⑦ の 2）。数えるのは結果の出た物・人だけなので、その割合も添える。
 import { useMemo, useState, type ReactNode } from "react";
@@ -50,7 +50,7 @@ type BayesBreak = {
   id: string;
   name: string;
   breaks: string;
-  /** corr：病気でない人で1回目に誤って陽性なら、2回目も陽性 repeat（どの回も誤検出率は fp のまま）。病気の人は互いに影響しない */
+  /** corr：病気でない人で1回目に誤って陽性なら、2回目も陽性 repeat（どの回も偽陽性率は fp のまま）。病気の人は互いに影響しない */
   mechanism: { kind: "corr"; prior: number; sens: number; fp: number; repeat: number };
   concept?: string;
   text: string;
@@ -108,7 +108,7 @@ export function BayesQ({
   const [times, setTimes] = useState(2); // update：陽性が続いた回数（1〜3）
   const [seq, setSeq] = useState<boolean[]>([true, false]); // order：結果の並び
   const [chain, setChain] = useState(false); // order：検査のつながり（false＝互いに影響しない・true＝E-01 の検査。観察で切り替える）
-  const [fp, setFp] = useState(FP); // target：誤検出率
+  const [fp, setFp] = useState(FP); // target：偽陽性率
   const [sens, setSens] = useState(SENS); // target：感度（観察）
   // E-01 の検査（反例 corr）。order の観察でも、同じ反例の検査を使う（新しい起き方を作らない）
   const m = (cx ?? def.counterexamples?.find((c) => c.mechanism.kind === "corr"))?.mechanism ?? {
@@ -190,7 +190,7 @@ export function BayesQ({
         const cs = UPD_CHOICES.map((v) => `約 ${fmt(v, 2)}`);
         const near = UPD_CHOICES.reduce((a, b) => (Math.abs(b - upd2) < Math.abs(a - upd2) ? b : a));
         return {
-          ask: `ある病気の有病率は ${PRIOR}。病気の人が陽性になる確率（感度）は ${SENS}、病気でない人が陽性になる確率（誤検出率）は ${FP}。1回陽性の人が病気である確率は約 ${fmt(updatePath(PRIOR, SENS, FP, [true])[1]!, 2)}。同じ検査をもう1回受け、また陽性だった（2回の検査は、病気かどうかが同じなら互いに影響しない）。2回とも陽性の人が病気である確率は？`,
+          ask: `ある病気の有病率は ${PRIOR}。病気の人が陽性になる確率（感度）は ${SENS}、病気でない人が陽性になる確率（偽陽性率）は ${FP}。1回陽性の人が病気である確率は約 ${fmt(updatePath(PRIOR, SENS, FP, [true])[1]!, 2)}。同じ検査をもう1回受け、また陽性だった（2回の検査は、病気かどうかが同じなら互いに影響しない）。2回とも陽性の人が病気である確率は？`,
           choices: cs,
           answer: cs[UPD_CHOICES.indexOf(near)]!,
         };
@@ -200,7 +200,7 @@ export function BayesQ({
         const a = ordA[2]!,
           b = ordB[2]!;
         return {
-          ask: `有病率 ${PRIOR}・感度 ${SENS}・誤検出率 ${FP} の同じ検査を2回受ける（陰性になる確率は、病気の人 ${fmt(1 - SENS, 1)}、病気でない人 ${fmt(1 - FP, 1)}。途中で病気かどうかは変わらない。病気の人どうしで見ても、病気でない人どうしで見ても、前の検査結果が次の陽性になる確率を変えない）。「陽性のあと陰性」の人と「陰性のあと陽性」の人。病気である確率を比べると？`,
+          ask: `有病率 ${PRIOR}・感度 ${SENS}・偽陽性率 ${FP} の同じ検査を2回受ける（陰性になる確率は、病気の人 ${fmt(1 - SENS, 1)}、病気でない人 ${fmt(1 - FP, 1)}。途中で病気かどうかは変わらない。病気の人どうしで見ても、病気でない人どうしで見ても、前の検査結果が次の陽性になる確率を変えない）。「陽性のあと陰性」の人と「陰性のあと陽性」の人。病気である確率を比べると？`,
           choices: cs,
           answer: Math.abs(a - b) < 1e-12 ? cs[0]! : b > a ? cs[1]! : cs[2]!,
         };
@@ -210,7 +210,7 @@ export function BayesQ({
         const vals = [0.05, 0.016, 0.002];
         const near = vals.reduce((a, b) => (Math.abs(b - bound) < Math.abs(a - bound) ? b : a));
         return {
-          ask: `有病率 ${PRIOR}・感度 ${SENS} の検査で、1回陽性の人が病気である確率を ${TARGET} 以上にしたい（今の誤検出率 ${FP} では約 ${fmt(updatePath(PRIOR, SENS, FP, [true])[1]!, 2)}）。誤検出率をいくつ以下にすればよい？ 上限に近いものは？`,
+          ask: `有病率 ${PRIOR}・感度 ${SENS} の検査で、1回陽性の人が病気である確率を ${TARGET} 以上にしたい（今の偽陽性率 ${FP} では約 ${fmt(updatePath(PRIOR, SENS, FP, [true])[1]!, 2)}）。偽陽性率をいくつ以下にすればよい？ 上限に近いものは？`,
           choices: cs,
           answer: cs[vals.indexOf(near)]!,
         };
@@ -218,7 +218,7 @@ export function BayesQ({
       case "break": {
         const cs = ["0.5 以上", "0.3〜0.5", "0.3 未満"];
         return {
-          ask: `有病率 ${m.prior}・感度 ${m.sens}・誤検出率 ${m.fp} の検査を、同じ人が2回受ける。病気でない人のうち、1回目に誤って陽性になった人が2回目も陽性になる確率（誤った陽性が2回目も続く確率）は ${m.repeat}。病気の人では2回が互いに影響しない。2回とも陽性の人が病気である確率は？`,
+          ask: `有病率 ${m.prior}・感度 ${m.sens}・偽陽性率 ${m.fp} の検査を、同じ人が2回受ける。病気でない人のうち、1回目に誤って陽性になった人が2回目も陽性になる確率（誤った陽性が2回目も続く確率）は ${m.repeat}。病気の人では2回が互いに影響しない。2回とも陽性の人が病気である確率は？`,
           choices: cs,
           answer: corr0 >= 0.5 ? cs[0]! : corr0 >= 0.3 ? cs[1]! : cs[2]!,
         };
@@ -316,7 +316,7 @@ export function BayesQ({
       </span>
     );
   };
-  /** 誤検出率と病気の確率の図（target）：1回陽性の病気の確率の点と、目標の線 */
+  /** 偽陽性率と病気の確率の図（target）：1回陽性の病気の確率の点と、目標の線 */
   const fpChart = (sn: number, f: number) => {
     const W = 320,
       HH = 150,
@@ -333,7 +333,7 @@ export function BayesQ({
         viewBox={`0 0 ${W} ${HH}`}
         className={s.svg}
         role="img"
-        aria-label={`誤検出率ごとの、1回陽性の人が病気である確率。目標 ${TARGET}`}
+        aria-label={`偽陽性率ごとの、1回陽性の人が病気である確率。目標 ${TARGET}`}
         data-testid="by-fp-chart"
       >
         <line x1={L} x2={W - R} y1={B} y2={B} className={s.base} />
@@ -433,16 +433,16 @@ export function BayesQ({
             {fpChart(SENS, fp)}
             <Keys
               items={[
-                ["点", <>その誤検出率で、1回陽性の人が病気である確率（濃い点：{TARGET} 以上）</>],
+                ["点", <>その偽陽性率で、1回陽性の人が病気である確率（濃い点：{TARGET} 以上）</>],
                 ["点線", <>目標 {TARGET}</>],
               ]}
             />
             <p className={s.muted} data-testid="by-target-now">
-              誤検出率 {fmt(fp, 3)}：1回陽性の人が病気である確率 {fmtP(updatePath(PRIOR, SENS, fp, [true])[1]!)}
+              偽陽性率 {fmt(fp, 3)}：1回陽性の人が病気である確率 {fmtP(updatePath(PRIOR, SENS, fp, [true])[1]!)}
             </p>
-            {slider("誤検出率", fp, (v) => setFp(Math.round(v * 1000) / 1000), 0.001, 0.1, 0.001, "by-fp", fmt(fp, 3))}
+            {slider("偽陽性率", fp, (v) => setFp(Math.round(v * 1000) / 1000), 0.001, 0.1, 0.001, "by-fp", fmt(fp, 3))}
           </section>
-          <p className={s.muted}>乱数を使わない。式で、誤検出率ごとの値がちょうど決まる</p>
+          <p className={s.muted}>乱数を使わない。式で、偽陽性率ごとの値がちょうど決まる</p>
         </>
       );
     cta = (
@@ -538,7 +538,7 @@ export function BayesQ({
         case "order":
           return `陽性→陰性 ${ordA.map((v) => fmtPath(v)).join("→")}、陰性→陽性 ${ordB.map((v) => fmtPath(v)).join("→")}`;
         case "target":
-          return `${fmt(PRIOR * SENS, 3)}÷(${fmt(PRIOR * SENS, 3)}＋${fmt(1 - PRIOR, 2)}×誤検出率)≧${TARGET} は 誤検出率≦${fmt(PRIOR * SENS, 3)}÷${fmt(1 - PRIOR, 2)}≒${fmt(bound, 4)}`;
+          return `${fmt(PRIOR * SENS, 3)}÷(${fmt(PRIOR * SENS, 3)}＋${fmt(1 - PRIOR, 2)}×偽陽性率)≧${TARGET} は 偽陽性率≦${fmt(PRIOR * SENS, 3)}÷${fmt(1 - PRIOR, 2)}≒${fmt(bound, 4)}`;
         case "break":
           return `誤った陽性が続きやすい（${m.repeat}）と ${fmtP(corr0)}。病気かどうかを決めたもとで2回が互いに影響しないなら ${fmtP(postTwoPos(m.prior, m.sens, m.fp))}`;
       }
@@ -640,21 +640,21 @@ export function BayesQ({
             {fpChart(sens, fp)}
             <Keys
               items={[
-                ["点", <>その誤検出率で、1回陽性の人が病気である確率（濃い点：{TARGET} 以上）</>],
+                ["点", <>その偽陽性率で、1回陽性の人が病気である確率（濃い点：{TARGET} 以上）</>],
                 ["点線", <>目標 {TARGET}</>],
               ]}
             />
             <p className={s.muted} data-testid="by-target-now">
-              感度 {fmt(sens, 2)}・誤検出率 {fmt(fp, 3)}：1回陽性の人が病気である確率 {fmtP(now)}
+              感度 {fmt(sens, 2)}・偽陽性率 {fmt(fp, 3)}：1回陽性の人が病気である確率 {fmtP(now)}
             </p>
-            {slider("誤検出率", fp, (v) => setFp(Math.round(v * 1000) / 1000), 0.001, 0.1, 0.001, "by-fp", fmt(fp, 3))}
+            {slider("偽陽性率", fp, (v) => setFp(Math.round(v * 1000) / 1000), 0.001, 0.1, 0.001, "by-fp", fmt(fp, 3))}
             {slider("感度", sens, (v) => setSens(Math.round(v * 100) / 100), 0.5, 1, 0.05, "by-sens", fmt(sens, 2))}
           </section>
         );
         notes.push(
-          `いまの感度 ${fmt(sens, 2)} で ${TARGET} に届く誤検出率の上限：${fmt(fpBound(PRIOR, sens, TARGET), 4)}`,
+          `いまの感度 ${fmt(sens, 2)} で ${TARGET} に届く偽陽性率の上限：${fmt(fpBound(PRIOR, sens, TARGET), 4)}`,
         );
-        notes.push(`感度を 1 にしても、誤検出率 ${FP} のままでは ${fmtP(updatePath(PRIOR, 1, FP, [true])[1]!)}`);
+        notes.push(`感度を 1 にしても、偽陽性率 ${FP} のままでは ${fmtP(updatePath(PRIOR, 1, FP, [true])[1]!)}`);
         break;
       }
       case "break": {
@@ -679,7 +679,7 @@ export function BayesQ({
         );
         if (Math.abs(rep - m.fp) < 1e-9)
           notes.push(
-            `誤った陽性が2回目も続く確率が誤検出率と同じ ${m.fp} のときは、同じ人・同じ乱数なので、2つの検査の結果はちょうど同じになる`,
+            `誤った陽性が2回目も続く確率が偽陽性率と同じ ${m.fp} のときは、同じ人・同じ乱数なので、2つの検査の結果はちょうど同じになる`,
           );
         if (Math.abs(rep - m.sens) < 1e-9)
           notes.push(
@@ -777,7 +777,7 @@ export function BayesQ({
         case "update":
           return [
             `1回陽性で、病気の確率は ${PRIOR} から ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)} になる（事後確率）`,
-            `2回目は、この ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)} を事前確率にして、同じ感度 ${SENS}・誤検出率 ${FP} でもう一度ベイズの定理を使う：${fmtP(upd2)}`,
+            `2回目は、この ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)} を事前確率にして、同じ感度 ${SENS}・偽陽性率 ${FP} でもう一度ベイズの定理を使う：${fmtP(upd2)}`,
             `2回とも陽性の確率から直接求めても同じ：${PRIOR}×${SENS}²÷(${PRIOR}×${SENS}²＋${fmt(1 - PRIOR, 2)}×${FP}²)＝${fmtP(upd2)}。病気かどうかを決めたもとで2回が互いに影響しないときに成り立つ`,
             `2倍（約 ${fmt(2 * updatePath(PRIOR, SENS, FP, [true])[1]!, 2)}）ではない。誤検出が2回続くのは ${fmt(FP * FP, 2)} だけだが、病気の人も2回陽性になるのは ${fmt(SENS * SENS, 2)} で、有病率も小さいので約 ${fmt(UPD_CHOICES[2]!, 2)} にもならない`,
             `題の問いへの答え：約 ${fmt(upd2, 2)}`,
@@ -787,7 +787,7 @@ export function BayesQ({
             `陽性→陰性：${ordA.map((v) => fmtPath(v)).join(" → ")}。陰性→陽性：${ordB.map((v) => fmtPath(v)).join(" → ")}。途中は大きく違うのに、最後は同じ`,
             `2回とも見たあとの病気の確率は、${PRIOR}×（2回分の尤度の積）を全体で割った値。陽性と陰性の尤度の積は、順番によらない（${SENS}×${fmt(1 - SENS, 1)} と ${FP}×${fmt(1 - FP, 1)}）`,
             `陽性1回で、病気の人の割合と病気でない人の割合の比が ${fmt(SENS / FP, 2)} 倍になり、陰性1回で約 ${fmt((1 - SENS) / (1 - FP), 3)} 倍になる。掛け算なので順番によらない。合わせて 1 より大きいので、陰性1回は陽性1回を打ち消しきれず、最後は ${PRIOR} より高い ${fmtP(ordA[2]!)} に残る。陰性1回だけなら ${fmtPath(updatePath(PRIOR, SENS, FP, [false])[1]!)} で、陰性は病気の確率を大きく下げる`,
-            "同じになるのは、どの回も同じ検査（感度・誤検出率が回によらない）で、途中で病気かどうかが変わらず、病気の人どうしで見ても病気でない人どうしで見ても、前の検査結果が次の陽性になる確率を変えないとき。入れ替えてよいのは、同じ観測を読む順番",
+            "同じになるのは、どの回も同じ検査（感度・偽陽性率が回によらない）で、途中で病気かどうかが変わらず、病気の人どうしで見ても病気でない人どうしで見ても、前の検査結果が次の陽性になる確率を変えないとき。入れ替えてよいのは、同じ観測を読む順番",
             (() => {
               const c1 = chainPath(PRIOR, SENS, FP, m.repeat, [true, true, false, false]).at(-1)!,
                 c2 = chainPath(PRIOR, SENS, FP, m.repeat, [true, false, true, false]).at(-1)!;
@@ -797,18 +797,18 @@ export function BayesQ({
           ];
         case "target":
           return [
-            `1回陽性の人が病気である確率は ${PRIOR}×${SENS}÷(${PRIOR}×${SENS}＋${fmt(1 - PRIOR, 2)}×誤検出率)＝${fmt(PRIOR * SENS, 3)}÷(${fmt(PRIOR * SENS, 3)}＋${fmt(1 - PRIOR, 2)}×誤検出率)`,
-            `${TARGET} 以上は ${fmt(PRIOR * SENS, 3)}≧${fmt(1 - PRIOR, 2)}×誤検出率、誤検出率≦${fmt(PRIOR * SENS, 3)}÷${fmt(1 - PRIOR, 2)}≒${fmt(bound, 4)}。今の ${FP} では ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)}`,
-            `病気でない人が ${fmt(1 - PRIOR, 2)} と多いので、誤検出率が少しでも大きいと、陽性の人の多くが病気でない人になる`,
-            `感度は ${SENS} から 1 まで ${fmt(1 / SENS, 2)} 倍にしか上げられず、上げても ${fmtP(updatePath(PRIOR, 1, FP, [true])[1]!)} にとどまる。誤検出率は ${FP} から ${fmt(bound, 4)} まで約 ${Math.round(FP / bound)} 分の 1 に下げられる。陽性のうち誤りが多くなる形は、仮説検定の実験室の C-01「10 台中 1 台がずれているとき、棄却されたうち本当はずれていなかった割合は？」と同じ考え方`,
+            `1回陽性の人が病気である確率は ${PRIOR}×${SENS}÷(${PRIOR}×${SENS}＋${fmt(1 - PRIOR, 2)}×偽陽性率)＝${fmt(PRIOR * SENS, 3)}÷(${fmt(PRIOR * SENS, 3)}＋${fmt(1 - PRIOR, 2)}×偽陽性率)`,
+            `${TARGET} 以上は ${fmt(PRIOR * SENS, 3)}≧${fmt(1 - PRIOR, 2)}×偽陽性率、偽陽性率≦${fmt(PRIOR * SENS, 3)}÷${fmt(1 - PRIOR, 2)}≒${fmt(bound, 4)}。今の ${FP} では ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)}`,
+            `病気でない人が ${fmt(1 - PRIOR, 2)} と多いので、偽陽性率が少しでも大きいと、陽性の人の多くが病気でない人になる`,
+            `感度は ${SENS} から 1 まで ${fmt(1 / SENS, 2)} 倍にしか上げられず、上げても ${fmtP(updatePath(PRIOR, 1, FP, [true])[1]!)} にとどまる。偽陽性率は ${FP} から ${fmt(bound, 4)} まで約 ${Math.round(FP / bound)} 分の 1 に下げられる。陽性のうち誤りが多くなる形は、仮説検定の実験室の C-01「10 台中 1 台がずれているとき、棄却されたうち本当はずれていなかった割合は？」と同じ考え方`,
             `題の問いへの答え：約 ${fmt(bound, 3)}`,
           ];
         case "break":
           return [
             `互いに影響しない検査なら、2回とも陽性で ${fmtP(postTwoPos(m.prior, m.sens, m.fp))} まで上がる（病気でない人が2回とも陽性になるのは ${m.fp}²＝${fmt(m.fp * m.fp, 3)} だけ）`,
             `誤った陽性が2回目も続く確率が ${m.repeat} だと、病気でない人が2回とも陽性になるのは ${m.fp}×${m.repeat}＝${fmt(m.fp * m.repeat, 3)} に増える。2回とも陽性の人のうち病気は ${fmtP(corr0)} にしかならない`,
-            "崩れているのは「病気かどうかを決めたもとで、2回の結果が互いに影響しない」という条件。1回ごとの誤検出率は同じでも、2回目は新しい証拠にほとんどならない。2回の結果を別々の証拠として数えると、病気の確率を大きく見積もりすぎる",
-            `誤った陽性が2回目も続く確率が ${m.fp}（誤検出率と同じ）なら差は出ず、${m.sens}（感度と同じ）なら2回目は病気の人と病気でない人で同じ確率で陽性になるので何も教えない。それより大きいと1回陽性より下がる。1回だけなら差は出ない`,
+            "崩れているのは「病気かどうかを決めたもとで、2回の結果が互いに影響しない」という条件。1回ごとの偽陽性率は同じでも、2回目は新しい証拠にほとんどならない。2回の結果を別々の証拠として数えると、病気の確率を大きく見積もりすぎる",
+            `誤った陽性が2回目も続く確率が ${m.fp}（偽陽性率と同じ）なら差は出ず、${m.sens}（感度と同じ）なら2回目は病気の人と病気でない人で同じ確率で陽性になるので何も教えない。それより大きいと1回陽性より下がる。1回だけなら差は出ない`,
             `題の問いへの答え：0.3 未満（${fmtP(corr0)}）`,
           ];
       }
