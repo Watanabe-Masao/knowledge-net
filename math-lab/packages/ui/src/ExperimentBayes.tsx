@@ -19,6 +19,7 @@ import {
   posteriorMany,
   postTwoPos,
   updatePath,
+  chainPath,
 } from "@math-lab/engine";
 import { FoundContext, LabShell } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
@@ -106,9 +107,17 @@ export function BayesQ({
   const [guess, setGuess] = useState<number | undefined>(undefined);
   const [times, setTimes] = useState(2); // update：陽性が続いた回数（1〜3）
   const [seq, setSeq] = useState<boolean[]>([true, false]); // order：結果の並び
+  const [chain, setChain] = useState(false); // order：検査のつながり（false＝互いに影響しない・true＝E-01 の検査。観察で切り替える）
   const [fp, setFp] = useState(FP); // target：誤検出率
   const [sens, setSens] = useState(SENS); // target：感度（観察）
-  const m = cx?.mechanism ?? { kind: "corr" as const, prior: PRIOR, sens: SENS, fp: FP, repeat: 0.6 };
+  // E-01 の検査（反例 corr）。order の観察でも、同じ反例の検査を使う（新しい起き方を作らない）
+  const m = (cx ?? def.counterexamples?.find((c) => c.mechanism.kind === "corr"))?.mechanism ?? {
+    kind: "corr" as const,
+    prior: PRIOR,
+    sens: SENS,
+    fp: FP,
+    repeat: 0.6,
+  };
   const [rep, setRep] = useState(m.repeat); // break：誤った陽性が2回目も続く確率（観察）
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
 
@@ -141,6 +150,7 @@ export function BayesQ({
     if (i === 0) {
       setTimes(2);
       setSeq([true, false]);
+      setChain(false);
       setFp(FP);
       setSens(SENS);
       setRep(m.repeat);
@@ -189,7 +199,7 @@ export function BayesQ({
         const a = ordA[2]!,
           b = ordB[2]!;
         return {
-          ask: `有病率 ${PRIOR}・感度 ${SENS}・誤検出率 ${FP} の同じ検査を2回受ける（陰性になる確率は、病気の人 ${fmt(1 - SENS, 1)}、病気でない人 ${fmt(1 - FP, 1)}。途中で病気かどうかは変わらない）。「陽性のあと陰性」の人と「陰性のあと陽性」の人。病気である確率を比べると？`,
+          ask: `有病率 ${PRIOR}・感度 ${SENS}・誤検出率 ${FP} の同じ検査を2回受ける（陰性になる確率は、病気の人 ${fmt(1 - SENS, 1)}、病気でない人 ${fmt(1 - FP, 1)}。途中で病気かどうかは変わらない。病気の人どうしで見ても、病気でない人どうしで見ても、前の検査結果が次の陽性になる確率を変えない）。「陽性のあと陰性」の人と「陰性のあと陽性」の人。病気である確率を比べると？`,
           choices: cs,
           answer: Math.abs(a - b) < 1e-12 ? cs[0]! : b > a ? cs[1]! : cs[2]!,
         };
@@ -295,8 +305,9 @@ export function BayesQ({
     </div>
   );
   /** 更新の道すじ（order）：はじめの有病率から、結果ごとの病気の確率 */
-  const pathLine = (rs: boolean[], testid: string) => {
-    const p = updatePath(PRIOR, SENS, FP, rs);
+  const pathLine = (rs: boolean[], testid: string, linked = false) => {
+    // linked：E-01 の検査（病気でない人の誤った陽性が次も続く）。並び全体の尤度で求める
+    const p = linked ? chainPath(PRIOR, SENS, FP, m.repeat, rs) : updatePath(PRIOR, SENS, FP, rs);
     return (
       <span className={s.bandLine} data-testid={testid}>
         {rs.length ? rs.map((x) => (x ? "陽性" : "陰性")).join("→") : "（まだ結果なし）"}：
@@ -584,16 +595,29 @@ export function BayesQ({
       case "order": {
         extra = (
           <section className={s.card}>
+            {choiceRow(
+              ["互いに影響しない検査", `E-01 の検査（誤った陽性が次も続く ${m.repeat}）`],
+              chain ? 1 : 0,
+              (i) => setChain(i === 1),
+              "検査のつながり",
+              "by-chain",
+            )}
             <p className={s.muted} data-testid="by-paths">
-              病気の確率の道すじ：
-              {pathLine([true, false], "by-path-a")}
-              {pathLine([false, true], "by-path-b")}
-              {pathLine(seq, "by-path-now")}
+              病気の確率の道すじ（{chain ? "E-01 の検査" : "互いに影響しない検査"}）：
+              {pathLine([true, false], "by-path-a", chain)}
+              {pathLine([false, true], "by-path-b", chain)}
+              {chain && pathLine([true, true, false, false], "by-path-c", chain)}
+              {chain && pathLine([true, false, true, false], "by-path-d", chain)}
+              {pathLine(seq, "by-path-now", chain)}
             </p>
             {seqEditor}
           </section>
         );
-        notes.push("見る所：2本の道すじの途中の値と、最後の値");
+        notes.push(
+          chain
+            ? "見る所：陽性2回・陰性2回の2本（同じ回数の陽性・陰性で、時系列だけが違う）の最後の値。照らしは互いに影響しない検査のまま"
+            : "見る所：2本の道すじの途中の値と、最後の値。次に「E-01 の検査」に切り替えて、陽性・陰性を4回並べてみる",
+        );
         notes.push(`陰性1回だけなら ${fmtPath(updatePath(PRIOR, SENS, FP, [false])[1]!)}`);
         break;
       }
@@ -747,7 +771,12 @@ export function BayesQ({
             `陽性→陰性：${ordA.map((v) => fmtPath(v)).join(" → ")}。陰性→陽性：${ordB.map((v) => fmtPath(v)).join(" → ")}。途中は大きく違うのに、最後は同じ`,
             `2回とも見たあとの病気の確率は、${PRIOR}×（2回分の尤度の積）を全体で割った値。陽性と陰性の尤度の積は、順番によらない（${SENS}×${fmt(1 - SENS, 1)} と ${FP}×${fmt(1 - FP, 1)}）`,
             `陽性1回で、病気の人の割合と病気でない人の割合の比が ${fmt(SENS / FP, 2)} 倍になり、陰性1回で約 ${fmt((1 - SENS) / (1 - FP), 3)} 倍になる。掛け算なので順番によらない。合わせて 1 より大きいので、陰性1回は陽性1回を打ち消しきれず、最後は ${PRIOR} より高い ${fmtP(ordA[2]!)} に残る。陰性1回だけなら ${fmtPath(updatePath(PRIOR, SENS, FP, [false])[1]!)} で、陰性は病気の確率を大きく下げる`,
-            "同じになるのは、どの回も同じ検査（感度・誤検出率が回によらない）で、途中で病気かどうかが変わらないとき。1回目と2回目で違う検査・かかったばかりで1回目は陰性になりやすい・途中で治る、では順番で変わりうる",
+            "同じになるのは、どの回も同じ検査（感度・誤検出率が回によらない）で、途中で病気かどうかが変わらず、病気の人どうしで見ても病気でない人どうしで見ても、前の検査結果が次の陽性になる確率を変えないとき。入れ替えてよいのは、同じ観測を読む順番",
+            (() => {
+              const c1 = chainPath(PRIOR, SENS, FP, m.repeat, [true, true, false, false]).at(-1)!,
+                c2 = chainPath(PRIOR, SENS, FP, m.repeat, [true, false, true, false]).at(-1)!;
+              return `前の結果が次に効く検査（E-01 の検査：病気でない人の誤った陽性が次も ${m.repeat} で続く）では、どの時点で陽性だったかも証拠になる。陽性2回・陰性2回でも、陽性→陽性→陰性→陰性なら ${fmtP(c1)}、陽性→陰性→陽性→陰性なら ${fmtP(c2)}。続けて出た陽性は「誤った陽性が続いた」とも読めるが、間をあけて出た陽性は病気の人らしい。1回目と2回目で違う検査・かかったばかりで1回目は陰性になりやすい・途中で治る、でも順番で変わりうる`;
+            })(),
             "題の問いへの答え：同じ",
           ];
         case "target":

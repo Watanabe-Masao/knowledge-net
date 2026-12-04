@@ -85,6 +85,14 @@ test("B-02 陽性→陰性と陰性→陽性は、途中が違っても最後は
   await expect(x.getByTestId("by-path-now")).toContainText("0.001 未満");
   await expect(x.getByTestId("by-path-b")).toContainText("0.0045"); // 0.01 未満は有効数字2桁（0.005 に丸めない）
   await expect(x.getByTestId("exp-verdict")).toContainText("「同じ」"); // 並びを変えても照らしは変わらない
+  // E-01 の検査に切り替えると、陽性2回・陰性2回でも時系列で変わる（++−− 約 0.022・+−+− 約 0.42。渡辺さんの確かめ 2026-12-04）
+  await x
+    .getByTestId("by-chain")
+    .getByRole("radio", { name: /E-01 の検査/ })
+    .click();
+  await expect(x.getByTestId("by-path-c")).toContainText(/→ 0\.022$/);
+  await expect(x.getByTestId("by-path-d")).toContainText(/→ 0\.42\d$/);
+  await expect(x.getByTestId("exp-verdict")).toContainText("「同じ」"); // 照らしは互いに影響しない検査のまま
 });
 
 test("F-01 誤検出率の上限は約 0.016。感度を 1 にしても 0.1 のままでは 0.169", async ({ page }) => {

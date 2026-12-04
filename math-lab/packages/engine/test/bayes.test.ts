@@ -10,6 +10,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  chainPath,
   corrAfterNeg,
   createRandom,
   drawBayesPerson,
@@ -126,6 +127,36 @@ describe("A が B より多く見えない頻度（照らしの頻度の文）",
       if (a <= b) hit++;
     }
     expect(within5se(hit, R, notAheadProb(5000, 0.009, 0.006))).toBe(true);
+  });
+});
+
+describe("前の結果が次に効く検査の道すじ（B-02 と E-01 をつなぐ）", () => {
+  it("2回までは postTwoPos と同じ。repeat＝fp なら互いに影響しない検査と同じ", () => {
+    expect(chainPath(0.02, 0.8, 0.1, 0.6, [true, true])[2]).toBeCloseTo(postTwoPos(0.02, 0.8, 0.1, 0.6), 12);
+    for (const rs of [
+      [true, false, true, false],
+      [false, false, true, true],
+    ])
+      chainPath(0.02, 0.8, 0.1, 0.1, rs).forEach((v, i) =>
+        expect(v).toBeCloseTo(updatePath(0.02, 0.8, 0.1, rs)[i]!, 12),
+      );
+  });
+  it("陽性2回・陰性2回でも、時系列で変わる：++−− は約 0.0223、+−+− は約 0.4235（渡辺さんの確かめ 2026-12-04）", () => {
+    const q = (0.1 - 0.06) / 0.9;
+    const pp = (rs: boolean[]) => chainPath(0.02, 0.8, 0.1, 0.6, rs).at(-1)!;
+    const ill = 0.8 * 0.8 * 0.2 * 0.2;
+    expect(pp([true, true, false, false])).toBeCloseTo(
+      (0.02 * ill) / (0.02 * ill + 0.98 * 0.1 * 0.6 * 0.4 * (1 - q)),
+      12,
+    );
+    expect(pp([true, false, true, false])).toBeCloseTo((0.02 * ill) / (0.02 * ill + 0.98 * 0.1 * 0.4 * q * 0.4), 12);
+    expect(pp([true, true, false, false])).toBeCloseTo(0.0223, 3);
+    expect(pp([true, false, true, false])).toBeCloseTo(0.4235, 3);
+    // 互いに影響しない検査なら、どの並べ方でも同じ
+    expect(updatePath(0.02, 0.8, 0.1, [true, true, false, false]).at(-1)).toBeCloseTo(
+      updatePath(0.02, 0.8, 0.1, [true, false, true, false]).at(-1)!,
+      12,
+    );
   });
 });
 
