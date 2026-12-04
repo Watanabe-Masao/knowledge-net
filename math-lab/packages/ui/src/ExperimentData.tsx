@@ -26,6 +26,7 @@ import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
 import { useRunner } from "./runner";
+import { VerdictHead } from "./probParts";
 import s from "./Experiment.module.css";
 
 export type DataTheme = { id: string; name: string; icon?: string; unit: string; item?: string; story?: string };
@@ -620,6 +621,15 @@ export function DataQ({ def, item, seed, onBack, form, cx }: QProps & { form: Da
     );
   } else if (stage === 2) {
     const ok = guess === actual;
+    // 観察でつまみを問いの条件から動かしたら、答え合わせは最初の問いの条件のものと書く（stats2-course の issue 689。⑦ の 2）
+    const away =
+      form === "pool"
+        ? { moved: nB !== SHOP_B.length, cond: `${SHOP_B.length}人の店の全員` }
+        : form === "scale"
+          ? { moved: a !== 2, cond: "全部を 2 倍" }
+          : form === "zcap"
+            ? { moved: x5 !== 20, cond: "5日目が 20 個" }
+            : { moved: false, cond: "" };
     const theory = (() => {
       switch (form) {
         case "median":
@@ -755,6 +765,7 @@ export function DataQ({ def, item, seed, onBack, form, cx }: QProps & { form: Da
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          <VerdictHead moved={away.moved} cond={away.cond} />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
           {ch.choices[guess!]}」。
         </div>
