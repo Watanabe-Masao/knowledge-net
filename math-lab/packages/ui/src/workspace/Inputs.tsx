@@ -1,6 +1,5 @@
 // 6 入力：パターン1＝実験室と同じ帯（値の出た札を押すと、その1本のつまみが札の上に出る。#188 07b）／パターン2＝値の表の行（重みの −／＋）。
 // Workspace.tsx から分けた（stats2-course #212）
-import { useEffect, useRef } from "react";
 import { haptic } from "../motion";
 import { Field } from "../QuestionParts";
 import { Segmented } from "../Segmented";
@@ -8,34 +7,11 @@ import { fmt, num6 } from "./shared";
 import type { WsCtx } from "./ctx";
 import s from "../Workspace.module.css";
 
-/** 帯のつまみ：触らないまま idle ミリ秒でたたむ（押さえている間・値を動かしている間は消えない）。Esc でも閉じる。
- *  実験室の下の帯（QuestionParts の Dock。渡辺さん 2026-11-03）と同じ手触り。作業台は画面の中の欄なので、固定の帯にはしない */
-function useIdleClose(open: boolean, close: () => void, touch: unknown, idle = 2000) {
-  const down = useRef(false),
-    timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const arm = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = open && !down.current ? setTimeout(close, idle) : null;
-  };
-  useEffect(() => {
-    arm();
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [open, touch]); // eslint-disable-line react-hooks/exhaustive-deps
+/** 帯のつまみ：開いたら、別の札を押すか、同じ札をもう一度押すか、Esc で閉じるまで残す（触らないまま時間でたたまない。
+ *  画面の原則 1。渡辺さんの確かめ 2026-12-04：札を押して、どの値を動かすか読んでいる間に消える）。
+ *  実験室の下の帯（QuestionParts の Dock）と同じ手触り。作業台は画面の中の欄なので、固定の帯にはしない */
+function escClose(close: () => void) {
   return {
-    onPointerDown: () => {
-      down.current = true;
-      arm();
-    },
-    onPointerUp: () => {
-      down.current = false;
-      arm();
-    },
-    onPointerCancel: () => {
-      down.current = false;
-      arm();
-    },
     onKeyDown: (e: { key: string }) => {
       if (e.key === "Escape") close();
     },
@@ -59,10 +35,11 @@ export function Inputs({ w }: { w: WsCtx }) {
   } = w;
   // パターン3：境目の記号は、今の向きで動かせる端だけを札にする（以下は右端だけ、以上は左端だけ）
   const boundKeys = curve && model.kind === "curve" ? curve.active.map((k) => (k === "lo" ? model.lo : model.hi)) : [];
-  const setBand = (k: string) => patch({ band: k, bandOpen: true }); // 札を押すとその記号のつまみを出す（同じ札をもう一度押しても閉じない。閉じるのは時間と Esc）
+  // 札を押すとその記号のつまみを出す。同じ札をもう一度押すと閉じ、別の札なら切り替える（時間ではたたまない）
+  const setBand = (k: string) => patch(bandOpen && band === k ? { bandOpen: false } : { band: k, bandOpen: true });
   const keys0 = [...vary, ...(curve ? boundKeys : [over])].filter((k) => symOf(k));
   const cur0 = keys0.includes(band) ? band : (keys0[keys0.length - 1] ?? over);
-  const hold = useIdleClose(bandOpen, () => patch({ bandOpen: false }), `${cur0}:${values[cur0]}`);
+  const hold = escClose(() => patch({ bandOpen: false }));
   return (
     <>
       {curve && (
@@ -183,7 +160,7 @@ export function Inputs({ w }: { w: WsCtx }) {
   );
 }
 
-/** パターン4の入力（stats2-course の issue 673）：値の札 x₁…xₙ。札を押すと、その値のつまみが出て、触らないまま2秒でたたむ（パターン1 の帯と同じ手触り）。
+/** パターン4の入力（stats2-course の issue 673）：値の札 x₁…xₙ。札を押すと、その値のつまみが出て、別の札・同じ札・Esc で閉じるまで残る（パターン1 の帯と同じ手触り）。
  *  値を足す・選んだ値を消す（式の n の下限より少なくはできない） */
 function DataBand({ w }: { w: WsCtx }) {
   const d = w.data!;
@@ -193,7 +170,7 @@ function DataBand({ w }: { w: WsCtx }) {
   } = w;
   const i = band.startsWith("d") ? Number(band.slice(1)) : -1;
   const cur = i >= 0 && i < d.xs.length ? i : -1;
-  const hold = useIdleClose(bandOpen, () => patch({ bandOpen: false }), `${cur}:${d.xs[cur]}`);
+  const hold = escClose(() => patch({ bandOpen: false }));
   const sub = (k: number) => String(k).replace(/\d/g, (c) => "₀₁₂₃₄₅₆₇₈₉"[Number(c)]!);
   return (
     <div className={s.band} data-testid="ws-band" data-open={bandOpen || undefined} {...hold}>
@@ -218,7 +195,7 @@ function DataBand({ w }: { w: WsCtx }) {
             aria-pressed={bandOpen && k === cur}
             onClick={() => {
               haptic();
-              patch({ band: `d${k}`, bandOpen: true });
+              patch(bandOpen && k === cur ? { bandOpen: false } : { band: `d${k}`, bandOpen: true });
             }}
             data-testid={`ws-chip-d${k}`}
           >

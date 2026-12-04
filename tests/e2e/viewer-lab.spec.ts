@@ -109,8 +109,9 @@ test("実験室（位置・前提崩し）：入口から問いを選び、予�
   await x.getByTestId("q-chip-p").click();
   await x.getByTestId("exp-app-p").fill("0.31"); // 自分で動かすと色は消える
   await expect(x.locator("[data-mark=answer]")).toHaveCount(0);
-  // 操作の帯をたたむ（渡辺さん 2026-11-03：iPhone の流儀）。確かめる対象：ふだんは札だけ・同じ札で閉じる・2秒触らないと閉じる・押さえている間は閉じない。
-  // 想定する故障：微調整の途中（指を置いたまま）で閉じる・閉じたまま戻らない・同じ札で閉じない。見つけ方：実際の時間で待ち、つまみの欄の有無を見る
+  // 操作の帯（渡辺さん 2026-11-03 の iPhone の流儀。2026-12-04 に「時間でたたむ」を改めた）。確かめる対象：ふだんは札だけ・同じ札で閉じる・
+  // 別の札で切り替える・触らないまま待っても閉じない（どの値を動かすか読んでいる間に消さない。画面の原則 1）。
+  // 想定する故障：時間でたたむ・閉じたまま戻らない・同じ札で閉じない。見つけ方：実際の時間で待ち、つまみの欄の有無を見る
   const ctl = x.getByTestId("q-dock-ctl");
   await expect(ctl).toBeVisible();
   await x.getByTestId("q-chip-p").click(); // 同じ札でたたむ
@@ -118,15 +119,14 @@ test("実験室（位置・前提崩し）：入口から問いを選び、予�
   await expect(x.getByTestId("exp-to-menu")).toHaveCount(0); // 別の問いへは上の「戻る」と同じ機能なので帯に置かない
   await x.getByTestId("q-chip-n").click();
   await expect(x.getByTestId("q-chip-n")).toHaveAttribute("aria-expanded", "true");
-  await expect(ctl).toHaveCount(0, { timeout: 4000 }); // 触らないまま 2 秒でたたむ
-  await x.getByTestId("q-chip-p").click();
-  const bx = (await x.getByTestId("exp-app-p").boundingBox())!;
-  await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
-  await page.mouse.down();
+  await page.mouse.move(0, 0);
   await page.waitForTimeout(2600);
-  await expect(ctl).toBeVisible(); // 押さえている間は閉じない
-  await page.mouse.up();
-  await expect(ctl).toHaveCount(0, { timeout: 4000 });
+  await expect(ctl).toBeVisible(); // 触らないまま待っても閉じない
+  await x.getByTestId("q-chip-p").click(); // 別の札で切り替える
+  await expect(x.getByTestId("q-chip-p")).toHaveAttribute("aria-expanded", "true");
+  await expect(x.getByTestId("q-chip-n")).toHaveAttribute("aria-expanded", "false");
+  await x.getByTestId("q-chip-p").click();
+  await expect(ctl).toHaveCount(0);
   // つまみの両端の − ＋（渡辺さん 2026-11-03）。確かめる対象：1刻みずつ動く・端で止まる・押している間はたたまない・高さを増やさない。
   // 想定する故障：刻みの小数のずれ（0.31＋0.01＝0.32 にならない）・範囲の外へ出る・押すたびに帯がたたむ。見つけ方：札の値と、端での押せなさを見る
   await x.getByTestId("q-chip-p").click();

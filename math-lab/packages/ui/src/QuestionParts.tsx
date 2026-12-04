@@ -632,7 +632,8 @@ export function RunChart({
 }
 
 /** 下の操作の帯（渡辺さん 2026-11-03：iPhone の流儀）：ふだんは値の出た札だけ。札を押すとその1つのつまみが札の上に出て、
- *  触らないまま idle ミリ秒たつと自動でたたむ（つまみを押さえている間・動かしている間は消えない）。同じ札をもう一度押すか Esc でも閉じる。
+ *  開いたら、別の札を押すか、同じ札をもう一度押すか、Esc で閉じるまで残す（触らないまま時間でたたまない。画面の原則 1。
+ *  渡辺さんの確かめ 2026-12-04：札を押して、どの値を動かすか読んでいる間に消える。2026-11-03 の「2秒でたたむ」を改めた）。
  *  移動（別の問いへ）は帯に置かない：上の「戻る」と同じ機能なので1か所にする。action は学ぶ操作（この条件で予想から など）だけ */
 export function Dock({
   chips,
@@ -641,7 +642,6 @@ export function Dock({
   children,
   action,
   mark,
-  idle = 2000,
 }: {
   chips: [string, string][];
   sel: string;
@@ -649,18 +649,11 @@ export function Dock({
   children: ReactNode;
   action?: ReactNode;
   mark?: string;
-  idle?: number;
 }) {
   // 閉じるときはいきなり消さず、つまみの欄がすっと縮んで消える（closing の間だけ出しておく。渡辺さん 2026-11-03）
   const [open, setOpenRaw] = useState(false),
     [closing, setClosing] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null),
-    down = useRef(false),
-    out = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const stop = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-  };
+  const out = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setOpen = (o: boolean) => {
     if (out.current) {
       clearTimeout(out.current);
@@ -678,13 +671,8 @@ export function Dock({
       out.current = null;
     }, 360); // 縮む動き（--dur-sheet 前後）のあと。動きを減らす設定でも必ず消える
   };
-  const arm = () => {
-    stop();
-    if (!down.current) timer.current = setTimeout(() => setOpen(false), idle);
-  };
   useEffect(
     () => () => {
-      stop();
       if (out.current) clearTimeout(out.current);
     },
     [],
@@ -725,13 +713,11 @@ export function Dock({
   const tap = (k: string) => {
     haptic();
     if (open && sel === k) {
-      stop();
       setOpen(false);
       return;
     }
     onSel(k);
     setOpen(true);
-    arm();
   };
   return (
     <div className={s.dock} ref={root}>
@@ -742,24 +728,8 @@ export function Dock({
           data-testid={open ? "q-dock-ctl" : undefined}
           aria-hidden={!open || undefined}
           inert={!open || undefined}
-          onPointerDown={() => {
-            down.current = true;
-            stop();
-          }}
-          onPointerUp={() => {
-            down.current = false;
-            arm();
-          }}
-          onPointerCancel={() => {
-            down.current = false;
-            arm();
-          }}
-          onInput={arm}
           onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              stop();
-              setOpen(false);
-            } else arm();
+            if (e.key === "Escape") setOpen(false);
           }}
         >
           {children}
