@@ -2,6 +2,8 @@
 // dist・total・joint（期待値のラボ）、z・normal・inv（標準化のラボ）、norm・q・unif・expo・dens（連続の分布のラボ）、path・bern（二項分布のラボ）。
 import {
   comb,
+  dataMean,
+  fiveNum,
   fCdf,
   fDensity,
   fQuantile,
@@ -1403,8 +1405,99 @@ const qual: ModeDef = {
   },
 };
 
+/** 図をつなげる（教材の統計図ラボの link。stats2-course の issue 696）：同じデータを、ヒストグラムと箱ひげ図で縦に並べる。
+ *  1つの値（小さい順の pick 番目）を動かすと、柱・箱・平均・中央値・四分位数・外れ値がいっしょに変わる。
+ *  状態の項目は教材のラボの約束（data・w・pick・value）と同じ。データの組も教材のラボと同じ（DATA）。数は engine の fiveNum（教材と同じ求め方） */
+const LINK_DATA: Record<string, { name: string; v: number[]; lo: number; unit: string }> = {
+  sales: {
+    name: "20日の売上",
+    v: [12, 15, 18, 19, 21, 22, 22, 24, 25, 26, 27, 28, 29, 30, 31, 33, 35, 38, 42, 55],
+    lo: 10,
+    unit: "万円",
+  },
+  nine: { name: "9個のデータ", v: [3, 5, 6, 7, 8, 9, 10, 12, 30], lo: 0, unit: "" },
+  visits: { name: "8日の来店客数", v: [47, 49, 51, 52, 55, 58, 60, 120], lo: 40, unit: "人" },
+};
+const linkData = (st: SceneState) => LINK_DATA[str(st, "data", "sales")] ?? LINK_DATA.sales!;
+const linkPick = (st: SceneState, n: number) => {
+  const p = st.pick;
+  return p === "max" || p === undefined ? n - 1 : Math.max(0, Math.min(n - 1, Math.round(Number(p))));
+};
+const link: ModeDef = {
+  name: "図をつなげる",
+  defaults: { data: "sales", w: 10, pick: 19, value: 55 },
+  toggles: [
+    {
+      key: "w",
+      name: "階級の幅",
+      items: [
+        ["5", "5"],
+        ["10", "10"],
+        ["20", "20"],
+      ],
+    },
+  ],
+  // データの組と動かす点は版で決める（data を切り替えると、動かす点と値の意味が変わる）
+  extra: ["data", "pick"],
+  fields: (st) => {
+    const d = linkData(st);
+    return [
+      // 動かす点（pick）は版で決める（つまみで点を選び替えると、前の点の値が新しい点に移ってしまう）。値だけをつまみで動かす
+      {
+        key: "value",
+        label: `${linkPick(st, d.v.length) + 1}番目に小さい値`,
+        chip: "値",
+        min: d.lo,
+        max: Math.max(...d.v) * 2,
+        step: 1,
+      },
+    ];
+  },
+  draw(st) {
+    const d = linkData(st);
+    const v = [...d.v];
+    const i = linkPick(st, v.length);
+    if (st.value !== undefined && Number.isFinite(Number(st.value))) v[i] = Number(st.value);
+    v.sort((a, b) => a - b);
+    const w = Number(st.w ?? 10) || 10;
+    const F = fiveNum(v);
+    const lo = Math.min(d.lo, Math.floor(F.min / w) * w);
+    const svg = drawData(
+      { type: "hist", data: v, start: lo, width: w, box: v, axis_label: d.unit ? `${d.name}（${d.unit}）` : d.name },
+      "page",
+    );
+    // 最頻の階級（いちばん高い柱。同じ高さが2つ以上なら全部）
+    const hi = Math.ceil((F.max + 1e-9) / w) * w;
+    const cls: [number, number][] = [];
+    for (let a = lo; a < hi; a += w) cls.push([a, v.filter((x) => x >= a && x < a + w).length]);
+    const top = Math.max(...cls.map(([, c]) => c));
+    const n3 = (x: number) => String(Number(x.toFixed(3)));
+    return {
+      view: { kind: "svg", svg, label: `${d.name}のヒストグラムと箱ひげ図` },
+      stats: [
+        { key: "mean", label: "平均", value: n3(dataMean(v)) },
+        { key: "median", label: "中央値", value: n3(F.q2) },
+        { key: "q1", label: "第1四分位数", value: n3(F.q1) },
+        { key: "q3", label: "第3四分位数", value: n3(F.q3) },
+        { key: "iqr", label: "四分位範囲", value: n3(F.iqr) },
+        { key: "outliers", label: "外れ値候補の数", value: String(F.out.length) },
+        {
+          key: "modeClass",
+          label: "いちばん高い柱の階級",
+          value: cls
+            .filter(([, c]) => c === top)
+            .map(([a]) => `${a}〜${a + w}`)
+            .join("・"),
+        },
+      ],
+      label: `${d.name}（${v.length}個）`,
+    };
+  },
+};
+
 export const MODES2: Record<string, ModeDef> = {
   qual,
+  link,
   dist,
   total,
   joint,

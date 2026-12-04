@@ -144,3 +144,44 @@ test("触る：質的データの図を部品で描き、図の切り替えと�
     .screenshot({ path: "test-results/qual-scene.png" })
     .catch(() => {});
 });
+
+// 確かめる対象：図をつなげる（mode link。統計図ラボの link。stats2-course の issue 696）を、関係のページの「確かめる」で部品として描くこと。
+// 想定する故障：iframe のまま・値のつまみが中央値・外れ値に届かない・階級の幅の切り替えが図に届かない・360px ではみ出す。
+// 見つけ方：見本の 棒グラフ と ヒストグラム の比べるに link の版を書き足して開く。最大 55 を 40 にすると外れ値候補が 1 → 0。数の求め方は sceneLink.test
+test("触る：図をつなげるを部品で描き、値のつまみが外れ値に届く", async ({ page }) => {
+  await page.route("**/sample/stats2.json", async (r) => {
+    const net = await (await r.fetch()).json();
+    const rel = net.relations.find((x: { id: string }) => x.id === "stats2:REL-bar-hist");
+    rel.labs = [
+      {
+        id: "LAB-graph",
+        url: "https://watanabe-masao.github.io/stats2-labs/graph/?p=rel-barhist",
+        title: "統計図ラボ",
+        kind: "check",
+        preset: "rel-barhist",
+        purpose: "値を動かし、柱と箱がどう変わるかを見る",
+        play: { mode: "link", set: { data: "sales", w: 10, pick: 19, value: 55 } },
+      },
+    ];
+    await r.fulfill({ json: net });
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("./?src=sample/stats2.json&c=stats2%3ATERM-bar");
+  await openTab(page, "関係");
+  await page
+    .getByTestId("edge-list")
+    .getByRole("button", { name: /と ヒストグラム を比べる/ })
+    .click();
+  const panel = page.getByTestId("edge-panel");
+  await panel.getByRole("radio", { name: /確かめる/ }).click();
+  await expect(panel.locator("iframe")).toHaveCount(0);
+  const qs = (k: string) => page.locator(`[data-testid=scene-stats] [data-key="${k}"] dd`);
+  await expect(qs("outliers")).toHaveText("1");
+  await expect(qs("median")).toHaveText("26.5");
+  await page.getByTestId("q-chip-value").click();
+  await page.getByTestId("scene-value").fill("40");
+  await expect(qs("outliers")).toHaveText("0");
+  await page.getByRole("radio", { name: "20" }).click();
+  await expect(qs("modeClass")).toHaveText("20〜40");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
