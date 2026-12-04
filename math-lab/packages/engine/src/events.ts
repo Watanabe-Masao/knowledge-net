@@ -126,3 +126,18 @@ export function binomCdf(n: number, p: number, k: number): number {
   }
   return Math.min(1, sum);
 }
+
+/** 逆算（応用）：独立に確率 p で起きる試行で、少なくとも1回起きる確率が target 以上になる、いちばん少ない回数。届かなければ undefined */
+export function minTrials(p: number, target: number, max = 10000): number | undefined {
+  if (!(p >= 0 && p <= 1)) throw new Error(`minTrials：p は 0〜1（${p}）`);
+  if (!(target > 0 && target < 1)) throw new Error(`minTrials：target は 0 と 1 の間（${target}）`);
+  for (let n = 1; n <= max; n++) if (atLeastOnce(p, n) >= target - 1e-12) return n;
+  return undefined;
+}
+
+/** 逆算（応用）：続きやすい連鎖（markovDays と同じ）で、少なくとも1回起きる確率が target 以上になる、いちばん少ない回数 */
+export function markovMinTrials(pi: number, stay: number, target: number, max = 10000): number | undefined {
+  if (!(target > 0 && target < 1)) throw new Error(`markovMinTrials：target は 0 と 1 の間（${target}）`);
+  for (let n = 1; n <= max; n++) if (markovAtLeastOnce(pi, stay, n) >= target - 1e-12) return n;
+  return undefined;
+}

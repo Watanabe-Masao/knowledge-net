@@ -11,6 +11,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   atLeastOnce,
+  markovMinTrials,
+  minTrials,
   binomCdf,
   classical,
   createRandom,
@@ -101,6 +103,32 @@ describe("理論の式（数え上げと照らす）", () => {
       urnKthRed(2, 3, 2),
       12,
     );
+  });
+});
+
+describe("逆算：目標に届くいちばん少ない回数（応用）", () => {
+  it("1回 0.2 で 90%：10 回は足りず 11 回。続きやすい（0.6）と 21 回（20 回は足りない）", () => {
+    expect(minTrials(0.2, 0.9)).toBe(11);
+    expect(atLeastOnce(0.2, 10)).toBeLessThan(0.9);
+    expect(markovMinTrials(0.2, 0.6, 0.9)).toBe(21);
+    expect(markovAtLeastOnce(0.2, 0.6, 20)).toBeLessThan(0.9);
+    expect(markovAtLeastOnce(0.2, 0.6, 11)).toBeCloseTo(1 - 0.8 * 0.9 ** 10, 12);
+  });
+  it("どの p・target でも、返した n は届き、n−1 は届かない（いちばん少ない）", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0.01, max: 0.99, noNaN: true }),
+        fc.double({ min: 0.01, max: 0.99, noNaN: true }),
+        (p, t) => {
+          const n = minTrials(p, t)!;
+          expect(atLeastOnce(p, n)).toBeGreaterThanOrEqual(t - 1e-12);
+          if (n > 1) expect(atLeastOnce(p, n - 1)).toBeLessThan(t);
+        },
+      ),
+    );
+  });
+  it("p＝0 では届かない", () => {
+    expect(minTrials(0, 0.5, 50)).toBeUndefined();
   });
 });
 
