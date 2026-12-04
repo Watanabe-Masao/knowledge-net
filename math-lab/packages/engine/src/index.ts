@@ -8,6 +8,7 @@ export * from "./describe";
 export * from "./events";
 export * from "./bayes";
 export * from "./chisq";
+export * from "./survey";
 export {
   sampleDiscrete,
   runTrials,
