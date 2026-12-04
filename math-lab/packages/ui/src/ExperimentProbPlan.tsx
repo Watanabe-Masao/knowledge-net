@@ -19,7 +19,7 @@ import { LabShell } from "./labParts";
 import { about } from "./QuestionParts";
 import { haptic } from "./motion";
 import s from "./Experiment.module.css";
-import { bandLine, fmt, fmtP, sig3, sup, useRuns } from "./probParts";
+import { bandLine, fmt, fmtP, sig3, sup, useRuns, VerdictHead } from "./probParts";
 import type { ProbDef } from "./ExperimentProb";
 
 const STAGES = ["予測", "実験", "観察", "考察"] as const;
@@ -352,6 +352,11 @@ export function PlanQ({
     );
   } else if (stage === 2) {
     const ok = guess === actual;
+    // 観察で条件を動かして、予測で聞いた条件と違う値を見ているか（答え合わせの見出しに、どの条件の答え合わせかを書く）
+    const away =
+      form === "plan"
+        ? { moved: goal !== TARGET, cond: `目標 ${TARGET}` }
+        : { moved: Math.abs(sv - s0) > 1e-9, cond: `雨の次も雨 ${s0} の町` };
     const theory =
       form === "plan"
         ? `1回も成功しない確率 0.8ⁿ を 0.1 以下にする。0.8¹⁰≒${sig3(0.8 ** 10)}（0.1 より大きい）、0.8¹¹≒${sig3(0.8 ** 11)}（0.1 以下）なので ${planN} 回`
@@ -521,6 +526,7 @@ export function PlanQ({
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          <VerdictHead moved={away.moved} cond={away.cond} />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
           {ch.choices[guess!]}」。
         </div>

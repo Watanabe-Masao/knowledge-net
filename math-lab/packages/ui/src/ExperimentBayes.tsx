@@ -27,7 +27,7 @@ import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
 import { haptic } from "./motion";
 import s from "./Experiment.module.css";
-import { bandLine, fmt, fmtP, useRuns } from "./probParts";
+import { bandLine, fmt, fmtP, useRuns, VerdictHead } from "./probParts";
 
 /** 道すじの値：0.01 より小さい値は有効数字2桁（0.0045）、0.001 未満は丸めて 0 に見せない */
 const fmtPath = (v: number) =>
@@ -514,6 +514,14 @@ export function BayesQ({
     );
   } else if (stage === 2) {
     const ok = guess === actual;
+    // 観察で条件を動かして、予測で聞いた条件と違う値を見ているか（答え合わせの見出しに、どの条件の答え合わせかを書く）
+    const away = {
+      cause: { moved: false, cond: "" },
+      update: { moved: times !== 2, cond: "2回とも陽性" },
+      order: { moved: chain, cond: "互いに影響しない検査" },
+      target: { moved: Math.abs(sens - SENS) > 1e-9, cond: `感度 ${SENS}` },
+      break: { moved: Math.abs(rep - m.repeat) > 1e-9, cond: `誤った陽性が2回目も続く確率 ${m.repeat}` },
+    }[form];
     const theory = (() => {
       switch (form) {
         case "cause":
@@ -716,6 +724,7 @@ export function BayesQ({
     body = (
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
+          <VerdictHead moved={away.moved} cond={away.cond} />
           <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
           {ch.choices[guess!]}」。
         </div>

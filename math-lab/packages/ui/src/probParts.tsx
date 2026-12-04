@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { countBand, createRandom, type Random } from "@math-lab/engine";
 import { reduced } from "./motion";
 import { useRunner } from "./runner";
+import s from "./Experiment.module.css";
 
 export const fmt = (v: number, d = 2) => String(Number(v.toFixed(d)));
 /** 確率を小数3桁で。0.9995 以上を 1 に、0.0005 未満の正の値を 0 に丸めて見せない（1 に届かない・0 にならない量を丸めで言い換えない） */
@@ -77,4 +78,15 @@ export function useRuns<R>(seed: number, init: () => R, step: (r: Random, rec: R
 export function bandLine(name: string, k: number, p: number) {
   const b = countBand(k, p);
   return { text: `${name}：${fmtP(b.lo / k)}〜${fmtP(b.hi / k)}（入る確率 ${pctIn(b.prob)}）`, out: 1 - b.prob };
+}
+
+/** 答え合わせの見出し：観察で条件を動かして、予測で聞いた条件と違う値を見ているときは、どの条件の答え合わせかを書く
+ *  （答え合わせは最初の予測への採点で、観察の条件では変わらない。渡辺さんの確かめ 2026-12-04：切り替えると「同じ」と食い違って見えた） */
+export function VerdictHead({ moved, cond }: { moved: boolean; cond: string }) {
+  if (!moved) return null;
+  return (
+    <span className={s.bandLine} data-testid="exp-verdict-head">
+      最初の問い（{cond}）の答え合わせ
+    </span>
+  );
 }

@@ -99,6 +99,7 @@ test("C-01 傘の人を見たら雨は約 0.66。雨の割合を端まで動か�
   await expect(x.getByTestId("pb-table")).toBeVisible();
   await dragTo(page, x.getByTestId("pb-rain"), "min");
   await expect(x.getByTestId("pb-got-1")).toContainText("雨 0.1 のとき");
+  await expect(x.getByTestId("exp-verdict-head")).toHaveText("最初の問い（雨の日の割合 0.3）の答え合わせ");
   await expect(x.getByTestId("pb-got-1")).toContainText("理論 0.333");
   await dragTo(page, x.getByTestId("pb-rain"), "max");
   await expect(x.getByTestId("pb-got-1")).toContainText("雨 0.9 のとき");
