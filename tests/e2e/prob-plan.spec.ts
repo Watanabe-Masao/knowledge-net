@@ -4,22 +4,15 @@
 //   0.1 にすると要る日数が減り、0.3 で独立と同じになり、0.9 では 30 日でも届かないと出ること、別々に起こした行の目安と境目の頻度の文。
 // 想定する故障：逆算の切り上げの誤り（10 回）・目標を変えても要る回数が変わらない・依存の向きを片方（増える）だけにする・
 //   動かした町の記録で照らしを決める・範囲の外の日数を出す。
-// 見つけ方：見本の読み込みを page.route で書き換え（教材の公開の前に画面を先に公開するため）、教材の定義の写し（tests/fixtures/prob-lab.json）で差し替える。
+// 見つけ方：見本（教材の公開データの写し）の実験室を開き、F の2問を予測 → 実験 → 観察まで通す。
 // 既存との違い：prob-lab.spec は A〜E の問い。ここは F の2問。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { smallChartText } from "./sheet";
 
-const DEF = JSON.parse(readFileSync(new URL("../fixtures/prob-lab.json", import.meta.url), "utf8"));
 const X = encodeURIComponent("stats2:EXP-prob");
 
 const open = async (page: Page, q: string) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    d.experiments = [...(d.experiments ?? []).filter((e: { id: string }) => e.id !== DEF.id), DEF];
-    await r.fulfill({ json: d });
-  });
   await page.goto(`./?src=sample/stats2.json&x=${X}&q=${encodeURIComponent(`stats2:prob-${q}`)}`);
   return page.getByTestId("experiment");
 };
