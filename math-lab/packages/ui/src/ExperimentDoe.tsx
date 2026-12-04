@@ -475,6 +475,13 @@ export function DoeQ({
           似かた {fmt(sim, 2)}：{k} 店（{k / 2} 組）。対の t の自由度 {k / 2 - 1}、境目 {f2(tCrit(k / 2 - 1))}
           （全部くじの {N_CRD} 店は自由度 {N_CRD - 2}、境目 {f2(tCrit(N_CRD - 2))}）
         </p>
+        {/* 店の数のすぐ横に、そろうのは推定の精度だけと出す（「4 店で十分」と読まれないため。渡辺さん 2026-12-04。F-01） */}
+        <p className={s.muted} data-testid="dx-size-caveat">
+          <b>推定の精度は同程度。差の見つけやすさは別</b>
+          {tCrit(k / 2 - 1) > tCrit(N_CRD - 2) + 0.2
+            ? `（組が少ないと境目が ${f2(tCrit(k / 2 - 1))} まで上がり、同じ差でも有意になりにくい）`
+            : ""}
+        </p>
         {slider("組の中の似かた", sim, (v) => setSim(Math.round(v * 100) / 100), 0, 0.9, 0.05, "dx-sim", fmt(sim, 2))}
       </section>
     );
@@ -636,7 +643,7 @@ export function DoeQ({
         case "fnull":
           return `F(2, 15) の平均は 15÷13≒${f2(fMean(15))}`;
         case "multi":
-          return `同じ起こし方を 20 万回で約 ${fmt(MULTI_REF * 100, 0)}%（参考の数え上げ。同じ群を何度も使うので、独立な 40% より小さい）`;
+          return `約 ${fmt(MULTI_REF * 100, 0)}%。同じ群を何度も使うので、独立な 40% より小さい`;
         case "block":
           return `この店では、対にした割り付けの標準誤差は全部くじの約 ${fmt(ratio0, 1)} 倍`;
         case "size":
@@ -645,11 +652,14 @@ export function DoeQ({
           return `中心は 規模の効き方×14＝${f2(bigFirstBias(b0))} 万円（効果がないのに 0 からずれる）`;
       }
     })();
-    const tile = (id: string, name: string, got: string, th: string) => (
+    // 下の行の見出し：式から出る値は「理論」、閉じた式がなく起こして決めた値は「参考（20 万回）」と分ける（渡辺さん 2026-12-04。B-02）
+    const tile = (id: string, name: string, got: string, th: string, label = "理論") => (
       <div data-testid={id} key={id}>
         {name}
         <b>{got}</b>
-        <i>理論 {th}</i>
+        <i>
+          {label} {th}
+        </i>
       </div>
     );
     let tiles: ReactNode[] = [];
@@ -754,8 +764,9 @@ export function DoeQ({
             `1 通りあたり ${fmt(alpha * 100, 1)}%：どれかが有意`,
             `${fmt((any / k) * 100, 1)}%`,
             alpha === 0.05
-              ? `参考 約 ${fmt(MULTI_REF * 100, 0)}%（独立なら 40.1%）`
-              : `参考 約 ${fmt(BONF_REF * 100, 0)}%（5% 以下。ボンフェローニ）`,
+              ? `約 ${fmt(MULTI_REF * 100, 0)}%（独立なら理論 40.1%）`
+              : `約 ${fmt(BONF_REF * 100, 0)}%（理論では 5% 以下。ボンフェローニ）`,
+            "参考（20 万回）",
           ),
           tile("dx-got-2", "F 検定 1 回（5%）", `${fmt((fsig / k) * 100, 1)}%`, "5%"),
         ];
@@ -902,7 +913,7 @@ export function DoeQ({
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
           <VerdictHead moved={away.moved} cond={away.cond} />
-          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（理論：{theory}）。予測は「
+          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（{form === "multi" ? "参考（20 万回起こした値）" : "理論"}：{theory}）。予測は「
           {ch.choices[guess!]}」。
         </div>
         {tiles.length > 0 && <div className={s.tiles}>{tiles}</div>}
