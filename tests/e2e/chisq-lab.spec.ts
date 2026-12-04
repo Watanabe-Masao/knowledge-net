@@ -92,6 +92,13 @@ test("C-01 2×2 の表は Σ(O−E)²÷E＝z²（4.8）。向きを逆にして�
   await expect(x.getByTestId("cq-note")).toContainText("z は正");
   await dragTo(page, x.getByTestId("cq-a1"), "min");
   await expect(x.getByTestId("cq-sq-now")).toContainText("計算できない");
+  // 少ない人数（0 人と 4 人）：χ² は 3.84 を超えるが、期待度数が 5 未満の欄があるので判定しない（渡辺さんの確かめ 2026-12-04）
+  await dragTo(page, x.getByTestId("cq-a2"), "min");
+  for (let i = 0; i < 4; i++) await x.getByTestId("cq-a2").press("ArrowRight");
+  await expect(x.getByTestId("cq-sq-now")).toContainText("Σ(O−E)²÷E＝4.08");
+  await expect(x.getByTestId("cq-sq-now")).toContainText("期待度数が 5 未満");
+  await expect(x.getByTestId("cq-got-2")).toContainText("判定しない");
+  await expect(x.getByTestId("cq-note")).toContainText("有意と判定しない");
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 4.8」");
   await expect(x.getByTestId("exp-verdict-head")).toHaveText("最初の問い（30 人と 45 人の表）の答え合わせ");
   expect(errs).toEqual([]);
@@ -113,7 +120,7 @@ test("D-01 人数を2倍で 2.67（√2 倍でない）。倍率 4 で 5.33、0.
   expect(await smallChartText(x)).toEqual([]);
 });
 
-test("E-01 家族の2人が同じ答えだと平均は約 10。1人ずつと家族は別々に起こし、家族 1 なら差は出ない", async ({
+test("E-01 家族の2人が同じ答えだと平均は約 10。1人ずつと家族は別々に起こし、家族 1 なら理論はどちらも 5（差は揺れ）", async ({
   page,
 }) => {
   const x = await open(page, "E-01");
@@ -127,7 +134,8 @@ test("E-01 家族の2人が同じ答えだと平均は約 10。1人ずつと家�
   await expect(x.getByTestId("cq-band")).toContainText("別々に起こしている");
   await x.getByTestId("cq-fam").getByRole("radio", { name: "1 人" }).click();
   await expect(x.getByTestId("cq-got-2")).toContainText("1×5＝5");
-  await expect(x.getByTestId("cq-note")).toContainText("差は出ない");
+  await expect(x.getByTestId("cq-note")).toContainText("理論の平均はどちらも 5");
+  await expect(x.getByTestId("cq-note")).not.toContainText("差は出ない");
   await expect(x.getByTestId("exp-verdict-head")).toHaveText("最初の問い（家族の大きさ 2）の答え合わせ");
   await expect(x.getByTestId("exp-verdict")).toContainText("「約 10」");
 });
