@@ -7,6 +7,11 @@ import { useRunner } from "./runner";
 import s from "./Experiment.module.css";
 
 export const fmt = (v: number, d = 2) => String(Number(v.toFixed(d)));
+/** 予測の答えは、理論の値に最も近い選び肢（選び肢の文の最初の数で比べる）。答えの文を手で書かない（stats2-course の issue 698） */
+export const nearestChoice = (choices: readonly string[], v: number): string => {
+  const num = (c: string) => Number(c.match(/\d+(?:\.\d+)?/)?.[0] ?? NaN);
+  return choices.reduce((a, c) => (Math.abs(num(c) - v) < Math.abs(num(a) - v) ? c : a));
+};
 /** 確率を小数3桁で。0.9995 以上を 1 に、0.0005 未満の正の値を 0 に丸めて見せない（1 に届かない・0 にならない量を丸めで言い換えない） */
 export const fmtP = (v: number) =>
   v >= 0.9995 && v < 1 ? "0.999 より大きい" : v > 0 && v < 0.0005 ? "0.001 未満" : fmt(v, 3);

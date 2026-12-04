@@ -92,6 +92,9 @@ const BASE: Line = { kind: "line", n: 10, xmin: 0, xmax: 10, alpha: 0, beta: 1, 
 const SPREAD_B: Line = { ...BASE, sigma: 3 };
 const NULL_N = [10, 30];
 const CUT = 0.5;
+/** B-01（決定係数）で見る r とその幅。文・選び肢・タイルはここから出す（stats2-course の issue 698） */
+const R2_R = 0.5,
+  R2_W = 0.05;
 const CONF: Extract<ScatterSpec, { kind: "confound" }> = {
   kind: "confound",
   levels: [20, 25, 30],
@@ -107,6 +110,7 @@ const DESIGN_A: Line = { ...BASE, sigma: 3, xmax: 20 };
 const DESIGN_B: Line = { ...BASE, sigma: 3, n: 20 };
 const CURVE_X0 = 10;
 
+const fmtR = (v: number) => String(Number(v.toFixed(2)));
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 const med = (xs: number[]) => {
   if (!xs.length) return undefined;
@@ -125,7 +129,7 @@ const R2_SPEC: Line = (() => {
     hi = 40;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    if (rMedian({ ...BASE, sigma: mid }).median > 0.5) lo = mid;
+    if (rMedian({ ...BASE, sigma: mid }).median > R2_R) lo = mid;
     else hi = mid;
   }
   return { ...BASE, sigma: (lo + hi) / 2 };
@@ -427,7 +431,7 @@ export function ScatterQ({
       case "identity":
         return [{ spec: { ...BASE, sigma: 3 }, name: "1組 10 点" }];
       case "r2":
-        return [{ spec: R2_SPEC, name: "相関係数が 0.5 くらいの組" }];
+        return [{ spec: R2_SPEC, name: `相関係数が ${R2_R} くらいの組` }];
       case "null":
         // 「組」は作ったデータの数に使うので、1つのデータの数は「点（日分）」と呼ぶ（⑦ の 4）
         return NULL_N.map((n) => ({ spec: { kind: "indep", n } as ScatterSpec, name: `1組 ${n} 点（${n} 日分）` }));
@@ -510,9 +514,14 @@ export function ScatterQ({
         };
       case "r2":
         return {
-          ask: `相関係数 r が 0.5 くらいの組では、${yL}の平方和（平均からのずれの2乗の和）のうち、回帰直線で説明できる割合（決定係数 R²）は？`,
-          choices: ["約 50%", "約 25%", "約 71%"],
-          answer: "約 25%",
+          ask: `相関係数 r が ${R2_R} くらいの組では、${yL}の平方和（平均からのずれの2乗の和）のうち、回帰直線で説明できる割合（決定係数 R²）は？`,
+          // 選び肢：r をそのまま・r²（答え）・√r。答えは R²＝r² から選ぶ（書き写さない。stats2-course の issue 698）
+          choices: [
+            `約 ${Math.round(R2_R * 100)}%`,
+            `約 ${Math.round(R2_R ** 2 * 100)}%`,
+            `約 ${Math.round(Math.sqrt(R2_R) * 100)}%`,
+          ],
+          answer: `約 ${Math.round(R2_R ** 2 * 100)}%`,
         };
       case "null": {
         const c1 = "どちらも約 5%",
@@ -724,7 +733,7 @@ export function ScatterQ({
         case "identity":
           return "b＝r·s_y/s_x はデータの値についての恒等式";
         case "r2":
-          return "単回帰では R²＝r²。r＝0.5 なら 0.25";
+          return `単回帰では R²＝r²。r＝${R2_R} なら ${fmtR(R2_R ** 2)}`;
         case "null":
           return `P(|r|≧${CUT}) は 10 点で ${pct(nullP[0]!)}、30 点で ${pct(nullP[1]!)}（t 分布から）`;
         case "partial":
@@ -776,7 +785,7 @@ export function ScatterQ({
         ];
         break;
       case "r2": {
-        const near = A.recs.filter((x) => Math.abs(x.fit.r - 0.5) <= 0.05);
+        const near = A.recs.filter((x) => Math.abs(x.fit.r - R2_R) <= R2_W);
         const r2m = near.length ? near.reduce((a, x) => a + x.fit.r2, 0) / near.length : undefined;
         charts = (
           <>
@@ -798,7 +807,12 @@ export function ScatterQ({
           </>
         );
         tiles = [
-          tile("sc-r2near", `r が 0.45〜0.55 の組（${near.length} 組）の R² の平均`, num(r2m), "約 0.25"),
+          tile(
+            "sc-r2near",
+            `r が ${fmtR(R2_R - R2_W)}〜${fmtR(R2_R + R2_W)} の組（${near.length} 組）の R² の平均`,
+            num(r2m),
+            `約 ${fmtR(R2_R ** 2)}`,
+          ),
           tile(
             "sc-r2eq",
             "R² と r² のずれのいちばん大きい組",
@@ -1084,7 +1098,7 @@ export function ScatterQ({
             "単回帰（切片を含む最小二乗）では、R² は相関係数の2乗とどの組でもちょうど等しい",
             "r＝0.5 なら R²＝0.25。半分そろっているように見えても、直線で説明できるのは4分の1",
             "r＝0.7 で約 0.49、r＝0.9 で 0.81。r が小さい所では R² はずっと小さくなる",
-            "題の問いへの答え：約 25%",
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "null":
           return [

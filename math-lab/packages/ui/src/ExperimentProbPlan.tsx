@@ -29,6 +29,12 @@ export const PLAN_FORMS: readonly PlanForm[] = ["plan", "replan"];
 const P_HIT = 0.2; // plan：1回の成功確率
 const TARGET = 0.9; // 目標（予測で聞く条件）
 const TARGET2 = 0.99; // plan：観察で切り替える目標
+// 文に出す数は、成功確率と目標から出す（書き写さない。stats2-course の issue 698）
+const Q = 1 - P_HIT; // 1回で成功しない確率
+const QT = fmt(Q, 2); // 0.8
+const MISS = fmt(1 - TARGET, 2); // 1回も成功しない確率の上限 0.1
+const TPCT = `${fmt(TARGET * 100, 0)}%`;
+const NAIVE = Math.round(1 / P_HIT); // 0.2×5＝1 と考えた回数
 const N_MAX = 30; // つまみの上限（plan の回数・replan の日数。replan の1組は 30 日続けて見る）
 
 type Item = { id: string; title: string };
@@ -116,6 +122,7 @@ export function PlanQ({
 
   // ---- 理論の値 ----
   const planN = minTrials(P_HIT, TARGET)!; // F-01 の答え
+  const need2 = minTrials(P_HIT, TARGET2)!; // 目標を TARGET2 にしたとき
   const planDays = minTrials(pi, TARGET)!; // F-02 の、独立として立てた計画（7 日）
   const needS0 = markovMinTrials(pi, s0, TARGET, N_MAX); // F-02 の答え（12 日）
   const needAt = (st: number) => markovMinTrials(pi, st, TARGET, N_MAX);
@@ -178,9 +185,9 @@ export function PlanQ({
   const ch: { ask: string; choices: string[]; answer: string } =
     form === "plan"
       ? (() => {
-          const cs = ["5 回", "10 回", "11 回"];
+          const cs = [`${NAIVE} 回`, `${planN - 1} 回`, `${planN} 回`];
           return {
-            ask: `1回の成功確率は ${P_HIT}。各回の成功は互いに影響せず、どの回も確率は ${P_HIT}。少なくとも1回成功する確率を ${TARGET}（90%）以上にしたい。いちばん少ない回数は？`,
+            ask: `1回の成功確率は ${P_HIT}。各回の成功は互いに影響せず、どの回も確率は ${P_HIT}。少なくとも1回成功する確率を ${TARGET}（${TPCT}）以上にしたい。いちばん少ない回数は？`,
             choices: cs,
             answer: cs.find((c) => parseInt(c) === planN) ?? cs[2]!,
           };
@@ -188,7 +195,7 @@ export function PlanQ({
       : (() => {
           const cs = ["11 日以上", "8〜10 日", `${planDays} 日のまま`];
           return {
-            ask: `雨の日に試験をしたい。どの日も雨の確率は ${pi}。毎日が互いに影響しないなら、少なくとも1日雨の確率は ${planDays} 日で 1−${fmt(1 - pi, 1)}${sup(planDays)}≒${fmt(atLeastOnce(pi, planDays), 3)}（${planDays - 1} 日では ${fmt(atLeastOnce(pi, planDays - 1), 3)}）なので、${planDays} 日の計画を立てた。ところがこの町は雨が続きやすい：雨の日の次の日は雨 ${s0}、晴れの日の次の日は雨 約 ${fmt(qOf(s0), 2)}（雨かどうかは前の日だけで決まり、どの日も雨の確率は ${pi} のまま）。この町で、少なくとも1日雨の確率を ${TARGET}（90%）以上にするには、何日いる？`,
+            ask: `雨の日に試験をしたい。どの日も雨の確率は ${pi}。毎日が互いに影響しないなら、少なくとも1日雨の確率は ${planDays} 日で 1−${fmt(1 - pi, 1)}${sup(planDays)}≒${fmt(atLeastOnce(pi, planDays), 3)}（${planDays - 1} 日では ${fmt(atLeastOnce(pi, planDays - 1), 3)}）なので、${planDays} 日の計画を立てた。ところがこの町は雨が続きやすい：雨の日の次の日は雨 ${s0}、晴れの日の次の日は雨 約 ${fmt(qOf(s0), 2)}（雨かどうかは前の日だけで決まり、どの日も雨の確率は ${pi} のまま）。この町で、少なくとも1日雨の確率を ${TARGET}（${TPCT}）以上にするには、何日いる？`,
             choices: cs,
             answer: needS0 === undefined || needS0 >= 11 ? cs[0]! : needS0 >= 8 ? cs[1]! : cs[2]!,
           };
@@ -287,14 +294,15 @@ export function PlanQ({
             {TARGET}
           </p>
           <p className={s.muted} data-testid="pb-plan-now">
-            {n} 回：少なくとも1回成功 1−0.8{sup(n)}＝{fmtP(atLeastOnce(P_HIT, n))}・1回も成功しない 0.8{sup(n)}≒
-            {sig3(0.8 ** n)}
+            {n} 回：少なくとも1回成功 1−{QT}
+            {sup(n)}＝{fmtP(atLeastOnce(P_HIT, n))}・1回も成功しない {QT}
+            {sup(n)}≒{sig3(Q ** n)}
           </p>
         </section>
         <section className={s.card}>
           {slider("試す回数 n", n, (v) => setN(Math.round(v)), 1, N_MAX, 1, "pb-n", `${n} 回`)}
         </section>
-        <p className={s.muted}>乱数を使わない。式 1−0.8ⁿ で、回数ごとの確率がちょうど決まる</p>
+        <p className={s.muted}>乱数を使わない。式 1−{QT}ⁿ で、回数ごとの確率がちょうど決まる</p>
       </>
     );
     cta = (
@@ -360,7 +368,7 @@ export function PlanQ({
         : { moved: Math.abs(sv - s0) > 1e-9, cond: `雨の次も雨 ${s0} の町` };
     const theory =
       form === "plan"
-        ? `1回も成功しない確率 0.8ⁿ を 0.1 以下にする。0.8¹⁰≒${sig3(0.8 ** 10)}（0.1 より大きい）、0.8¹¹≒${sig3(0.8 ** 11)}（0.1 以下）なので ${planN} 回`
+        ? `1回も成功しない確率 ${QT}ⁿ を ${MISS} 以下にする。${QT}${sup(planN - 1)}≒${sig3(Q ** (planN - 1))}（${MISS} より大きい）、${QT}${sup(planN)}≒${sig3(Q ** planN)}（${MISS} 以下）なので ${planN} 回`
         : needS0 === undefined
           ? `この町は ${N_MAX} 日でも ${TARGET} に届かない（${N_MAX} 日で ${fmtP(markovAtLeastOnce(pi, s0, N_MAX))}）`
           : `この町で ${TARGET} に届くのは ${needS0} 日（${needS0 - 1} 日で ${fmtP(markovAtLeastOnce(pi, s0, needS0 - 1))}、${needS0} 日で ${fmtP(markovAtLeastOnce(pi, s0, needS0))}）。${planDays} 日の計画では ${fmtP(markovAtLeastOnce(pi, s0, planDays))}`;
@@ -393,20 +401,22 @@ export function PlanQ({
               {goal}
             </p>
             <p className={s.muted} data-testid="pb-plan-now">
-              {n} 回：少なくとも1回成功 1−0.8{sup(n)}＝{fmtP(atLeastOnce(P_HIT, n))}・1回も成功しない 0.8{sup(n)}≒
-              {sig3(0.8 ** n)}
+              {n} 回：少なくとも1回成功 1−{QT}
+              {sup(n)}＝{fmtP(atLeastOnce(P_HIT, n))}・1回も成功しない {QT}
+              {sup(n)}≒{sig3(Q ** n)}
             </p>
             {slider("試す回数 n", n, (v) => setN(Math.round(v)), 1, N_MAX, 1, "pb-n", `${n} 回`)}
           </section>
           <ol className={s.steps} data-testid="pb-plan-points">
             <li data-testid="pb-plan-need">
-              目標 {goal} に届くいちばん少ない回数：{need} 回（1回も成功しない確率 0.8ⁿ を {fmt(1 - goal, 2)}{" "}
-              以下にする。0.8{sup(need - 1)}≒{sig3(0.8 ** (need - 1))} はまだ大きく、0.8{sup(need)}≒{sig3(0.8 ** need)}
-              ）
+              目標 {goal} に届くいちばん少ない回数：{need} 回（1回も成功しない確率 {QT}ⁿ を {fmt(1 - goal, 2)}{" "}
+              以下にする。{QT}
+              {sup(need - 1)}≒{sig3(Q ** (need - 1))} はまだ大きく、{QT}
+              {sup(need)}≒{sig3(Q ** need)}）
             </li>
             <li data-testid="pb-plan-never">
-              {N_MAX} 回でも 1回も成功しない確率は 0.8{sup(N_MAX)}≒{sig3(0.8 ** N_MAX)} 残る。0.8 を何回掛けても 0
-              にならないので、1 には届かない
+              {N_MAX} 回でも 1回も成功しない確率は {QT}
+              {sup(N_MAX)}≒{sig3(Q ** N_MAX)} 残る。{QT} を何回掛けても 0 にならないので、1 には届かない
             </li>
             <li>この計算は、各回の成功が互いに影響せず、どの回も確率が {P_HIT} のときに成り立つ</li>
           </ol>
@@ -502,7 +512,7 @@ export function PlanQ({
                 ? `1日だけなら、どの町も雨の確率は ${pi} で差は出ない（つながりが効くのは2日以上）`
                 : Math.abs(sv - pi) < 1e-9
                   ? `雨の次も雨 ${pi} は、晴れの次も雨 ${pi} で、前の日によらない（毎日が互いに影響しない町と同じ）`
-                  : "1日だけ（n＝1）と、雨の次も雨が 0.3 のときは、差が出ない"}
+                  : `1日だけ（n＝1）と、雨の次も雨が ${pi} のときは、差が出ない`}
             </li>
           </ol>
           <section className={s.card}>
@@ -543,11 +553,11 @@ export function PlanQ({
     const steps =
       form === "plan"
         ? [
-            "全体は「n 回試す1組」、数えるのは「1回も成功しない組」。少なくとも1回成功する確率は、1 から1回も成功しない確率を引く：1−0.8ⁿ",
-            `目標 ${TARGET} は、1回も成功しない確率を ${fmt(1 - TARGET, 1)} 以下にすること。0.8 を掛けていくと 0.8¹⁰≒${sig3(0.8 ** 10)} でまだ ${fmt(1 - TARGET, 1)} より大きく、0.8¹¹≒${sig3(0.8 ** 11)} で初めて下回る。だから 10 回では約 ${fmt(atLeastOnce(P_HIT, 10), 3)} で足りず、11 回`,
-            "0.2×5＝1 だから 5 回で必ず、とすると誤る。2回以上成功する組を重ねて数えている（5 回では約 0.672）",
-            `目標を ${TARGET2} にすると、1回も成功しない確率を 0.01＝0.1² 以下にする。0.8ⁿ が 0.1 のあたりになるのが 10〜11 回なので、その2乗の 0.01 のあたりは回数がほぼ2倍の所：0.8²⁰≒${sig3(0.8 ** 20)} はまだ大きく、0.8²¹≒${sig3(0.8 ** 21)} で 21 回`,
-            "1回の確率が 1 より小さければ、1回も成功しない確率 0.8ⁿ は何回でも 0 にならないので、100% には届かない。1回の確率が 0 より大きければ、回数を増やすほど 1 に近づく",
+            `全体は「n 回試す1組」、数えるのは「1回も成功しない組」。少なくとも1回成功する確率は、1 から1回も成功しない確率を引く：1−${QT}ⁿ`,
+            `目標 ${TARGET} は、1回も成功しない確率を ${MISS} 以下にすること。${QT} を掛けていくと ${QT}${sup(planN - 1)}≒${sig3(Q ** (planN - 1))} でまだ ${MISS} より大きく、${QT}${sup(planN)}≒${sig3(Q ** planN)} で初めて下回る。だから ${planN - 1} 回では約 ${fmt(atLeastOnce(P_HIT, planN - 1), 3)} で足りず、${planN} 回`,
+            `${P_HIT}×${NAIVE}＝1 だから ${NAIVE} 回で必ず、とすると誤る。2回以上成功する組を重ねて数えている（${NAIVE} 回では約 ${fmt(atLeastOnce(P_HIT, NAIVE), 3)}）`,
+            `目標を ${TARGET2} にすると、1回も成功しない確率を ${fmt(1 - TARGET2, 2)}＝${MISS}² 以下にする。${QT}ⁿ が ${MISS} のあたりになるのが ${planN - 1}〜${planN} 回なので、その2乗の ${fmt(1 - TARGET2, 2)} のあたりは回数がほぼ2倍の所：${QT}${sup(need2 - 1)}≒${sig3(Q ** (need2 - 1))} はまだ大きく、${QT}${sup(need2)}≒${sig3(Q ** need2)} で ${need2} 回`,
+            `1回の確率が 1 より小さければ、1回も成功しない確率 ${QT}ⁿ は何回でも 0 にならないので、100% には届かない。1回の確率が 0 より大きければ、回数を増やすほど 1 に近づく`,
             "この計画は、各回の成功が互いに影響せず、どの回も確率が同じときに成り立つ。崩れたらどうなるかは F-02「雨が続きやすい町で、独立として立てた 7 日の計画は信頼できる？」で確かめる",
             `題の問いへの答え：${planN} 回`,
           ]
@@ -556,7 +566,7 @@ export function PlanQ({
             `雨の次も雨 ${s0} の町（雨が続きやすい）では、晴れの次の日も晴れになりやすい（晴れの次の雨は約 ${fmt(qOf(s0), 3)}）。n 日とも晴れの確率は ${fmt(1 - pi, 1)}×(1−${fmt(qOf(s0), 3)})ⁿ⁻¹ で、${planDays} 日では ${fmt(1 - markovAtLeastOnce(pi, s0, planDays), 3)} 残る。計画どおりには届かない`,
             `${TARGET} に届くには、${fmt(1 - pi, 1)}×(1−${fmt(qOf(s0), 3)})ⁿ⁻¹ を ${fmt(1 - TARGET, 1)} 以下にする：${(needS0 ?? 2) - 1} 日では ${sig3(1 - markovAtLeastOnce(pi, s0, (needS0 ?? 2) - 1))} でまだ大きく、${needS0 ?? "—"} 日で ${sig3(1 - markovAtLeastOnce(pi, s0, needS0 ?? 1))}。だから ${needS0 ?? "—"} 日いる`,
             `1日も降らない確率 ${fmt(1 - pi, 1)}×(1−q)ⁿ⁻¹ を決めるのは、晴れの次の雨 q だけ。q が ${pi} より小さい（雨の次も雨が ${pi} より大きい）と、毎日が互いに影響しない町より1日も降らない確率が大きくなり、q が ${pi} より大きい（雨の次も雨が ${pi} より小さい）と小さくなる`,
-            `雨の降り方で言いかえると、雨が固まって来ると、1日も降らない期間が長くなり、要る日数が増える。雨の次が晴れになりやすいと、雨が散らばって来るので、1日も降らない期間が短くなり、要る日数が減る（雨の次も雨 0.1 なら、4 日では ${markovAtLeastOnce(pi, 0.1, 4).toFixed(4)} で届かず、5 日で ${markovAtLeastOnce(pi, 0.1, 5).toFixed(4)} になり、${needAt(0.1)} 日で届く）`,
+            `雨の降り方で言いかえると、雨が固まって来ると、1日も降らない期間が長くなり、要る日数が増える。雨の次が晴れになりやすいと、雨が散らばって来るので、1日も降らない期間が短くなり、要る日数が減る（雨の次も雨 0.1 なら、${needAt(0.1)! - 1} 日では ${markovAtLeastOnce(pi, 0.1, needAt(0.1)! - 1).toFixed(4)} で届かず、${needAt(0.1)} 日で ${markovAtLeastOnce(pi, 0.1, needAt(0.1)!).toFixed(4)} になって届く）`,
             "依存があると、要る日数は増えることも減ることもある。独立を前提に立てた計画は、続きやすさ・散らばりやすさを確かめないと信頼できない。1日ごとの確率が同じでも、日どうしのつながりで計画は外れる",
             `題の問いへの答え：雨の次も雨 ${s0} の町では、${planDays} 日の計画は信頼できない（${fmt(markovAtLeastOnce(pi, s0, planDays), 2)} にとどまる）。${needS0} 日いる`,
           ];

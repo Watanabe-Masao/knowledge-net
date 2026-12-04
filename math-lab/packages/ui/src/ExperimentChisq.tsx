@@ -16,6 +16,7 @@ import {
   countBand,
   gofExpected,
   gofSfExact as gofSfExact0,
+  gofMean,
   gofVar,
   normalCdf,
   powerTwoProp,
@@ -28,7 +29,7 @@ import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
 import { haptic } from "./motion";
 import s from "./Experiment.module.css";
-import { fmt, pctIn, useRuns, VerdictHead } from "./probParts";
+import { fmt, nearestChoice, pctIn, useRuns, VerdictHead } from "./probParts";
 
 export type ChisqTheme = { id: string; name: string; icon?: string; unit: string; item?: string; story?: string };
 type CatalogItem = {
@@ -125,6 +126,13 @@ const gofSfExact = (n: number, k: number, x: number) => {
 };
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const f2 = (v: number) => fmt(v, 2);
+// 画面の文に出す境目・期待度数・平均は計算から出す（書き写さない。値を変えても文がずれない。stats2-course の issue 698）
+const C1 = f2(chi2Crit(1)); // 自由度1 の上側 5% の点（3.84）
+const C5 = f2(chi2Crit(5)); // 6 面（自由度5）の上側 5% の点（11.07）
+const Z = f2(Math.sqrt(chi2Crit(1))); // 両側 5% の z の境目（1.96）
+const E6 = ROLLS / 6; // 公正なさいころの期待度数
+const M6 = gofMean(6); // 1人ずつのときの Σ(O−E)²÷E の平均（面の数−1）
+const pr = (r: readonly number[]) => fmt(r[0]! / (r[0]! + r[1]!), 2); // 表の行の割合
 
 export function ChisqQ({
   def,
@@ -232,42 +240,53 @@ export function ChisqQ({
     switch (form) {
       case "zero":
         return {
-          ask: `公正なさいころを ${ROLLS} 回振る。面ごとに出た回数 O と、公正なら出るはずの回数 E（期待度数。どの面も ${ROLLS}÷6＝10）のずれを (O−E)²÷E にして、6 面ぶん足す（Σ(O−E)²÷E）。${ROLLS} 回振った標本を何個も取ったとき、Σ(O−E)²÷E の平均は？`,
+          ask: `公正なさいころを ${ROLLS} 回振る。面ごとに出た回数 O と、公正なら出るはずの回数 E（期待度数。どの面も ${ROLLS}÷6＝${E6}）のずれを (O−E)²÷E にして、6 面ぶん足す（Σ(O−E)²÷E）。${ROLLS} 回振った標本を何個も取ったとき、Σ(O−E)²÷E の平均は？`,
           choices: ["約 0", "約 5", "約 10"],
-          answer: "約 5",
+          answer: "",
         };
       case "dof":
         return {
           ask: `2つのクラスで ${ROW_N} 人ずつに、3つの答え A・B・C から1つを選んでもらう。どちらのクラスでも、A・B・C を選ぶ割合は ${SIZES[1].probs.join("・")}（2つのクラスで割合は同じ）。2行3列の表にまとめ、期待度数を 行の合計×列の合計÷総数（列の割合はデータの合計から求める）にして Σ(O−E)²÷E を出す。標本を何個も取ったとき、平均は？`,
           choices: ["約 2", "約 3", "約 5"],
-          answer: "約 2",
+          answer: "",
         };
       case "square":
         return {
           ask: `クラス1 の ${SQ_N} 人のうち ${SQ_A1} 人、クラス2 の ${SQ_N} 人のうち ${SQ_A2} 人が「はい」と答えた。「はい」の割合の差（クラス1−クラス2）を、2つを合わせた割合 ${fmt((SQ_A1 + SQ_A2) / (2 * SQ_N), 3)} で標準化した z は約 ${f2(sqZ)}。同じ表で、期待度数を 行の合計×列の合計÷総数 にした Σ(O−E)²÷E は？`,
-          choices: ["約 2.19", "約 1.48", "約 4.8"],
-          answer: "約 4.8",
+          choices: [`約 ${f2(Math.abs(sqZ))}`, `約 ${f2(Math.sqrt(Math.abs(sqZ)))}`, `約 ${fmt(sqX, 1)}`],
+          answer: "",
         };
       case "scale":
         return {
-          ask: `商品 A を ${SC_BASE[0][0] + SC_BASE[0][1]} 人のうち ${SC_BASE[0][0]} 人、商品 B を ${SC_BASE[1][0] + SC_BASE[1][1]} 人のうち ${SC_BASE[1][0]} 人が買った。この2×2の表の Σ(O−E)²÷E は約 ${f2(scX)}（自由度1 の境目 3.84 に届かない）。買った割合はそのままで、人数を全部2倍（${(SC_BASE[0][0] + SC_BASE[0][1]) * 2} 人のうち ${SC_BASE[0][0] * 2} 人と ${SC_BASE[1][0] * 2} 人）にすると、Σ(O−E)²÷E は？`,
-          choices: ["約 2.67", "約 1.89", "約 1.33 のまま"],
-          answer: "約 2.67",
+          ask: `商品 A を ${SC_BASE[0][0] + SC_BASE[0][1]} 人のうち ${SC_BASE[0][0]} 人、商品 B を ${SC_BASE[1][0] + SC_BASE[1][1]} 人のうち ${SC_BASE[1][0]} 人が買った。この2×2の表の Σ(O−E)²÷E は約 ${f2(scX)}（自由度1 の境目 ${C1} に届かない）。買った割合はそのままで、人数を全部2倍（${(SC_BASE[0][0] + SC_BASE[0][1]) * 2} 人のうち ${SC_BASE[0][0] * 2} 人と ${SC_BASE[1][0] * 2} 人）にすると、Σ(O−E)²÷E は？`,
+          choices: [`約 ${f2(2 * scX)}`, `約 ${f2(Math.SQRT2 * scX)}`, `約 ${f2(scX)} のまま`],
+          answer: "",
         };
       case "size":
         return {
-          ask: `2つの群で買う割合を比べる。どちらも同じ人数ずつ調べ、割合が ${SZ_P1} と ${SZ_P2} だったとすれば、Σ(O−E)²÷E が自由度1 の境目 3.84 以上（有意）になる、いちばん少ない人数は？（${SZ_STEP} 人刻みで、1群あたりの人数）`,
+          ask: `2つの群で買う割合を比べる。どちらも同じ人数ずつ調べ、割合が ${SZ_P1} と ${SZ_P2} だったとすれば、Σ(O−E)²÷E が自由度1 の境目 ${C1} 以上（有意）になる、いちばん少ない人数は？（${SZ_STEP} 人刻みで、1群あたりの人数）`,
           choices: ["40 人", "80 人", "160 人"],
-          answer: `${szNeed} 人`,
+          answer: "",
         };
       case "break":
         return {
-          ask: `6 色から好きな色を ${ROLLS} 人に聞く。${ROLLS} 人は ${m0} 人ずつの家族で（${ROLLS / m0} 家族）、家族の ${m0} 人は同じ色を答える。家族どうしは互いに影響せず、どの色も全体では 1/6 の割合で選ばれる（H₀ のとおり）。期待度数はどの色も 10。この標本（60 人の答え）を何個も取ったとき、Σ(O−E)²÷E の平均は？（1人ずつ互いに影響しないなら 5）`,
-          choices: ["5 のまま", "約 7", "約 10"],
-          answer: "約 10",
+          ask: `6 色から好きな色を ${ROLLS} 人に聞く。${ROLLS} 人は ${m0} 人ずつの家族で（${ROLLS / m0} 家族）、家族の ${m0} 人は同じ色を答える。家族どうしは互いに影響せず、どの色も全体では 1/6 の割合で選ばれる（H₀ のとおり）。期待度数はどの色も ${E6}。この標本（${ROLLS} 人の答え）を何個も取ったとき、Σ(O−E)²÷E の平均は？（1人ずつ互いに影響しないなら ${M6}）`,
+          choices: [`${M6} のまま`, "約 7", `約 ${gofMean(6, 2)}`],
+          answer: "",
         };
     }
   })();
+  {
+    const theory: Record<string, number> = {
+      zero: M6,
+      dof: (2 - 1) * (SIZES[1]!.probs.length - 1),
+      square: sqX,
+      scale: chiTable(SC_BASE.map((r) => r.map((v) => v * 2)))!,
+      size: szNeed,
+      break: gofMean(6, m0),
+    };
+    ch.answer = nearestChoice(ch.choices, theory[form]!);
+  }
   const actual = ch.choices.indexOf(ch.answer);
 
   const choiceRow = (names: readonly string[], v: number, set: (i: number) => void, label: string, testid: string) => (
@@ -421,7 +440,7 @@ export function ChisqQ({
           />
         ))}
         <text x={L - 4} y={Y(c1) + 4} textAnchor="end" className={s.tick}>
-          3.84
+          {C1}
         </text>
         <text x={L - 4} y={B + 4} textAnchor="end" className={s.tick}>
           0
@@ -507,9 +526,9 @@ export function ChisqQ({
         });
         return (
           <section className={s.card}>
-            {lineChart(pts, mult, "人数の倍率ごとの Σ(O−E)²÷E と、境目 3.84", "cq-sc-chart", [0.2, 2, 4])}
+            {lineChart(pts, mult, `人数の倍率ごとの Σ(O−E)²÷E と、境目 ${C1}`, "cq-sc-chart", [0.2, 2, 4])}
             <p className={s.muted} style={{ margin: 0 }}>
-              点：その倍率の Σ(O−E)²÷E（濃い点：3.84 以上）　点線：自由度1 の境目 3.84
+              点：その倍率の Σ(O−E)²÷E（濃い点：{C1} 以上）　点線：自由度1 の境目 {C1}
             </p>
             <p className={s.muted} data-testid="cq-sc-now">
               {fmt(mult, 1)} 倍（商品 A {t[0]![0]}/{t[0]![0]! + t[0]![1]!} 人、商品 B {t[1]![0]}/{t[1]![0]! + t[1]![1]!}{" "}
@@ -536,13 +555,13 @@ export function ChisqQ({
         const t = szTable(nn);
         return (
           <section className={s.card}>
-            {lineChart(pts, nn, "1群の人数ごとの Σ(O−E)²÷E と、境目 3.84", "cq-sz-chart", [20, 100, 200])}
+            {lineChart(pts, nn, `1群の人数ごとの Σ(O−E)²÷E と、境目 ${C1}`, "cq-sz-chart", [20, 100, 200])}
             <p className={s.muted} style={{ margin: 0 }}>
-              点：その人数の Σ(O−E)²÷E（濃い点：3.84 以上）　点線：自由度1 の境目 3.84
+              点：その人数の Σ(O−E)²÷E（濃い点：{C1} 以上）　点線：自由度1 の境目 {C1}
             </p>
             <p className={s.muted} data-testid="cq-sz-now">
               {nn} 人ずつ（{t[0]![0]} 人と {t[1]![0]} 人。割合 {SZ_P1} と {SZ_P2}）：Σ(O−E)²÷E＝{f2(chiTable(t)!)}
-              {chiTable(t)! >= chi2Crit(1) ? "（3.84 以上）" : "（3.84 に届かない）"}
+              {chiTable(t)! >= chi2Crit(1) ? `（${C1} 以上）` : `（${C1} に届かない）`}
             </p>
             {slider("1群の人数", nn, setNn, SZ_STEP, 10 * SZ_STEP, SZ_STEP, "cq-n", `${nn} 人`)}
           </section>
@@ -685,7 +704,7 @@ export function ChisqQ({
         case "size":
           return `1群の人数 1 人あたり ${fmt(perN, 4)}。${fmt(chi2Crit(1), 2)}÷${fmt(perN, 4)}≒${fmt(chi2Crit(1) / perN, 1)} 人で、${SZ_STEP} 人刻みなら ${szNeed} 人`;
         case "break":
-          return `家族の ${m0} 人が同じ答えだと度数のばらつきが ${m0} 倍になり、平均は ${m0}×5＝${m0 * 5}`;
+          return `家族の ${m0} 人が同じ答えだと度数のばらつきが ${m0} 倍になり、平均は ${m0}×${M6}＝${gofMean(6, m0)}`;
       }
     })();
     const tile = (id: string, name: string, got: string, th: string) => (
@@ -702,7 +721,7 @@ export function ChisqQ({
     let band: ReactNode = null;
     /** 平均の揺れの範囲（正規の近似。95%） */
     const meanBand = (name: string, mu: number, v: number, n: number) => {
-      const h = 1.96 * Math.sqrt(v / n);
+      const h = Math.sqrt(chi2Crit(1)) * Math.sqrt(v / n);
       return `${name}：${f2(Math.max(0, mu - h))}〜${f2(mu + h)}（約 95%。平均の分布を正規分布で近似）`;
     };
     /** 平均がほかの選び肢の方に近く見える頻度（正規の近似。選び肢の真ん中で分ける） */
@@ -814,18 +833,18 @@ export function ChisqQ({
           tiles = [
             tile("cq-got-1", "Σ(O−E)²÷E", f2(x), `z²＝${f2(z * z)}`),
             small(sqTable(a1, a2))
-              ? tile("cq-got-2", "判定（3.84 と 1.96）", "判定しない", "期待度数が 5 未満の欄がある")
+              ? tile("cq-got-2", `判定（${C1} と ${Z}）`, "判定しない", "期待度数が 5 未満の欄がある")
               : tile(
                   "cq-got-2",
-                  "判定（3.84 と 1.96）",
+                  `判定（${C1} と ${Z}）`,
                   x >= chi2Crit(1) ? "有意" : "有意でない",
-                  `|z| ${f2(Math.abs(z))} ${Math.abs(z) >= 1.96 ? "≧" : "＜"} 1.96`,
+                  `|z| ${f2(Math.abs(z))} ${Math.abs(z) >= Number(Z) ? "≧" : "＜"} ${Z}`,
                 ),
           ];
           if (small(sqTable(a1, a2))) {
             const emin = Math.min(...tableExpected(sqTable(a1, a2))!.flat());
             notes.push(
-              `期待度数が 5 未満の欄がある（いちばん小さい欄 ${fmt(emin, 1)}）。人数が少ない欄では、Σ(O−E)²÷E をカイ二乗分布で（z を正規分布で）近似するのが粗いので、3.84 を超えても有意と判定しない。欄をまとめるか、正確な方法を使う。χ²＝z² の関係は、この表でも成り立つ`,
+              `期待度数が 5 未満の欄がある（いちばん小さい欄 ${fmt(emin, 1)}）。人数が少ない欄では、Σ(O−E)²÷E をカイ二乗分布で（z を正規分布で）近似するのが粗いので、${C1} を超えても有意と判定しない。欄をまとめるか、正確な方法を使う。χ²＝z² の関係は、この表でも成り立つ`,
             );
           }
           notes.push(
@@ -837,7 +856,7 @@ export function ChisqQ({
           );
         }
         notes.push(
-          "χ²(1) の境目 3.84 は 1.96²（＝3.8416）なので、2×2 の表のカイ二乗検定と割合の差の両側の z 検定は同じ判定",
+          `χ²(1) の境目 ${C1} は z の境目 ${Z} の2乗なので、2×2 の表のカイ二乗検定と割合の差の両側の z 検定は同じ判定`,
         );
         break;
       }
@@ -855,7 +874,7 @@ export function ChisqQ({
           tile("cq-got-2", "人数 2 倍（予測で聞いた値）", f2(chiTable(scTable(2))!), `${f2(scX)}×2＝${f2(2 * scX)}`),
         ];
         notes.push(
-          `買った割合の差は 0.1 のまま。3.84 を超えるのは ${fmt(Math.ceil((chi2Crit(1) / scX) * 5) / 5, 1)} 倍から（${fmt(chi2Crit(1) / scX, 2)} 倍より上）`,
+          `買った割合の差は ${fmt(Number(pr(SC_BASE[1])) - Number(pr(SC_BASE[0])), 2)} のまま。${C1} を超えるのは ${fmt(Math.ceil((chi2Crit(1) / scX) * 5) / 5, 1)} 倍から（${fmt(chi2Crit(1) / scX, 2)} 倍より上）`,
         );
         break;
       }
@@ -880,24 +899,24 @@ export function ChisqQ({
         const pI = gofSfExact(ROLLS, 6, c),
           pF = gofSfExact(ROLLS / fam, 6, c / fam);
         tiles = [
-          tile("cq-got-1", "1人ずつ：平均", f2(mean(xi)), "5"),
-          tile("cq-got-2", `家族の大きさ ${fam}：平均`, f2(mean(xf)), `${fam}×5＝${fam * 5}`),
-          tile("cq-got-3", "1人ずつ：11.07 以上", `${fmt((oi / xi.length) * 100, 1)}%`, about(pI)),
-          tile("cq-got-4", `家族の大きさ ${fam}：11.07 以上`, `${fmt((of / xf.length) * 100, 1)}%`, about(pF)),
+          tile("cq-got-1", "1人ずつ：平均", f2(mean(xi)), String(M6)),
+          tile("cq-got-2", `家族の大きさ ${fam}：平均`, f2(mean(xf)), `${fam}×${M6}＝${gofMean(6, fam)}`),
+          tile("cq-got-3", `1人ずつ：${C5} 以上`, `${fmt((oi / xi.length) * 100, 1)}%`, about(pI)),
+          tile("cq-got-4", `家族の大きさ ${fam}：${C5} 以上`, `${fmt((of / xf.length) * 100, 1)}%`, about(pF)),
         ];
         extra = (
           <section className={s.card}>
             {hist(xf, "cq-hist", { df: 5, scale: fam, crit: c })}
             <p className={s.muted} style={{ margin: 0 }}>
               棒：家族の側の標本。線：家族の大きさ {fam} のときの分布（χ²(5) を {fam}{" "}
-              倍した近似）。点線：1人ずつのときの境目 11.07
+              倍した近似）。点線：1人ずつのときの境目 {C5}
             </p>
           </section>
         );
         const bi = countBand(xi.length, pI),
           bf = countBand(xf.length, pF);
         const rows = [
-          { text: `1人ずつ：11.07 以上 ${bi.lo}〜${bi.hi} 個（入る確率 ${pctIn(bi.prob)}）`, out: 1 - bi.prob },
+          { text: `1人ずつ：${C5} 以上 ${bi.lo}〜${bi.hi} 個（入る確率 ${pctIn(bi.prob)}）`, out: 1 - bi.prob },
           { text: meanBand("1人ずつの平均", 5, gofVar(ROLLS, Array<number>(6).fill(1 / 6)), xi.length), out: 0.05 },
           {
             text: meanBand(
@@ -909,7 +928,7 @@ export function ChisqQ({
             out: 0.05,
           },
           {
-            text: `家族の大きさ ${fam}：11.07 以上 ${bf.lo}〜${bf.hi} 個（入る確率 ${pctIn(bf.prob)}）`,
+            text: `家族の大きさ ${fam}：${C5} 以上 ${bf.lo}〜${bf.hi} 個（入る確率 ${pctIn(bf.prob)}）`,
             out: 1 - bf.prob,
           },
         ];
@@ -974,53 +993,53 @@ export function ChisqQ({
       switch (form) {
         case "zero":
           return [
-            "面ごとの出た回数 O は、60 回のうちその面が出る回数なので二項分布 B(60, 1/6) に従い、平均は E＝10、分散は 60×1/6×5/6＝25/3",
+            `面ごとの出た回数 O は、${ROLLS} 回のうちその面が出る回数なので二項分布 B(${ROLLS}, 1/6) に従い、平均は E＝${E6}、分散は ${ROLLS}×1/6×5/6＝${f2((ROLLS * 5) / 36)}`,
             "(O−E)² の平均は O の分散 25/3 なので、(O−E)²÷E の平均は (25/3)÷10＝5/6（＝1−1/6）。面ごとに 0 にはならない",
             "6 面を足すと 6×5/6＝5＝面の数−1。面の数が k なら k×(1−1/k)＝k−1 で、振る回数によらない",
             "割合が等しくない区分でも、区分ごとの平均は 1−pᵢ（割合の小さい区分ほど大きい）で、足すと Σ(1−pᵢ)＝k−1",
-            "取った標本の分布はカイ二乗分布 χ²(k−1) の形に近く、上側 5% の点（6 面なら 11.07）を超えるのは H₀ が正しくても約 5%",
-            "題の問いへの答え：約 5",
+            `取った標本の分布はカイ二乗分布 χ²(k−1) の形に近く、上側 5% の点（6 面なら ${C5}）を超えるのは H₀ が正しくても約 5%`,
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "dof":
           return [
             "期待度数を 行の合計×列の合計÷総数 にすると、列の割合をデータの合計から決めている。期待度数が観測に寄るので、ずれは小さめになる",
             "行の合計と列の合計を決めると、2×3 の表で自由に決められる欄は (2−1)(3−1)＝2 つ。残りの欄は合計から決まる",
             "Σ(O−E)²÷E の平均は自由度の 2 で、分布は χ²(2) に近い。上側 5% の点は 5.99",
-            `欄の数−1＝5 と数えて 11.07 で判定すると、H₀ が正しくても棄却するのは約 ${fmt(chi2Sf(11.07, 2) * 100, 1)}% で、有意水準 5% にならない（自由度の数え違い）`,
-            "題の問いへの答え：約 2",
+            `欄の数−1＝5 と数えて ${C5} で判定すると、H₀ が正しくても棄却するのは約 ${fmt(chi2Sf(chi2Crit(5), 2) * 100, 1)}% で、有意水準 5% にならない（自由度の数え違い）`,
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "square":
           return [
             `表の期待度数は、どの欄も O−E の大きさが同じ（この表では ${fmt(Math.abs(SQ_A1 - (SQ_A1 + SQ_A2) / 2), 1)}）。符号だけが欄で違う`,
             `Σ(O−E)²÷E をまとめると、合わせた割合 ${fmt((SQ_A1 + SQ_A2) / (2 * SQ_N), 3)} で標準化した割合の差 z の2乗になる：${f2(sqX)}＝(${f2(sqZ)})²`,
-            "χ²(1) の上側 5% の点 3.84 は 1.96² なので、2×2 の表のカイ二乗検定と、割合の差の両側の z 検定は同じ判定になる",
+            `χ²(1) の上側 5% の点 ${C1} は ${Z}² なので、2×2 の表のカイ二乗検定と、割合の差の両側の z 検定は同じ判定になる`,
             "z は向き（どちらの割合が大きいか）を持つが、2乗の Σ(O−E)²÷E では消える。向きを言いたいときは割合の差を見る",
-            "題の問いへの答え：約 4.8",
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "scale":
           return [
             "どの度数も2倍にすると、行と列の合計も2倍になり、期待度数も2倍になる",
             "(2O−2E)²÷(2E)＝2×(O−E)²÷E なので、欄ごとに2倍、合計も2倍。人数を c 倍すると c 倍",
-            `割合の差（0.2 と 0.3）は同じなのに、${f2(scX)} が 2 倍で ${f2(2 * scX)}、3 倍で ${f2(3 * scX)}（3.84 を超える）。有意かどうかは差の大きさだけでなく人数で変わる`,
+            `割合の差（${pr(SC_BASE[0])} と ${pr(SC_BASE[1])}）は同じなのに、${f2(scX)} が 2 倍で ${f2(2 * scX)}、3 倍で ${f2(3 * scX)}（${C1} を超える）。有意かどうかは差の大きさだけでなく人数で変わる`,
             "人数が多いと、ごく小さな差でも有意になる。たとえば 1 群 1,000 万人ずつなら 0.300 と 0.301 の差でも z は約 4.9。有意から言えるのは「差は 0 ではないらしい」までで、差の大きさは割合の差で別に見る",
-            "題の問いへの答え：約 2.67",
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "size":
           return [
             `割合を変えずに n 人ずつにすると、Σ(O−E)²÷E は n に比例する（度数を c 倍で c 倍）。1群の人数 1 人あたり ${fmt(perN, 4)}`,
-            `3.84 以上には n≧3.84÷${fmt(perN, 4)}≒${fmt(chi2Crit(1) / perN, 1)}。${SZ_STEP} 人刻みなら ${szNeed} 人ずつ（${szNeed - SZ_STEP} 人では ${f2(chiTable(szTable(szNeed - SZ_STEP))!)}）`,
-            "40 人は境目を 3.84 ではなく 1.96（z の境目）にしたとき、160 人は2群の合計を「1群あたり」と読んだときの数",
-            `これは「割合がちょうど ${SZ_P1} と ${SZ_P2} で出たとすれば」の人数。本当の割合がそうでも、出る割合は揺れるので、${szNeed} 人ずつで有意になるのは約 ${Math.round(powerTwoProp(SZ_P1, SZ_P2, szNeed) * 100)}%（割合の差の推定量の SD √((0.2×0.8＋0.35×0.65)÷${szNeed}) で差 0.15 を割った値と、境目 1.96 の正規の近似）。確実に見つけたいなら、仮説検定の実験室の F-01（検出力）のように、もっと多く要る`,
-            `題の問いへの答え：${szNeed} 人`,
+            `${C1} 以上には n≧${C1}÷${fmt(perN, 4)}≒${fmt(chi2Crit(1) / perN, 1)}。${SZ_STEP} 人刻みなら ${szNeed} 人ずつ（${szNeed - SZ_STEP} 人では ${f2(chiTable(szTable(szNeed - SZ_STEP))!)}）`,
+            `40 人は境目を ${C1} ではなく ${Z}（z の境目）にしたとき、160 人は2群の合計を「1群あたり」と読んだときの数`,
+            `これは「割合がちょうど ${SZ_P1} と ${SZ_P2} で出たとすれば」の人数。本当の割合がそうでも、出る割合は揺れるので、${szNeed} 人ずつで有意になるのは約 ${Math.round(powerTwoProp(SZ_P1, SZ_P2, szNeed) * 100)}%（割合の差の推定量の SD √((${SZ_P1}×${fmt(1 - SZ_P1, 2)}＋${SZ_P2}×${fmt(1 - SZ_P2, 2)})÷${szNeed}) で差 ${fmt(SZ_P2 - SZ_P1, 2)} を割った値と、境目 ${Z} の正規の近似）。確実に見つけたいなら、仮説検定の実験室の F-01（検出力）のように、もっと多く要る`,
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "break":
           return [
             `家族の ${m0} 人がみな同じ色を答えると、色ごとの度数は「家族の数で数えた度数」の ${m0} 倍になる`,
-            `O−E も ${m0} 倍、(O−E)² は ${m0}² 倍、期待度数 E は同じ 10 なので、(O−E)²÷E は家族の数で数えたときの ${m0} 倍。平均は ${m0}×5＝${m0 * 5}`,
+            `O−E も ${m0} 倍、(O−E)² は ${m0}² 倍、期待度数 E は同じ ${E6} なので、(O−E)²÷E は家族の数で数えたときの ${m0} 倍。平均は ${m0}×${M6}＝${gofMean(6, m0)}`,
             "崩れているのは「1人ずつ互いに影響しない」という条件。全体ではどの色も 1/6 のままでも、度数のばらつきが大きくなる",
-            `χ²(5) の 11.07 で判定すると、H₀ が正しいのに ${about(gofSfExact(ROLLS / m0, 6, chi2Crit(5) / m0))} で棄却する（1人ずつなら ${about(gofSfExact(ROLLS, 6, chi2Crit(5)))}。有意が出すぎる）。同じ家族・同じクラス・同じ店から取ったデータでも起きる`,
-            "家族の大きさが 3 なら平均は 3×5＝15。独立な単位（家族）で数え直すと、平均は 5 に戻る",
-            `題の問いへの答え：約 ${m0 * 5}`,
+            `χ²(5) の ${C5} で判定すると、H₀ が正しいのに ${about(gofSfExact(ROLLS / m0, 6, chi2Crit(5) / m0))} で棄却する（1人ずつなら ${about(gofSfExact(ROLLS, 6, chi2Crit(5)))}。有意が出すぎる）。同じ家族・同じクラス・同じ店から取ったデータでも起きる`,
+            `家族の大きさが 3 なら平均は 3×${M6}＝${gofMean(6, 3)}。独立な単位（家族）で数え直すと、平均は ${M6} に戻る`,
+            `題の問いへの答え：${ch.answer}`,
           ];
       }
     })();
