@@ -40,6 +40,8 @@ export type View =
     }
   | { kind: "arrange"; role: boolean; groups: { set: string[]; rows: string[][] }[]; more: number; total: number }
   | { kind: "lengths"; rows: { label: string; value: number; text: string; wrong?: boolean }[]; label: string }
+  /** math-lab の描く関数（draw）で作った図の SVG（画面の色の変数で描く。分類の量と割合の図。stats2-course の issue 696） */
+  | { kind: "svg"; svg: string; label: string }
   | {
       /** 区間を横の棒で（信頼区間。stats2-course #47 の U22）。曲線は描かない（区間の確率を μ の分布と読ませない） */
       kind: "interval";
@@ -335,5 +337,10 @@ export function SceneView({ view }: { view: View }) {
       return <Lengths v={view} />;
     case "interval":
       return <Interval v={view} />;
+    case "svg":
+      // 文字列は自分の draw が作ったもの（文字は esc 済み。外から来た文字列を入れない）
+      return (
+        <div className={s.drawn} role="img" aria-label={view.label} dangerouslySetInnerHTML={{ __html: view.svg }} />
+      );
   }
 }

@@ -99,3 +99,48 @@ test("正規分布の確かめる：端は入れ替わらず確率は 100% 以�
           `印の名前が重なる：${JSON.stringify([boxes[i], boxes[j]])}`,
         ).toBe(true);
 });
+
+// 確かめる対象：質的データの図（mode qual。統計図ラボの qual。stats2-course の issue 696）を、関係のページの「確かめる」で部品として描くこと。
+// 想定する故障：iframe のまま・図の切り替え（棒・円・帯・パレート）が図に届かない・度数のつまみが割合と中心角に届かない・360px ではみ出す。
+// 見つけ方：見本の 円グラフと帯グラフ の比べるに qual の版を書き足して開く。円にして食品の中心角 162°（45÷100×360）、
+//   食品の度数を 0 にすると、いちばん多いが日用品に変わる。数の求め方は math-lab の sceneQual.test で見る
+test("触る：質的データの図を部品で描き、図の切り替えと度数のつまみが数に届く", async ({ page }) => {
+  await page.route("**/sample/stats2.json", async (r) => {
+    const net = await (await r.fetch()).json();
+    const rel = net.relations.find((x: { id: string }) => x.id === "stats2:REL-pie-band");
+    rel.labs = [
+      {
+        id: "LAB-graph",
+        url: "https://watanabe-masao.github.io/stats2-labs/graph/?p=u04-band",
+        title: "統計図ラボ",
+        kind: "check",
+        preset: "u04-band",
+        purpose: "度数を動かし、帯と円で割合がどう変わるかを見る",
+        play: { mode: "qual", set: { kind: "band", n: [45, 25, 15, 10, 5] } },
+      },
+    ];
+    await r.fulfill({ json: net });
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("./?src=sample/stats2.json&c=stats2%3ATERM-pie");
+  await openTab(page, "関係");
+  await page
+    .getByTestId("edge-list")
+    .getByRole("button", { name: /と 帯グラフ を比べる/ })
+    .click();
+  const panel = page.getByTestId("edge-panel");
+  await panel.getByRole("radio", { name: /確かめる/ }).click();
+  await expect(panel.locator("iframe")).toHaveCount(0);
+  await expect(page.getByTestId("scene")).toBeVisible();
+  await page.getByRole("radio", { name: "円" }).click();
+  const qs = (k: string) => page.locator(`[data-testid=scene-stats] [data-key="${k}"] dd`);
+  await expect(qs("angle:0")).toHaveText("162°");
+  await page.getByTestId("q-chip-n.0").click();
+  await page.getByTestId("scene-n-0").fill("0");
+  await expect(qs("topName")).toContainText("日用品");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page
+    .getByTestId("scene")
+    .screenshot({ path: "test-results/qual-scene.png" })
+    .catch(() => {});
+});

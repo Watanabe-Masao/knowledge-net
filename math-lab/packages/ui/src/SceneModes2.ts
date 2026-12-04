@@ -11,7 +11,8 @@ import {
   tDensity,
   tQuantile,
 } from "@math-lab/engine";
-import { fmt, num, pctS, str, type FieldDef, type ModeDef, type SceneState } from "./sceneCore";
+import { drawData } from "./draw";
+import { fmt, getAt, num, pctS, str, type FieldDef, type ModeDef, type SceneState } from "./sceneCore";
 
 const pc = (v: number) => `${Number(v.toFixed(1))}%`;
 const listOf = (st: SceneState, k: string): number[] => {
@@ -1333,7 +1334,60 @@ const power: ModeDef = {
   },
 };
 
+/** 質的データの図（教材の統計図ラボの qual。stats2-course の issue 696）：同じ度数を棒・円・帯・パレート図で描く。
+ *  状態の項目は教材のラボの約束（tool.yaml の qual：kind・n）と同じ。n は5つの部門の度数。割合・中心角・上位の累積は度数から求める */
+const QUAL_CATS = ["食品", "日用品", "衣料", "家電", "その他"];
+const qual: ModeDef = {
+  name: "質的データの図",
+  defaults: { kind: "bar", n: [45, 25, 15, 10, 5] },
+  toggles: [
+    {
+      key: "kind",
+      name: "図",
+      items: [
+        ["bar", "棒"],
+        ["pie", "円"],
+        ["band", "帯"],
+        ["pareto", "パレート"],
+      ],
+    },
+  ],
+  fields: QUAL_CATS.map((c, i) => ({ key: `n.${i}`, label: `${c}の度数`, chip: c, min: 0, max: 100, step: 1 })),
+  draw(st) {
+    const n = QUAL_CATS.map((_, i) => Math.max(0, Math.round(getAt(st, `n.${i}`))));
+    const N = n.reduce((a, b) => a + b, 0) || 1;
+    const order = n.map((_, i) => i).sort((a, b) => n[b]! - n[a]! || a - b);
+    const kind = str(st, "kind", "bar");
+    const pairs = QUAL_CATS.map((c, i) => [c, n[i]!] as [string, number]);
+    const svg =
+      kind === "pie"
+        ? drawData({ type: "pie", parts: pairs, unit: "件" }, "page")
+        : kind === "band"
+          ? drawData({ type: "bands", rows: [["全体", n]], cats: QUAL_CATS, total: false }, "page")
+          : kind === "pareto"
+            ? drawData({ type: "bars", bars: order.map((i) => pairs[i]!), unit: "件", cumulative: true }, "page")
+            : drawData({ type: "bars", bars: pairs, unit: "件" }, "page");
+    const top = order[0]!;
+    const pc1 = (v: number) => `${Number((v * 100).toFixed(1))}%`;
+    return {
+      view: {
+        kind: "svg",
+        svg,
+        label: `${QUAL_CATS.join("・")}の度数 ${n.join("・")} の${{ bar: "棒グラフ", pie: "円グラフ", band: "帯グラフ", pareto: "パレート図" }[kind] ?? "図"}`,
+      },
+      stats: [
+        { key: "topName", label: "いちばん多い", value: `${QUAL_CATS[top]}（${pc1(n[top]! / N)}）` },
+        { key: "share:0", label: "食品の割合", value: pc1(n[0]! / N) },
+        { key: "angle:0", label: "食品の中心角", value: `${Number(((n[0]! / N) * 360).toFixed(1))}°` },
+        { key: "top2", label: "上位2つの割合", value: pc1((n[order[0]!]! + n[order[1]!]!) / N) },
+      ],
+      label: `合計 ${N} 件`,
+    };
+  },
+};
+
 export const MODES2: Record<string, ModeDef> = {
+  qual,
   dist,
   total,
   joint,
