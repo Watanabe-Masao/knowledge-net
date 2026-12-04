@@ -3,22 +3,15 @@
 //   平方和の分解（全体＝群の間＋群の中）、H₀ のもとの F の平均と境目、多重比較の割合、対にした割り付けと全部くじの標準誤差の比、
 //   大きい店から入れると中心がずれること、要る店の数の逆算、端（規模の効き方 0・似かた 0）。
 // 想定する故障：群の中の平方和が群の平均で変わる・F の自由度の取り違え・多重比較で独立とみる・対の差の符号・交絡を見逃す。
-// 見つけ方：見本の読み込みを page.route で書き換え（教材の公開の前に画面を先に公開するため）、教材の定義の写し（tests/fixtures/doe-lab.json）を足す。
+// 見つけ方：公開した教材の見本（public/sample/stats2.json）の EXP-doe を開いて操作する。
 // 既存との違い：engine の doe.test.ts は式と起こし方。ここは画面の問いの流れ。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { smallChartText } from "./sheet";
 
-const DEF = JSON.parse(readFileSync(new URL("../fixtures/doe-lab.json", import.meta.url), "utf8"));
 const X = encodeURIComponent("stats2:EXP-doe");
 
 const open = async (page: Page, q: string) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    d.experiments = [...(d.experiments ?? []).filter((e: { id: string }) => e.id !== DEF.id), DEF];
-    await r.fulfill({ json: d });
-  });
   await page.goto(`./?src=sample/stats2.json&x=${X}&q=${encodeURIComponent(`stats2:doe-${q}`)}`);
   return page.getByTestId("experiment");
 };
@@ -79,7 +72,7 @@ test("B-01 H₀ のもとの F の平均は約 1（15/13）。境目 3.68、1 �
   expect(await smallChartText(x)).toEqual([]);
 });
 
-test("B-02 2 群ずつ 10 通り：どれかが有意は独立な 40% より小さい（約 28%）。F は 5%、ボンフェローニで切り替え", async ({
+test("B-02 2 群ずつ 10 通り：どれかが有意は独立な 40% より小さい（約 29%）。観察と「なぜ」の参照値は同じ。F は 5%、ボンフェローニで切り替え", async ({
   page,
 }) => {
   const x = await open(page, "B-02");
@@ -88,9 +81,14 @@ test("B-02 2 群ずつ 10 通り：どれかが有意は独立な 40% より小�
   await expect(x.getByTestId("exp-verdict")).toContainText("「40% より小さい」");
   await expect(x.getByTestId("dx-got-1")).toContainText("独立なら 40.1%");
   await expect(x.getByTestId("dx-got-2")).toContainText("理論 5%");
+  // 観察と「なぜそうなる？」で、参考の割合を別々に書き写すとずれる（issue 695 で 28% と 29% が並んだ）
+  const ref = (await x.getByTestId("dx-got-1").textContent())!.match(/参考 約 (\d+)%/)![1];
+  expect(ref).toBe("29");
   await x.getByTestId("dx-alpha").getByRole("radio", { name: "0.5%（ボンフェローニ）" }).click();
   await expect(x.getByTestId("dx-got-1")).toContainText("5% 以下");
   await expect(x.getByTestId("dx-band")).toContainText("5% を超えて見える");
+  await x.getByRole("button", { name: "なぜそうなる？ 理由を考える" }).click();
+  await expect(x).toContainText(`40% より小さい（参考 約 ${ref}%）`);
 });
 
 test("C-01 対にした割り付けの標準誤差は全部くじの約 0.4 倍。規模の効き方 0 ではほぼ同じ", async ({ page }) => {
