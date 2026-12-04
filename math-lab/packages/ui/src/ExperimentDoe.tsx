@@ -913,7 +913,8 @@ export function DoeQ({
       <>
         <div className={ok ? s.ok : s.ng} data-testid="exp-verdict">
           <VerdictHead moved={away.moved} cond={away.cond} />
-          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（{form === "multi" ? "参考（20 万回起こした値）" : "理論"}：{theory}）。予測は「
+          <b>{ok ? "✓ 予測どおり" : "✗ 予測と違った"}</b>　「{ch.answer}」（
+          {form === "multi" ? "参考（20 万回起こした値）" : "理論"}：{theory}）。予測は「
           {ch.choices[guess!]}」。
         </div>
         {tiles.length > 0 && <div className={s.tiles}>{tiles}</div>}
