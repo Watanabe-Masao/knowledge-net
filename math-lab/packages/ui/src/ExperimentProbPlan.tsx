@@ -37,11 +37,11 @@ type Break = ProbDef["counterexamples"] extends (infer T)[] | undefined ? T : ne
 /** 回数 n と確率の曲線（plan）：少なくとも1回の確率の点と、目標の横の線。いまの n を強める */
 function PlanChart({ p, n, target, testid }: { p: number; n: number; target: number; testid: string }) {
   const W = 320,
-    H = 162,
+    H = 168,
     L = 30,
     R = 8,
-    T = 22,
-    B = 134;
+    T = 30,
+    B = 140;
   const X = (k: number) => L + ((k - 1) / (N_MAX - 1)) * (W - L - R);
   const Y = (v: number) => B - v * (B - T);
   return (
@@ -69,7 +69,7 @@ function PlanChart({ p, n, target, testid }: { p: number; n: number; target: num
           />
         );
       })}
-      <text x={W - R} y={T - 8} textAnchor="end" className={s.tick}>
+      <text x={W - R} y={T - 14} textAnchor="end" className={s.tick}>
         1（必ず）
       </text>
       <text x={L - 4} y={Y(target) + 4} textAnchor="end" className={s.tick}>
@@ -311,9 +311,11 @@ export function PlanQ({
           </span>
         </p>
         <p className={s.muted}>
-          最初の {planDays} 日のうちに雨が降った組：毎日が互いに影響しない町{" "}
-          {firstBy(DI.rec, planDays).toLocaleString()} 組・雨の次も雨 {s0} の町{" "}
-          {firstBy(D6.rec, planDays).toLocaleString()} 組
+          最初の {planDays} 日のうちに雨が降った組：
+          <span className={s.bandLine}>毎日が互いに影響しない町 {firstBy(DI.rec, planDays).toLocaleString()} 組</span>
+          <span className={s.bandLine}>
+            雨の次も雨 {s0} の町 {firstBy(D6.rec, planDays).toLocaleString()} 組
+          </span>
         </p>
       </section>
     );
@@ -469,13 +471,25 @@ export function PlanQ({
           </p>
           {freq.length > 0 && (
             <p className={s.muted} data-testid="pb-freq">
-              {freq.join("。")}
+              {freq.map((f) => (
+                <span key={f} className={s.bandLine}>
+                  {f}
+                </span>
+              ))}
             </p>
           )}
           <ol className={s.steps} data-testid="pb-plan-points">
             <li data-testid="pb-plan-need">
-              {TARGET} に届く日数：毎日が互いに影響しない町 {planDays} 日・雨の次も雨 {s0} の町 {needText(s0)}
-              {moved ? `・${townOf(sv)} ${needText(sv)}` : ""}
+              {TARGET} に届く日数：
+              <span className={s.bandLine}>毎日が互いに影響しない町 {planDays} 日</span>
+              <span className={s.bandLine}>
+                雨の次も雨 {s0} の町 {needText(s0)}
+              </span>
+              {moved && (
+                <span className={s.bandLine}>
+                  {townOf(sv)} {needText(sv)}
+                </span>
+              )}
             </li>
             <li data-testid="pb-plan-edge">
               {n === 1

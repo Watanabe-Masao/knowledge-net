@@ -542,8 +542,11 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         case "break":
           return (
             <p className={s.muted}>
-              {ASK_DAYS}日のうちに雨が降った組：毎日が互いに影響しない町 {firstBy(DI.rec, ASK_DAYS).toLocaleString()}{" "}
-              組・雨が続きやすい町 {firstBy(DS.rec, ASK_DAYS).toLocaleString()} 組
+              {ASK_DAYS}日のうちに雨が降った組：
+              <span className={s.bandLine}>
+                毎日が互いに影響しない町 {firstBy(DI.rec, ASK_DAYS).toLocaleString()} 組
+              </span>
+              <span className={s.bandLine}>雨が続きやすい町 {firstBy(DS.rec, ASK_DAYS).toLocaleString()} 組</span>
             </p>
           );
       }
@@ -782,7 +785,7 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
           ...(U.rec.fr ? [bandLine("1回目が赤の袋の2回目", U.rec.fr, urnSecondRedGiven(RED, BLUE, true))] : []),
           ...(U.rec.fb ? [bandLine("1回目が青の袋の2回目", U.rec.fb, urnSecondRedGiven(RED, BLUE, false))] : []),
         ];
-        note = `どの回が赤かの割合：${U.rec.kth.map((v, j) => `${j + 1} 回目 ${show(rate(v, U.n))}`).join("・")}（理論はどれも ${frac(urnKthRed(RED, BLUE, 1))}）`;
+        note = `どの回が赤かの割合（理論はどれも ${frac(urnKthRed(RED, BLUE, 1))}）：\n${U.rec.kth.map((v, j) => `${j + 1} 回目 ${show(rate(v, U.n))}`).join("\n")}`;
         break;
       }
       case "break": {
@@ -851,7 +854,16 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         {band}
         {note && (
           <p className={s.muted} data-testid="pb-note">
-            {note}
+            {/* 町・回ごとに並べる所は1行ずつ（1文に続けない） */}
+            {note.split("\n").map((l, i) =>
+              i === 0 ? (
+                <span key={i}>{l}</span>
+              ) : (
+                <span key={i} className={s.bandLine}>
+                  {l}
+                </span>
+              ),
+            )}
           </p>
         )}
         {ctrl && <section className={s.card}>{ctrl}</section>}

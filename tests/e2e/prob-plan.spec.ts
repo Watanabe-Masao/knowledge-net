@@ -83,6 +83,12 @@ test("F-02 雨が続きやすい町で 0.9 に届くのは 12 日。雨の次の
   await dragTo(page, x.getByTestId("pb-stay"), "min");
   await expect(x.getByTestId("pb-got-3")).toContainText("晴れに変わりやすい");
   await expect(x.getByTestId("pb-plan-need")).toContainText("雨の次も雨 0 の町（晴れに変わりやすい） 5 日");
+  // 町ごとに1行（3つの町の結果を1文に続けない。渡辺さんの確かめ 2026-12-04）
+  await expect(x.getByTestId("pb-plan-need").locator("span")).toHaveText([
+    /毎日が互いに影響しない町 7 日/,
+    /雨の次も雨 0\.6 の町 12 日/,
+    /雨の次も雨 0 の町（晴れに変わりやすい） 5 日/,
+  ]);
   // 0.9：30 日でも届かない（範囲の外の日数を出さない）
   await dragTo(page, x.getByTestId("pb-stay"), "max");
   await expect(x.getByTestId("pb-plan-need")).toContainText("30 日でも届かない");
