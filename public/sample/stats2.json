@@ -27898,6 +27898,89 @@
    "to_form": "function",
    "same": "どちらも縦の柱（棒）を並べ、柱が大きいほど多いことを表す",
    "differ": "棒グラフは横に分類を並べ、棒を離して、高さで量を表す。並べる順は自由。ヒストグラムは横軸に量的変数の階級を数直線の順に並べ、柱をすき間なく並べて、面積で度数を表す",
+   "labs": [
+    {
+     "id": "LAB-graph",
+     "url": "https://watanabe-masao.github.io/stats2-labs/graph/?p=rel-barhist-tour",
+     "title": "統計図ラボ",
+     "kind": "tour",
+     "preset": "rel-barhist-tour",
+     "purpose": "分類を並べる棒と、量の階級を数直線の順に並べる柱を、段ごとに見比べる",
+     "play": {
+      "mode": "qual",
+      "steps": [
+       {
+        "title": "分類を並べる棒",
+        "text": "部門（**分類**）の度数を、**離した**棒で並べる。順を入れ替えてもよい。",
+        "states": [
+         {
+          "kind": "bar",
+          "n": [
+           45,
+           25,
+           15,
+           10,
+           5
+          ]
+         }
+        ]
+       },
+       {
+        "title": "量の階級を並べる柱",
+        "text": "売上（**量**）を 10 万円ごとの柱にし、数直線の順に**すき間なく**並べる。最も高い柱は **20〜30**。",
+        "states": [
+         {
+          "mode": "link",
+          "data": "sales",
+          "w": 10,
+          "pick": 19,
+          "value": 55
+         }
+        ],
+        "focus": "modeClass"
+       },
+       {
+        "title": "階級の幅で形が変わる",
+        "text": "幅を **20** にすると柱の形が変わる。柱は**面積**で度数を表す。",
+        "states": [
+         {
+          "mode": "link",
+          "data": "sales",
+          "w": 20,
+          "pick": 19,
+          "value": 55
+         }
+        ],
+        "focus": "modeClass"
+       },
+       {
+        "title": "つまり",
+        "text": "棒グラフの棒は並べ替えてよいが、ヒストグラムの柱は数直線の順なので動かせない。幅の違う階級が混ざると、ヒストグラムの柱は高さではなく面積で読む。",
+        "states": [],
+        "gist": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "LAB-graph",
+     "url": "https://watanabe-masao.github.io/stats2-labs/graph/?p=rel-barhist",
+     "title": "統計図ラボ",
+     "kind": "check",
+     "preset": "rel-barhist",
+     "purpose": "値と階級の幅を動かし、ヒストグラムの柱と箱ひげ図の変わり方を見る",
+     "play": {
+      "mode": "link",
+      "set": {
+       "data": "sales",
+       "w": 10,
+       "pick": 19,
+       "value": 55
+      },
+      "task": "20日の売上のいちばん大きい値（55万円）を動かし、階級の幅も変えて、ヒストグラムの柱と箱ひげ図がどう変わるかを見る。"
+     }
+    }
+   ],
    "figures": [
     {
      "id": "FIG-U04-bars",
