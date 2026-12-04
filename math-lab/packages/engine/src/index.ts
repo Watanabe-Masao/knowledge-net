@@ -6,6 +6,7 @@ export * from "./xbar";
 export * from "./ci";
 export * from "./describe";
 export * from "./events";
+export * from "./bayes";
 export {
   sampleDiscrete,
   runTrials,

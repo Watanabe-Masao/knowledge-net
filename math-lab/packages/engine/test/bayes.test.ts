@@ -1,0 +1,130 @@
+// ベイズの定理の計算（bayes.ts。stats2-course の issue 685）。
+// 確かめる対象と想定する故障：
+// 1 理論の式の取り違え（④-23・④-34・④-73）：全確率の分母を足し忘れる・尤度を足して 1 にする・更新の道すじで陰性の尤度を
+//   1−感度 と 1−誤検出率 で取り違える・2回陽性を事後確率の2乗にする → 手で数えた分数と、直接の式（2回分の尤度の積）と照らす
+// 2 順番で結果が変わる誤り → どの並びでも、並べ替えた道すじの最後が同じ（fast-check）
+// 3 続きやすい検査で、1回ごとの誤検出率が保たれない（q の式の誤り）→ 周辺の確率を式で、起こした人で確かめる
+// 4 範囲の外で止まらない
+// 既存との違い：events.ts の posterior は原因が2つで1回だけ。ここは原因が k 個・更新の道すじ・続きやすい検査・逆算。
+// 検出の確かめ（2026-12-04）：updatePath の陰性の尤度を [1−fp, 1−sens] に入れ替える・corrAfterNeg の分母を fp にすると落ちることを見た
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { corrAfterNeg, createRandom, drawPerson, fpBound, posteriorMany, postTwoPos, updatePath } from "../src";
+
+const within5se = (hit: number, n: number, p: number) =>
+  Math.abs(hit / n - p) <= 5 * Math.sqrt((p * (1 - p)) / n) + 1e-12;
+
+describe("理論の式（手で数えた分数と照らす）", () => {
+  it("3つの工場：作る割合 0.6・0.3・0.1、不良率 0.005・0.03・0.06 で、不良品は B が 0.5（A 1/6・C 1/3）", () => {
+    const p = posteriorMany([0.6, 0.3, 0.1], [0.005, 0.03, 0.06]);
+    expect(p[0]).toBeCloseTo(1 / 6, 12);
+    expect(p[1]).toBeCloseTo(0.5, 12);
+    expect(p[2]).toBeCloseTo(1 / 3, 12);
+  });
+  it("どの事前確率・尤度でも、事後確率は 0〜1 で和が 1", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.double({ min: 0.01, max: 1, noNaN: true }), { minLength: 2, maxLength: 5 }),
+        fc.array(fc.double({ min: 0.001, max: 1, noNaN: true }), { minLength: 5, maxLength: 5 }),
+        (w, l) => {
+          const s = w.reduce((a, b) => a + b, 0);
+          const p = posteriorMany(
+            w.map((x) => x / s),
+            l.slice(0, w.length),
+          );
+          expect(Math.abs(p.reduce((a, b) => a + b, 0) - 1)).toBeLessThan(1e-9);
+          p.forEach((x) => expect(x >= 0 && x <= 1 + 1e-12).toBe(true));
+        },
+      ),
+    );
+  });
+  it("更新の道すじ：有病率 0.02・感度 0.8・誤検出率 0.1 で 1回陽性 0.140、2回 0.566（直接の式と同じ）、3回 0.913", () => {
+    const path = updatePath(0.02, 0.8, 0.1, [true, true, true]);
+    expect(path[1]).toBeCloseTo(0.016 / 0.114, 12);
+    expect(path[2]).toBeCloseTo(postTwoPos(0.02, 0.8, 0.1), 12);
+    expect(path[2]).toBeCloseTo(0.0128 / (0.0128 + 0.0098), 12);
+    expect(path[3]).toBeCloseTo((0.02 * 0.512) / (0.02 * 0.512 + 0.98 * 0.001), 12);
+  });
+  it("陽性→陰性と陰性→陽性は、途中が違っても最後は同じ 0.035（陰性1回だけなら 0.0045）", () => {
+    const a = updatePath(0.02, 0.8, 0.1, [true, false]),
+      b = updatePath(0.02, 0.8, 0.1, [false, true]);
+    expect(a[2]).toBeCloseTo(b[2]!, 12);
+    expect(a[2]).toBeCloseTo((0.02 * 0.16) / (0.02 * 0.16 + 0.98 * 0.09), 12);
+    expect(b[1]).toBeCloseTo(0.004 / (0.004 + 0.882), 12);
+    expect(Math.abs(a[1]! - b[1]!)).toBeGreaterThan(0.1);
+  });
+  it("どの並びでも、並べ替えた道すじの最後は同じ（④-73 の順番の部分）", () => {
+    fc.assert(
+      fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 6 }), (rs) => {
+        const last = (x: boolean[]) => updatePath(0.02, 0.8, 0.1, x).at(-1)!;
+        expect(last([...rs].reverse())).toBeCloseTo(last(rs), 10);
+        expect(last([...rs].sort())).toBeCloseTo(last(rs), 10);
+      }),
+    );
+  });
+  it("続きやすい検査：2回目も陽性 0.6 で 0.179、0.1（＝誤検出率）で独立と同じ、0.8（＝感度）で1回陽性と同じ", () => {
+    expect(postTwoPos(0.02, 0.8, 0.1, 0.6)).toBeCloseTo(0.0128 / (0.0128 + 0.98 * 0.06), 12);
+    expect(postTwoPos(0.02, 0.8, 0.1, 0.1)).toBeCloseTo(postTwoPos(0.02, 0.8, 0.1), 12);
+    expect(postTwoPos(0.02, 0.8, 0.1, 0.8)).toBeCloseTo(updatePath(0.02, 0.8, 0.1, [true])[1]!, 12);
+  });
+  it("どの repeat でも、病気でない人の2回目の誤検出率は fp のまま（fp·repeat＋(1−fp)·q＝fp）", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (rep) => {
+        expect(0.1 * rep + 0.9 * corrAfterNeg(0.1, rep)).toBeCloseTo(0.1, 12);
+      }),
+    );
+  });
+  it("逆算：1回陽性で 0.5 に届く誤検出率の上限は 0.016/0.98、0.9 なら約 0.0018。上限ちょうどで 0.5", () => {
+    const f = fpBound(0.02, 0.8, 0.5);
+    expect(f).toBeCloseTo(0.016 / 0.98, 12);
+    expect(updatePath(0.02, 0.8, f, [true])[1]).toBeCloseTo(0.5, 12);
+    expect(fpBound(0.02, 0.8, 0.9)).toBeCloseTo((0.016 * 0.1) / (0.9 * 0.98), 12);
+  });
+});
+
+describe("起こし方（多くの人で理論に近づく）", () => {
+  it("病気の割合・誤検出率（1回目・2回目の両方）・2回陽性のうち病気の割合", () => {
+    const r = createRandom(5);
+    const N = 200000;
+    let ill = 0,
+      h = 0,
+      fp1 = 0,
+      fp2c = 0,
+      ppI = 0,
+      ppIill = 0,
+      ppC = 0,
+      ppCill = 0;
+    for (let i = 0; i < N; i++) {
+      const p = drawPerson(r, 0.02, 0.8, 0.1, 0.6);
+      if (p.ill) ill++;
+      else {
+        h++;
+        if (p.t1) fp1++;
+        if (p.t2Corr) fp2c++;
+      }
+      if (p.t1 && p.t2Indep) {
+        ppI++;
+        if (p.ill) ppIill++;
+      }
+      if (p.t1 && p.t2Corr) {
+        ppC++;
+        if (p.ill) ppCill++;
+      }
+    }
+    expect(within5se(ill, N, 0.02)).toBe(true);
+    expect(within5se(fp1, h, 0.1)).toBe(true);
+    expect(within5se(fp2c, h, 0.1)).toBe(true);
+    expect(within5se(ppIill, ppI, postTwoPos(0.02, 0.8, 0.1))).toBe(true);
+    expect(within5se(ppCill, ppC, postTwoPos(0.02, 0.8, 0.1, 0.6))).toBe(true);
+  });
+});
+
+describe("範囲の外で止まる", () => {
+  it("事前確率の和・尤度の範囲・結果の確率 0・道すじの値", () => {
+    expect(() => posteriorMany([0.5, 0.4], [0.1, 0.1])).toThrow();
+    expect(() => posteriorMany([0.5, 0.5], [0, 0])).toThrow();
+    expect(() => updatePath(0, 0.8, 0.1, [true])).toThrow();
+    expect(() => corrAfterNeg(0.6, 0)).toThrow(); // q＝1.5
+    expect(() => fpBound(0.02, 0.8, 1)).toThrow();
+  });
+});
