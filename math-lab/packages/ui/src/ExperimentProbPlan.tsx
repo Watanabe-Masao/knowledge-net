@@ -160,7 +160,8 @@ export function PlanQ({
       setGoal(TARGET);
       setSv(s0);
       svRef.current = s0;
-      [DI, D6, DV].forEach((R) => R.clear());
+      [DI, D6, DV].forEach((R) => R.clear(true)); // もう一度予測する：次の試行は新しい種（観察の中で条件を動かすときは同じ種のまま）
+      setGuess(undefined); // 予測を未選択に戻す
     }
     if (i >= 2) {
       // 観察へ進むとき、並べる町の組数をそろえる（コマ送りを止め、足りない分をすぐに起こす。動かした町も同じ組数に）
