@@ -208,7 +208,8 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
       rainRef.current = RAIN;
       setK(ASK_K);
       setDays(ASK_DAYS);
-      [P, F, A, C, U, DI, DS].forEach((R) => R.clear());
+      [P, F, A, C, U, DI, DS].forEach((R) => R.clear(true)); // もう一度予測する：次の試行は新しい種（観察の中で条件を動かすときは同じ種のまま）
+      setGuess(undefined); // 予測を未選択に戻す
     }
     // 観察へ進んだら、起こし途中のコマ送りを止める（触っていない間に数を変えない。画面の原則 1）
     if (i >= 2) [P, F, A, C, U, DI, DS].forEach((R) => R.halt());

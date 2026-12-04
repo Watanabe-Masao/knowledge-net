@@ -25,8 +25,14 @@ export const frac = (v: number) => {
   return fmt(v, 3);
 };
 
-/** 取った記録を貯めるフック。1回ぶん（1回・1組・1日・1袋）ずつ step で記録に足す。大きい数はコマ送りで見せる */
+/** 再挑戦（もう一度予測する）ごとの種：試行の番号 trial で決まる新しい種（trial 0 は元の種のまま。同じ試行の中では変えない） */
+export const trialSeed = (seed: number, trial: number) => (trial === 0 ? seed : (seed + trial * 7919) % 2147483647);
+
+/** 取った記録を貯めるフック。1回ぶん（1回・1組・1日・1袋）ずつ step で記録に足す。大きい数はコマ送りで見せる。
+ *  clear() は同じ種から取り直す（同じ試行の中で数え直すとき）。clear(true) は次の試行の新しい種にする（もう一度予測するとき。渡辺さん 2026-12-04） */
 export function useRuns<R>(seed: number, init: () => R, step: (r: Random, rec: R) => void) {
+  const trial = useRef(0);
+  const [seedNow, setSeedNow] = useState(seed);
   const rng = useRef(createRandom(seed));
   const rec = useRef<R>(init());
   const [n, setN] = useState(0);
@@ -50,9 +56,12 @@ export function useRuns<R>(seed: number, init: () => R, step: (r: Random, rec: R
       return done >= c;
     }, 45);
   };
-  const clear = () => {
+  const clear = (fresh = false) => {
     stop();
-    rng.current = createRandom(seed);
+    if (fresh) trial.current += 1;
+    const sd = trialSeed(seed, trial.current);
+    setSeedNow(sd);
+    rng.current = createRandom(sd);
     rec.current = init();
     nRef.current = 0;
     setN(0);
@@ -71,7 +80,7 @@ export function useRuns<R>(seed: number, init: () => R, step: (r: Random, rec: R
   };
   /** 今の数（コマ送りの途中でも、描く前の値） */
   const count = () => nRef.current;
-  return { n, rec: rec.current, run, clear, redo, halt: stop, fill, count };
+  return { n, rec: rec.current, run, clear, redo, halt: stop, fill, count, seed: seedNow };
 }
 
 /** 揺れの範囲の1行：k 回（組・日・袋）のうち確率 p で起きる数の範囲を、割合で */

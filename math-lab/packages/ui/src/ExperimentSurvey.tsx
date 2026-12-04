@@ -179,7 +179,8 @@ export function SurveyQ({
       setRa(mech.agree);
       setRd(mech.disagree);
       setBias(PLAN_BIAS);
-      [A, B].forEach((R) => R.clear());
+      [A, B].forEach((R) => R.clear(true)); // もう一度予測する：次の試行は新しい種（観察の中で条件を動かすときは同じ種のまま）
+      setGuess(undefined); // 予測を未選択に戻す
     }
     if (i === 2 && runners.length) runners.forEach((R) => R.fill(Math.max(...runners.map((x) => x.count()))));
     if (i >= 2) [A, B].forEach((R) => R.halt()); // 観察へ進んだら数を止める（画面の原則 1）
@@ -620,7 +621,7 @@ export function SurveyQ({
       <section className={s.card}>
         <p className={s.h}>
           取った標本
-          <span data-testid="sv-count" style={{ whiteSpace: "nowrap" }}>
+          <span data-testid="sv-count" data-seed={A.seed} style={{ whiteSpace: "nowrap" }}>
             　{ran.toLocaleString()} 個{two ? "（2つの側を同じ個数ずつ、別々に）" : ""}
           </span>
         </p>

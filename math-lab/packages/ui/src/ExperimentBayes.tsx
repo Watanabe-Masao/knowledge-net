@@ -154,7 +154,8 @@ export function BayesQ({
       setFp(FP);
       setSens(SENS);
       setRep(m.repeat);
-      [C, H].forEach((R) => R.clear());
+      [C, H].forEach((R) => R.clear(true)); // もう一度予測する：次の試行は新しい種（観察の中で条件を動かすときは同じ種のまま）
+      setGuess(undefined); // 予測を未選択に戻す
     }
     if (i >= 2) [C, H].forEach((R) => R.halt()); // 観察へ進んだら数を止める（画面の原則 1）
     setStage(i);

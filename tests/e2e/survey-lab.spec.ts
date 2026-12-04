@@ -157,3 +157,41 @@ test("F-01 偏り 0.02 なら 5,000 世帯の方が ±0.03 に入る（約 93% �
   await expect(x.getByTestId("exp-verdict")).toContainText("「5,000 世帯」");
   expect(await smallChartText(x)).toEqual([]);
 });
+
+// もう一度予測する（渡辺さん 2026-12-04）：確かめる対象は3つ。戻った直後は予測が未選択・同じ試行の中で条件を動かしても種を変えない（同じ標本で数え直す）・
+// 再挑戦では新しい種で取る。想定する故障：前の予測が選ばれたまま残る・つまみを動かすたびに取り直す・再挑戦で同じ結果が出る。
+const retry = async (x: Locator) => {
+  await x.getByRole("button", { name: "なぜそうなる？ 理由を考える" }).click();
+  await x.getByRole("button", { name: "もう一度予測する" }).click();
+};
+test("もう一度予測する：未選択に戻り、同じ試行の中では同じ種、再挑戦では新しい種", async ({ page }) => {
+  const x = await open(page, "A-01");
+  await pick(x, "変わらない");
+  const seed1 = await x.getByTestId("sv-count").getAttribute("data-seed");
+  await runToObserve(x);
+  // 同じ試行の中：つまみを動かして戻すと、同じ標本から数え直すので値は同じ
+  const before = await x.getByTestId("sv-got-2").locator("b").textContent();
+  await dragTo(page, x.getByTestId("sv-n"), "min");
+  await expect(x.getByTestId("sv-got-2")).not.toHaveText(new RegExp(`^.*${before!.replace(".", "\\.")}理論`));
+  for (let i = 0; i < 7; i++) await x.getByTestId("sv-n").press("ArrowRight"); // 20 → 160
+  await expect(x.getByTestId("sv-got-2").locator("b")).toHaveText(before!);
+  // 再挑戦：予測は未選択、種は新しい
+  await retry(x);
+  await expect(x.getByTestId("sv-pred").getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(x.getByTestId("sv-to-run")).toBeDisabled();
+  await pick(x, "変わらない");
+  await expect(x.getByTestId("sv-count")).toContainText("0 個");
+  const seed2 = await x.getByTestId("sv-count").getAttribute("data-seed");
+  expect(seed2).not.toBe(seed1);
+});
+
+test("もう一度予測する（乱数なしの F-01）：未選択に戻り、偏りのつまみも 0.02 に戻る", async ({ page }) => {
+  const x = await open(page, "F-01");
+  await pick(x, "5,000 世帯");
+  await x.getByTestId("sv-to-observe").click();
+  await dragTo(page, x.getByTestId("sv-bias"), "max");
+  await retry(x);
+  await expect(x.getByTestId("sv-pred").getByRole("radio", { checked: true })).toHaveCount(0);
+  await pick(x, "5,000 世帯");
+  await expect(x.getByTestId("sv-plan-now")).toContainText("偏り 0.02");
+});
