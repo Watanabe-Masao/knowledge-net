@@ -1,7 +1,7 @@
 {
  "schema": "kn-schema",
  "version": 2,
- "schema_revision": 20,
+ "schema_revision": 21,
  "experiment_revision": 26,
  "course": {
   "id": "stats2",
@@ -4473,15 +4473,33 @@
     "summary": "全体に対する部分の大きさと、2つの割合の差の言い方"
    },
    {
+    "id": "stats2:GRP-chart-compare",
+    "category": "図表",
+    "name": "比較：量の大小を並べる",
+    "summary": "分類ごとの量を並べて、どれが大きいかを比べる"
+   },
+   {
+    "id": "stats2:GRP-chart-share",
+    "category": "図表",
+    "name": "割合：全体の中の内訳を見る",
+    "summary": "全体を 100% として、どの分類がどれだけを占めるかを見る"
+   },
+   {
+    "id": "stats2:GRP-chart-trend",
+    "category": "図表",
+    "name": "推移：時間に沿った変化を見る",
+    "summary": "時間の順に並んだ値の増え方・減り方を見る"
+   },
+   {
     "id": "stats2:GRP-chart-one",
     "category": "図表",
-    "name": "1つの変数の分布を見る",
+    "name": "分布：1つの変数の値の散らばりを見る",
     "summary": "1つの量的変数の値が、どこにどれだけあるかを表や図にする"
    },
    {
     "id": "stats2:GRP-chart-two",
     "category": "図表",
-    "name": "2つの変数の組を見る",
+    "name": "関係：2つの変数の組を見る",
     "summary": "2つの変数の値の組を、表や点で並べて関係を見る"
    },
    {
@@ -6905,6 +6923,387 @@
    ],
    "basis": {
     "text": "量的なデータ x₁, …, xₙ（n≧1。値が数であることは定義の要件）について、互いに重ならず、すべての値を含む区間（階級）c₁, …, c_k を小さい順に決め、各階級 c_j に入る値の個数（度数）f_j を階級の順に並べた表（f₁＋…＋f_k＝n。相対度数 f_j/n・累積度数を添えることが多い）",
+    "terms": []
+   },
+   "forms": [
+    "function"
+   ]
+  },
+  {
+   "id": "stats2:TERM-bar",
+   "name": "棒グラフ",
+   "status": "filled",
+   "version": 1,
+   "units": [],
+   "problems": [],
+   "en": "bar chart",
+   "short": "分類ごとの量（度数・金額など）を、離して並べた棒の高さで比べる図",
+   "category": "図表",
+   "group": "stats2:GRP-chart-compare",
+   "icon": "https://watanabe-masao.github.io/stats2-labs/icons/TERM-bar.svg",
+   "definition": "分類ごとの量を、0 から立てた棒の高さで表し、棒を離して並べた図。並べる順は自由で、大きい順に並べると比べやすい。",
+   "principle": "棒の高さ（長さ）が量に比例するので、高さを比べれば量の大小が読める。量の 0 が「無い」を表す（比例尺度の）量なら、高さの比で何倍かも読める。そのためには縦軸を 0 から始める。分類どうしは数直線の上で隣り合っていないので、棒を離して並べ、並べる順に意味を持たせない（大きい順・決まった順に並べる）。",
+   "conditions": {
+    "math": [
+     "量が 0 以上で、0 が「量が無い」ことを表す（比例尺度）"
+    ],
+    "data": [
+     "縦軸の範囲を変えると、同じデータでも差の大きさの見え方が大きく変わる。目盛りの始まりを確かめる",
+     "量的変数の分布を見るなら、棒を離した棒グラフではなく、柱をすき間なく並べたヒストグラムにする"
+    ]
+   },
+   "example": "4つの売場の売上が 40・65・25・52 万円。大きい順に並べると、65 の棒は 25 の棒の 2.6 倍の高さで、いちばん売れている売場が一目で分かる。",
+   "counterexample": "2つのクラスの模試の偏差値の平均 40 と 60 を棒にすると、60 の棒は 40 の棒の 1.5 倍の高さになる。しかし偏差値の 0 は「学力が無い」ことを表さないので、60 のクラスが 1.5 倍できるとは言えない（差の 20 は読めるが、比は読めない）。量の 0 が「無い」を表すという要件を外している。",
+   "misconceptions": [
+    {
+     "misconception": "縦軸は見やすい範囲から始めてよい",
+     "correction": "棒グラフは高さで量を比べる図なので、縦軸を 0 から始めないと、棒の高さの比が量の比にならない。売上 102 万円と 106 万円を縦軸 100 万円から描くと、棒の高さは 2 と 6 で 3 倍に見えるが、実際は約 1.04 倍。差を拡大して見せたいときは、そう書くか、差そのものを図にする"
+    },
+    {
+     "misconception": "表題と単位がなくても、棒の高さを見れば分かる",
+     "correction": "何の量か（表題）・何で数えたか（円・件・人）・どこのデータか（出典）がないと、高さの比べに意味が付かない。図には表題・単位・出典を書く"
+    },
+    {
+     "misconception": "棒グラフとヒストグラムは同じ図",
+     "correction": "棒グラフは分類ごとの量を高さで比べ、棒を離して並べる。ヒストグラムは量的変数の階級ごとの度数を、すき間のない柱の面積で表す"
+    }
+   ],
+   "gist": "クラスごとの図書の貸出冊数を棒にして並べると、どのクラスが多く借りたかを高さで比べられる。では、縦軸を途中から始めても、棒の高さの比はまだ冊数の比だろうか。",
+   "question": "分類ごとの量の大小を、一目で比べるには？",
+   "chart": {
+    "kind": "bars",
+    "bars": [
+     [
+      "売場B",
+      65
+     ],
+     [
+      "売場D",
+      52
+     ],
+     [
+      "売場A",
+      40
+     ],
+     [
+      "売場C",
+      25
+     ]
+    ],
+    "unit": "万円",
+    "mark_extremes": true
+   },
+   "conditions_detail": [
+    {
+     "text": "量が 0 以上で、0 が「量が無い」ことを表す（比例尺度）",
+     "scope": "math",
+     "kind": "要件",
+     "outside": "0 から立てた棒の高さの比が量の比にならない（0 に意味のない量では、棒が何倍の高さでも何倍とは言えない）"
+    },
+    {
+     "text": "縦軸の範囲を変えると、同じデータでも差の大きさの見え方が大きく変わる。目盛りの始まりを確かめる",
+     "scope": "data"
+    },
+    {
+     "text": "量的変数の分布を見るなら、棒を離した棒グラフではなく、柱をすき間なく並べたヒストグラムにする",
+     "scope": "data"
+    }
+   ],
+   "sources": [
+    {
+     "title": "公式2級範囲表",
+     "locator": "データの記述（グラフの種類と使い分け）",
+     "url": "https://www.toukei-kentei.jp/hubfs/files/grade_range/grade2_hani_20181214.pdf"
+    }
+   ],
+   "basis": {
+    "text": "分類（カテゴリ）c₁, …, c_k と、それぞれの量 y₁, …, y_k（度数・金額など、0 以上で、足して意味のある量でなくてもよい）について、分類ごとに、0 を基点として高さが量 y_j に比例する棒を、すき間をあけて並べた図（縦軸は 0 から始め、目盛りは等間隔）",
+    "terms": []
+   },
+   "forms": [
+    "function"
+   ]
+  },
+  {
+   "id": "stats2:TERM-pie",
+   "name": "円グラフ",
+   "status": "filled",
+   "version": 1,
+   "units": [],
+   "problems": [],
+   "en": "pie chart",
+   "short": "1つの全体を 100% として、各分類の割合を円の扇形の角度（面積）で表した図",
+   "category": "図表",
+   "group": "stats2:GRP-chart-share",
+   "icon": "https://watanabe-masao.github.io/stats2-labs/icons/TERM-pie.svg",
+   "definition": "1つの全体を 100% とし、各分類の割合に比例する中心角（面積）の扇形で円を分けた図。割合の大きい順に、真上から時計回りに並べることが多い。",
+   "principle": "扇形の角度と面積が割合に比例するので、全体のうちどれだけを占めるかが読める。全体が1つに決まり、分類が重ならずに全体を覆うときだけ割合の合計が 100% になる。角度の比べは長さの比べより読み取りにくいので、分類が多いときや、いくつかの全体を比べるときは帯グラフ・棒グラフの方が読みやすい。",
+   "conditions": {
+    "math": [
+     "各分類の割合が 0 以上で、合計が 1（100%）になる（分類が重ならず、全体を覆う）"
+    ],
+    "data": [
+     "割合だけでは全体の量は分からない。全体の大きさ（何の合計か・単位）を添える",
+     "いくつかの全体（年度・店）の内訳を比べるなら、円を並べるより帯グラフにする"
+    ]
+   },
+   "example": "1日の売上 100 万円の内訳が野菜 40・果物 25・その他 35 万円なら、中心角は 144°・90°・126° で、合わせて 360°。",
+   "counterexample": "「よく買う商品（いくつでも）」の答えが野菜 70%・果物 55%・肉 40% で、合計 165%。1人が複数の分類に入るので割合の合計が 100% にならず、扇形で円を分けられない（棒グラフにする）。割合の合計が 1 という要件を外している。",
+   "misconceptions": [
+    {
+     "misconception": "円グラフは割合を正確に比べやすい",
+     "correction": "扇形の角度は、棒の長さより大小を読み取りにくい。近い割合を比べるときや分類が多いときは、棒グラフ・帯グラフの方が読みやすい"
+    },
+    {
+     "misconception": "立体（3D）にすると見やすくなる",
+     "correction": "立体にすると手前の扇形が大きく見え、角度で割合が読めなくなる。円グラフは平らに描き、表題・全体の大きさ・出典を書く"
+    }
+   ],
+   "gist": "学年全員の通学手段（徒歩・自転車・バス）の内訳を円に分けると、全体のうちどれだけかが扇の大きさで見える。では「好きな教科（いくつでも）」の答えも、円に分けられるだろうか。",
+   "question": "1つの全体が、どんな内訳でできているかを見るには？",
+   "chart": {
+    "kind": "pie",
+    "parts": [
+     [
+      "野菜",
+      40
+     ],
+     [
+      "果物",
+      25
+     ],
+     [
+      "その他",
+      35
+     ]
+    ],
+    "unit": "万円"
+   },
+   "conditions_detail": [
+    {
+     "text": "各分類の割合が 0 以上で、合計が 1（100%）になる（分類が重ならず、全体を覆う）",
+     "scope": "math",
+     "kind": "要件",
+     "outside": "扇形で円がちょうど分けられない（複数回答のように合計が 100% を超える割合は、円グラフにできない）"
+    },
+    {
+     "text": "割合だけでは全体の量は分からない。全体の大きさ（何の合計か・単位）を添える",
+     "scope": "data"
+    },
+    {
+     "text": "いくつかの全体（年度・店）の内訳を比べるなら、円を並べるより帯グラフにする",
+     "scope": "data"
+    }
+   ],
+   "sources": [
+    {
+     "title": "公式2級範囲表",
+     "locator": "データの記述（グラフの種類と使い分け）",
+     "url": "https://www.toukei-kentei.jp/hubfs/files/grade_range/grade2_hani_20181214.pdf"
+    }
+   ],
+   "basis": {
+    "text": "1つの全体（個体の数・量の合計）を、重ならない k 個の分類（どの個体もちょうど1つに入る）に分け、各分類の割合 p₁, …, p_k（どれも 0 以上で、足して 1）について、円を、中心角が 360°×p_j の扇形に分けた図",
+    "terms": [
+     "stats2:TERM-ratio"
+    ]
+   },
+   "forms": [
+    "function"
+   ]
+  },
+  {
+   "id": "stats2:TERM-band",
+   "name": "帯グラフ",
+   "status": "filled",
+   "version": 1,
+   "units": [],
+   "problems": [],
+   "en": "100% stacked bar chart",
+   "short": "全体を 100% とした内訳を長さで区切った帯にし、いくつかの全体の内訳を並べて比べる図",
+   "category": "図表",
+   "group": "stats2:GRP-chart-share",
+   "icon": "https://watanabe-masao.github.io/stats2-labs/icons/TERM-band.svg",
+   "definition": "全体ごとに同じ長さの帯を 100% とし、各分類の割合の長さで区切って、分類の順をそろえて並べた図。全体どうしの内訳の違いを比べる。",
+   "principle": "どの帯も同じ長さ（100%）なので、区切りの位置で割合を比べられる。分類の順をそろえると、同じ分類の長さを上下で比べられる。端の分類は始まりがそろうので比べやすいが、真ん中の分類は始まりの位置がずれるので比べにくい。割合だけを比べる図なので、全体の大きさ（売上の合計）の違いは見えない。",
+   "conditions": {
+    "math": [
+     "全体ごとに、各分類の割合が 0 以上で、合計が 1（100%）になる"
+    ],
+    "data": [
+     "分類の順を帯ごとにそろえる。順がそろわないと、同じ分類を比べられない",
+     "帯の長さはどれも同じなので、全体の量の違い（A 店の売上は B 店の2倍など）は図から消える。全体の大きさは別に書く"
+    ]
+   },
+   "example": "A 店（売上 200 万円）は野菜 40%・果物 30%・その他 30%、B 店（100 万円）は 55%・20%・25%。帯を並べると B 店の野菜の割合が大きく見えるが、野菜の売上は A 店 80 万円・B 店 55 万円で A 店の方が多い。",
+   "counterexample": "2つの店の「よく買う商品（いくつでも）」の答えの割合（合計 160% と 140%）を帯にしようとすると、帯の長さが 100% にならず、同じ長さの帯で比べられない。割合の合計が 1 という要件を外している。",
+   "misconceptions": [
+    {
+     "misconception": "帯グラフで割合の大きい分類は、量も大きい",
+     "correction": "帯はどれも 100% の長さなので、全体の大きさが違うと、割合が大きくても量は小さいことがある。量を比べるなら、全体の大きさを添えるか棒グラフにする"
+    },
+    {
+     "misconception": "帯の長さがそろっているので、表題と全体の大きさは書かなくてよい",
+     "correction": "帯からは何の内訳か・全体がどれだけか・どこのデータかが読めない。図には表題・全体の大きさ（単位）・出典を書く"
+    }
+   ],
+   "gist": "3年分の通学手段の内訳を、同じ長さの帯にそろえて並べると、内訳の移り変わりを比べられる。では、自転車の部分が長くなった年は、自転車で通う人も多かったと言えるだろうか。",
+   "question": "いくつかの全体で、内訳がどう違うかを比べるには？",
+   "chart": {
+    "kind": "bands",
+    "rows": [
+     [
+      "A 店",
+      [
+       80,
+       60,
+       60
+      ]
+     ],
+     [
+      "B 店",
+      [
+       55,
+       20,
+       25
+      ]
+     ]
+    ],
+    "cats": [
+     "野菜",
+     "果物",
+     "その他"
+    ],
+    "total": false
+   },
+   "conditions_detail": [
+    {
+     "text": "全体ごとに、各分類の割合が 0 以上で、合計が 1（100%）になる",
+     "scope": "math",
+     "kind": "要件",
+     "outside": "帯がちょうど区切れない（合計が 100% を超える割合は帯にできない）"
+    },
+    {
+     "text": "分類の順を帯ごとにそろえる。順がそろわないと、同じ分類を比べられない",
+     "scope": "data"
+    },
+    {
+     "text": "帯の長さはどれも同じなので、全体の量の違い（A 店の売上は B 店の2倍など）は図から消える。全体の大きさは別に書く",
+     "scope": "data"
+    }
+   ],
+   "sources": [
+    {
+     "title": "公式2級範囲表",
+     "locator": "データの記述（グラフの種類と使い分け）",
+     "url": "https://www.toukei-kentei.jp/hubfs/files/grade_range/grade2_hani_20181214.pdf"
+    }
+   ],
+   "basis": {
+    "text": "1つ以上の全体（年度・店など）それぞれを、同じ k 個の重ならない分類に分け、各分類の割合（どれも 0 以上で、全体ごとに足して 1）について、全体ごとに同じ長さの帯を、割合に比例する長さで区切り、分類の順をそろえて並べた図",
+    "terms": [
+     "stats2:TERM-ratio"
+    ]
+   },
+   "forms": [
+    "function"
+   ]
+  },
+  {
+   "id": "stats2:TERM-line",
+   "name": "折れ線グラフ",
+   "status": "filled",
+   "version": 1,
+   "units": [],
+   "problems": [],
+   "en": "line chart",
+   "short": "時間の順に並んだ値を点で打ち、順に線で結んで、増え方・減り方を見る図",
+   "category": "図表",
+   "group": "stats2:GRP-chart-trend",
+   "icon": "https://watanabe-masao.github.io/stats2-labs/icons/TERM-line.svg",
+   "definition": "横軸に時点、縦軸に値をとって点を打ち、時点の順に線で結んだ図。線の傾きで、増え方・減り方を見る。",
+   "principle": "隣り合う時点を線で結ぶので、線の傾きが時点の間の変化の速さを表す。時点の順に意味があるデータ（時系列）に使い、順に意味のない分類どうしを線で結ばない。縦軸は 0 から始めなくてよい（変化を見る図）が、範囲を変えると傾きの見え方が変わる。",
+   "conditions": {
+    "math": [
+     "横軸の値（時点）に順序があり、その順に結ぶ"
+    ],
+    "data": [
+     "時点の間隔がそろわないときは、横軸を実際の時間の目盛りにする。等間隔に並べると、傾きが変わって見える",
+     "縦軸の範囲を狭くすると小さな変化が急に、広くすると大きな変化がなだらかに見える。目盛りを確かめる",
+     "季節で上下する系列は、移動平均を重ねると傾向が見やすい"
+    ]
+   },
+   "example": "月の売上が 1 月から順に 120・118・130・135・150・160 万円。5 月から 6 月の線分の傾きは 10 万円／月、4 月から 5 月は 15 万円／月で、5 月にいちばん大きく増えた。",
+   "counterexample": "4つの売場（青果・鮮魚・精肉・日配）の売上を、売場の名前の順に点を打って線で結ぶ。売場の並べ方を変えると線の上がり下がりが変わり、傾きに意味がない。横軸に順序があるという要件を外している（棒グラフにする）。",
+   "misconceptions": [
+    {
+     "misconception": "目盛りの違う2つの折れ線グラフでも、傾きの急な方が大きく変化した",
+     "correction": "傾きの見え方は縦軸と横軸の目盛りの取り方で変わるので、目盛りの違う図どうしでは傾きを比べられない。目盛りを読んで値の差で比べるか、同じ目盛りの1つの図に重ねる"
+    },
+    {
+     "misconception": "線が急に上がっている所は、時点の間の増え方が大きい",
+     "correction": "時点の間隔がそろわない（例えば途中から年ごとが月ごとになる）と、同じ増え方でも傾きが変わる。増え方は、値の差を時間の差で割って比べる"
+    },
+    {
+     "misconception": "表題と単位がなくても、線の形で分かる",
+     "correction": "何の値か・単位・期間・出典がないと、上がり下がりの意味が読めない。図には表題・単位・出典を書く"
+    }
+   ],
+   "gist": "毎朝の気温を日の順に点で打って線で結ぶと、上がり下がりが線の傾きで見える。では、縦軸の目盛りの取り方を変えたら、同じ変化はどう見えるだろうか。",
+   "question": "時間とともに、値がどう変わってきたかを見るには？",
+   "chart": {
+    "kind": "line",
+    "series": [
+     {
+      "label": "売上（万円）",
+      "values": [
+       120,
+       118,
+       130,
+       135,
+       150,
+       160
+      ]
+     }
+    ],
+    "labels": [
+     "1月",
+     "2月",
+     "3月",
+     "4月",
+     "5月",
+     "6月"
+    ]
+   },
+   "conditions_detail": [
+    {
+     "text": "横軸の値（時点）に順序があり、その順に結ぶ",
+     "scope": "math",
+     "kind": "要件",
+     "outside": "線の傾きが変化の速さを表さない（分類の名前を順に結んだ線は、意味のない増減に見える）"
+    },
+    {
+     "text": "時点の間隔がそろわないときは、横軸を実際の時間の目盛りにする。等間隔に並べると、傾きが変わって見える",
+     "scope": "data"
+    },
+    {
+     "text": "縦軸の範囲を狭くすると小さな変化が急に、広くすると大きな変化がなだらかに見える。目盛りを確かめる",
+     "scope": "data"
+    },
+    {
+     "text": "季節で上下する系列は、移動平均を重ねると傾向が見やすい",
+     "scope": "data"
+    }
+   ],
+   "sources": [
+    {
+     "title": "公式2級範囲表",
+     "locator": "データの記述（グラフの種類と使い分け・時系列データ）",
+     "url": "https://www.toukei-kentei.jp/hubfs/files/grade_range/grade2_hani_20181214.pdf"
+    }
+   ],
+   "basis": {
+    "text": "時点 t₁＜t₂＜…＜t_n（等間隔とは限らない）と、それぞれの時点の値 y₁, …, y_n について、横軸に時点、縦軸に値をとった点 (t_i, y_i) を打ち、時点の順に線分で結んだ図",
     "terms": []
    },
    "forms": [
@@ -27233,6 +27632,102 @@
    ]
   },
   {
+   "id": "stats2:REL-ratio-pie",
+   "version": 1,
+   "from": "stats2:TERM-ratio",
+   "to": "stats2:TERM-pie",
+   "type": "定める",
+   "description": "円グラフは、1つの全体の各分類の割合を、中心角が割合に比例する扇形で表した図。割合が定義に直接出る。",
+   "units": [
+    "stats2:U04"
+   ],
+   "to_form": "function"
+  },
+  {
+   "id": "stats2:REL-ratio-band",
+   "version": 1,
+   "from": "stats2:TERM-ratio",
+   "to": "stats2:TERM-band",
+   "type": "定める",
+   "description": "帯グラフは、いくつかの全体それぞれの各分類の割合を、同じ長さの帯を区切る長さで表した図。割合が定義に直接出る。",
+   "units": [
+    "stats2:U04"
+   ],
+   "to_form": "function"
+  },
+  {
+   "id": "stats2:REL-pie-band",
+   "version": 1,
+   "from": "stats2:TERM-pie",
+   "to": "stats2:TERM-band",
+   "type": "比べる",
+   "description": "円グラフも帯グラフも、全体を分類に分けた割合を表す。円グラフは1つの全体を中心角で、帯グラフは同じ長さの帯を区切る長さで表すので、いくつかの全体の内訳を並べて比べるときは帯グラフの方が読みやすい。",
+   "units": [
+    "stats2:U04"
+   ],
+   "axis": "全体の数（1つか、いくつか）と、割合を表す量（角度か長さか）",
+   "gist": "1つの全体の内訳なら円でも帯でも読める。いくつかの全体の内訳を比べるなら、角度を目で比べる円を並べるより、同じ長さの帯を上下にそろえて、同じ分類の長さを比べる方が読みやすい。",
+   "question": "内訳を比べるとき、円と帯のどちらで描く？",
+   "stages": {
+    "same": "どちらも、全体を分類に分けた割合（足して 1）を表す。A 店の内訳 野菜 40%・果物 30%・その他 30% は、円にも帯にも描ける。",
+    "differ": "円グラフは1つの全体を中心角で表す（野菜は 360°×0.4＝144°）。帯グラフは同じ長さの帯を、割合に比例する長さで区切る。",
+    "so": "帯なら A 店と B 店を上下に並べ、野菜の長さ（40% と 55%）を同じ向きの長さで比べられる。円を2つ並べると、角度どうしを見比べることになり読みにくい。どちらも割合しか表さないので、全体の大きさ（A 店 200 万円・B 店 100 万円）は別に添える。"
+   },
+   "same": "どちらも、全体を重ならない分類に分けたときの各分類の割合（0 以上で、足して 1）を図にする",
+   "differ": "円グラフは1つの全体を、割合に比例する中心角の扇形で表す。帯グラフは全体を同じ長さの帯にそろえ、割合に比例する長さで区切り、いくつもの全体を上下に並べられる",
+   "figures": [
+    {
+     "id": "FIG-U04-pie",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U04-pie.svg?v=6a14430bb3",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U04-pie.dark.svg?v=04974b3e6d",
+     "caption": "A 店の売上 200 万円の内訳を円グラフにした。1つの全体を、割合に比例する中心角の扇形に分ける"
+    },
+    {
+     "id": "FIG-U04-bands",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U04-bands.svg?v=3825ececbd",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U04-bands.dark.svg?v=a55a43dfa4",
+     "caption": "A 店と B 店の売上の内訳を、同じ長さの帯にそろえて上下に並べた帯グラフ。いくつかの全体の内訳を、同じ分類の長さで比べる"
+    }
+   ]
+  },
+  {
+   "id": "stats2:REL-bar-hist",
+   "version": 1,
+   "from": "stats2:TERM-bar",
+   "to": "stats2:TERM-hist",
+   "type": "比べる",
+   "description": "棒グラフは質的変数の分類ごとの量を、離した棒の高さで比べる図。ヒストグラムは量的変数の分布の形を、数直線の順にすき間なく並べた柱の面積で見る図。見た目は似ているが、横軸の意味と、量を高さで読むか面積で読むかが違う。",
+   "units": [
+    "stats2:U04",
+    "stats2:U05"
+   ],
+   "axis": "横軸（分類か、量の階級か）と、量を表すもの（高さか、面積か）",
+   "gist": "棒グラフの棒は並べ替えてよいが、ヒストグラムの柱は数直線の順なので動かせない。幅の違う階級が混ざると、ヒストグラムの柱は高さではなく面積で読む。",
+   "question": "柱を並べた2つの図。横に並ぶのが分類か、量の区切りかで、何が違う？",
+   "stages": {
+    "same": "どちらも柱を並べ、大きい柱ほど多い。4つの売場の売上も、20日の売上の度数分布も、柱で描ける。",
+    "differ": "棒グラフの横は分類（売場）で、棒を離して並べ、大きい順に並べ替えてよい。ヒストグラムの横は量（売上）の階級で、10 万円ごとに数直線の順にすき間なく並べる。",
+    "so": "ヒストグラムの柱の順を入れ替えると分布の形が壊れる。階級の幅が違うときは高さを度数÷幅にして、面積で度数を表す。棒グラフには幅の考えがなく、高さだけで量を比べる。"
+   },
+   "to_form": "function",
+   "same": "どちらも縦の柱（棒）を並べ、柱が大きいほど多いことを表す",
+   "differ": "棒グラフは横に分類を並べ、棒を離して、高さで量を表す。並べる順は自由。ヒストグラムは横軸に量的変数の階級を数直線の順に並べ、柱をすき間なく並べて、面積で度数を表す",
+   "figures": [
+    {
+     "id": "FIG-U04-bars",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U04-bars.svg?v=d67c3ef0a9",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U04-bars.dark.svg?v=c2a105d2ed",
+     "caption": "4つの売場の売上（万円）を大きい順に並べた棒グラフ。棒は離して並べ、並べる順は自由。高さが売上に比例する"
+    },
+    {
+     "id": "FIG-U05-exA",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.svg?v=aaf926ce9a",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U05-exA.dark.svg?v=8628a35135",
+     "caption": "上：20日の売上のヒストグラム（10万円ごと）。下：箱ひげ図（ひげは柵の内側の最大値42まで、55は外れ値候補）"
+    }
+   ]
+  },
+  {
    "id": "stats2:REL-freqtable-hist",
    "version": 2,
    "from": "stats2:TERM-freqtable",
@@ -28408,14 +28903,14 @@
    "figures": [
     {
      "id": "FIG-LAB-est-rel-unb-cons-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.svg?v=58875fe8cd",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.dark.svg?v=738116c198",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.svg?v=41c300cf0b",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-2.dark.svg?v=591ae2afe2",
      "caption": "n を 50 にすると、標本平均の標準誤差は 1.41 まで縮むが、最初の1個は 10 のまま。最初の1個は不偏だが、n を増やしても母平均に近づかない（一致しない）。"
     },
     {
      "id": "FIG-LAB-est-rel-unb-cons-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.svg?v=504adb3feb",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.dark.svg?v=8924e30853",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.svg?v=78308a678a",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-est-rel-unb-cons-tour-3.dark.svg?v=4d3560271e",
      "caption": "分散 σ²＝4 を n で割る v で推し量ると、n＝5 で偏りは −0.8。不偏ではない。"
     }
    ]
@@ -41713,6 +42208,29 @@
    ]
   },
   {
+   "id": "stats2:LRN-qual-bar",
+   "op": "add",
+   "from": "stats2:TERM-qual",
+   "to": "stats2:TERM-bar",
+   "reason": "棒グラフは、質的変数の分類ごとの量を並べる図。まず分類（質的変数）とは何かを知ってから、分類ごとに比べる図を学ぶ。",
+   "version": 1,
+   "units": [
+    "stats2:U04"
+   ]
+  },
+  {
+   "id": "stats2:LRN-quant-line",
+   "op": "add",
+   "from": "stats2:TERM-quant",
+   "to": "stats2:TERM-line",
+   "reason": "折れ線グラフは、時点ごとの量的な値の変わり方を見る図。まず量的変数とは何かを知ってから、その値を時点の順に結ぶ図を学ぶ。",
+   "version": 1,
+   "units": [
+    "stats2:U05",
+    "stats2:U05T"
+   ]
+  },
+  {
    "id": "stats2:LRN-scatter-corr",
    "op": "add",
    "from": "stats2:TERM-scatter",
@@ -42469,6 +42987,18 @@
    "via": "stats2:REL-iqr-outlier"
   },
   {
+   "from": "stats2:TERM-ratio",
+   "to": "stats2:TERM-pie",
+   "source": "candidate",
+   "via": "stats2:REL-ratio-pie"
+  },
+  {
+   "from": "stats2:TERM-ratio",
+   "to": "stats2:TERM-band",
+   "source": "candidate",
+   "via": "stats2:REL-ratio-band"
+  },
+  {
    "from": "stats2:TERM-freqtable",
    "to": "stats2:TERM-hist",
    "source": "candidate",
@@ -43181,6 +43711,18 @@
    "to": "stats2:TERM-acf",
    "source": "add",
    "via": "stats2:LRN-corr-acf"
+  },
+  {
+   "from": "stats2:TERM-qual",
+   "to": "stats2:TERM-bar",
+   "source": "add",
+   "via": "stats2:LRN-qual-bar"
+  },
+  {
+   "from": "stats2:TERM-quant",
+   "to": "stats2:TERM-line",
+   "source": "add",
+   "via": "stats2:LRN-quant-line"
   },
   {
    "from": "stats2:TERM-scatter",
