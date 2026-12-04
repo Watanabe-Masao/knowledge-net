@@ -84,6 +84,13 @@ export function anyPairSig(groups: readonly (readonly number[])[], alpha: number
 }
 
 // ---- 割り付け（C・E・F）：店 N＝28、規模の順位 k＝0〜27、値＝規模の効き方 b×k＋週の揺れ（標準偏差 SIGMA） ----
+/** 参考：H₀ のもと 5 群 × 7 店で 2 群ずつ 10 通りの t 検定（両側 5%）の「どれかが有意」の割合と、
+ *  ボンフェローニ（1 通り 0.5%）の割合。閉じた式がないので、公開前の独立な読み直し（2026-12-04）で
+ *  20 万回起こした値を決めて書く。画面の文はここからだけ出す（書き写さない。stats2-course の issue 695・698）。
+ *  doe.test.ts が drawNull・anyPairSig で起こした割合と、標準誤差の 5 倍の幅で照らす */
+export const MULTI_REF = 0.2875;
+export const BONF_REF = 0.0408;
+
 export const SHOPS = 28;
 export const SIGMA = 1;
 const rankVar = (SHOPS * (SHOPS + 1)) / 12; // 0〜N−1 の順位の、N−1 で割った分散

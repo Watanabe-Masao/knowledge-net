@@ -18,6 +18,8 @@ import {
   tTwoSided,
   drawNull,
   anyPairSig,
+  BONF_REF,
+  MULTI_REF,
   drawShops,
   crdEstimate,
   pairEstimate,
@@ -87,9 +89,12 @@ describe("平方和と F", () => {
 });
 
 describe("多重比較", () => {
-  it("5 群 × 7 店で 2 群ずつ 10 通り：どれかが有意は約 28%（独立な 40% より小さい）、ボンフェローニは約 4%", () => {
+  // 対象：画面が「参考」として出す MULTI_REF・BONF_REF（閉じた式がない値）。想定する故障：定数を書き換えた・起こし方
+  // （群の数・店の数・t の分散のまとめ方）を変えたのに定数が古い。見つけ方：別の種で 2 万回起こし、標準誤差の 5 倍の幅で照らす。
+  // 画面の e2e は観察と「なぜ」の文が同じ数を出すことだけを見る（値の正しさはここ）
+  it("5 群 × 7 店で 2 群ずつ 10 通り：どれかが有意は MULTI_REF（約 29%。独立な 40% より小さい）、ボンフェローニは BONF_REF（約 4%）", () => {
     const r = createRandom(7);
-    const N = 3000;
+    const N = 20000;
     let any = 0,
       bon = 0;
     for (let i = 0; i < N; i++) {
@@ -99,10 +104,11 @@ describe("多重比較", () => {
     }
     const p = any / N,
       q = bon / N;
-    expect(p).toBeGreaterThan(0.25);
-    expect(p).toBeLessThan(0.32);
-    expect(p).toBeLessThan(1 - 0.95 ** 10);
-    expect(q).toBeLessThan(0.055);
+    const se = (v: number) => Math.sqrt((v * (1 - v)) / N);
+    expect(Math.abs(p - MULTI_REF)).toBeLessThan(5 * se(MULTI_REF));
+    expect(Math.abs(q - BONF_REF)).toBeLessThan(5 * se(BONF_REF));
+    expect(MULTI_REF).toBeLessThan(1 - 0.95 ** 10);
+    expect(BONF_REF).toBeLessThan(0.05);
   });
 });
 
