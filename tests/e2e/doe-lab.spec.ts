@@ -126,6 +126,7 @@ test("F-01 似かた 0.75 なら 10 店。0.9 で 4 店（自由度 1）、0 で
   await expect(x.getByTestId("exp-verdict")).toContainText("「10 店」");
   await dragTo(page, x.getByTestId("dx-sim"), "max");
   await expect(x.getByTestId("dx-size-now")).toContainText("4 店（2 組）。対の t の自由度 1");
+  await expect(x.getByTestId("exp-verdict-head")).toHaveText("最初の問い（似かた 0.75）の答え合わせ");
   await dragTo(page, x.getByTestId("dx-sim"), "min");
   await expect(x.getByTestId("dx-size-now")).toContainText("40 店（20 組）");
   expect(await smallChartText(x)).toEqual([]);

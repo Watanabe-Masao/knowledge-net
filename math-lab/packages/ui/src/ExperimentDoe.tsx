@@ -11,7 +11,6 @@ import {
   anyPairSig,
   anyOut,
   bigFirstBias,
-  binomCdf as binomCdfLocal,
   bigFirstEstimate,
   countBand,
   createRandom,
@@ -94,7 +93,7 @@ const N_CRD = 40,
   SIM0 = 0.75; // size
 const OUT2 = 2 * normalCdf(-2);
 /** 推定の帯の窓：対の推定は狭いので ±4、大きい店からは中心が 4 前後にずれるので ±8 */
-const limOf = (f: string) => (f === "block" ? 4 : 8);
+const limOf = (f: string): [number, number] => (f === "block" ? [-4, 4] : [-4, 12]); // 反例の「大」で中心 8.4 まで入る
 const f2 = (v: number) => fmt(v, 2);
 const pct = (v: number) => (v < 0.001 ? "0.1% 未満" : v > 0.999 ? "99.9% より大きい" : `${fmt(v * 100, 1)}%`);
 const meanOf = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
@@ -111,13 +110,29 @@ const SPLIT_DEV = (() => {
   const r = createRandom(6951);
   return [0, 1, 2].map(() => exactValues(r, 6, 0, 2));
 })();
-/** 参考：2 群ずつ 10 通りの「どれかが有意」の割合（同じ起こし方を 4,000 回。閉じた式がないので、決まった種で1回だけ数える） */
-const MULTI_REF = (() => {
-  const r = createRandom(69520);
-  let a = 0;
-  for (let i = 0; i < 4000; i++) if (anyPairSig(drawNull(r, MG, MN), 0.05)) a++;
-  return a / 4000;
-})();
+/** 参考：5 群 × 7 店で 2 群ずつ 10 通りの「どれかが有意」の割合と、ボンフェローニ（1 通り 0.5%）の割合。
+ *  閉じた式がないので、公開前の独立な読み直し（2026-12-04）で 20 万回起こした値を決めて書く（engine の doe.test.ts が同じ起こし方で照らす） */
+const MULTI_REF = 0.2875,
+  BONF_REF = 0.0408;
+/** 上側の二項の確率 P(X≧c)（上側を直接足す） */
+const binomUpper = (k: number, p: number, c: number) => {
+  let t = 0;
+  for (let x = Math.max(0, c); x <= k; x++) t += Math.exp(lnChoose(k, x) + x * Math.log(p) + (k - x) * Math.log(1 - p));
+  return Math.min(1, t);
+};
+const lnChoose = (n: number, x: number) => {
+  let s = 0;
+  for (let i = 1; i <= x; i++) s += Math.log((n - x + i) / i);
+  return s;
+};
+/** 二項の範囲を割合で（タイルと同じ単位） */
+const bandPct = (k: number, p: number) => {
+  const b = countBand(k, p);
+  return {
+    text: `${fmt((b.lo / k) * 100, 1)}〜${fmt((b.hi / k) * 100, 1)}%（入る確率 ${pctIn(b.prob)}。二項分布から）`,
+    out: 1 - b.prob,
+  };
+};
 
 export function DoeQ({
   def,
@@ -224,7 +239,7 @@ export function DoeQ({
       case "size": {
         const k = pairShopsNeeded(N_CRD, SIM0);
         return {
-          ask: `規模で 2 店ずつの組を作ると、組の中の似かた（組の中の差の 2 乗の平均÷(2×店のばらつき) を 1 から引いた値）は ${SIM0}。全部くじの ${N_CRD} 店と同じ標準誤差にするには、何店あればよい？（店のばらつきと似かたは店の数によらず同じとみる）`,
+          ask: `規模で 2 店ずつの組を作ると、組の中の似かた（組の中の差の 2 乗の平均÷(2×店の値の分散) を 1 から引いた値）は ${SIM0}。全部くじの ${N_CRD} 店と同じ標準誤差にするには、何店あればよい？（店のばらつきと似かたは店の数によらず同じとみる）`,
           choices: ["20 店", "10 店", `${N_CRD} 店のまま`],
           answer: `${k} 店`,
         };
@@ -456,7 +471,7 @@ export function DoeQ({
           ))}
         </svg>
         <p className={s.muted} style={{ margin: 0 }}>
-          点：その似かたで、全部くじの {N_CRD} 店と同じ標準誤差に要る店の数（組なので偶数に切り上げ）　点線：{N_CRD} 店
+          点：その似かたで、全部くじの {N_CRD} 店と同じ標準誤差に要る店の数（組なので偶数）　点線：{N_CRD} 店
         </p>
         <p className={s.muted} data-testid="dx-size-now">
           似かた {fmt(sim, 2)}：{k} 店（{k / 2} 組）。対の t の自由度 {k / 2 - 1}、境目 {f2(tCrit(k / 2 - 1))}
@@ -549,15 +564,15 @@ export function DoeQ({
         <>
           {strip(
             xa,
-            -limOf(form),
-            limOf(form),
+            limOf(form)[0],
+            limOf(form)[1],
             "dx-strip-a",
             form === "block" ? "対にした割り付けの推定" : "完全無作為化（14 店ずつ）の推定",
           )}
           {strip(
             xb,
-            -limOf(form),
-            limOf(form),
+            limOf(form)[0],
+            limOf(form)[1],
             "dx-strip-b",
             form === "block" ? "全部くじの推定" : "大きい店から入れた推定",
           )}
@@ -613,7 +628,7 @@ export function DoeQ({
       fnull: { moved: g !== G0 || n !== N0, cond: `${G0} 群 × ${N0} 店` },
       multi: { moved: alpha !== 0.05, cond: "1 通りあたり 5%" },
       block: { moved: sc !== SCALE0, cond: `規模の効き方「${SCALES[SCALE0].name}」` },
-      size: { moved: false, cond: "" },
+      size: { moved: Math.abs(sim - SIM0) > 1e-9, cond: `似かた ${SIM0}` },
       break: { moved: sc !== SCALE0, cond: `規模の効き方「${SCALES[SCALE0].name}」` },
     }[form];
     const theory = (() => {
@@ -623,7 +638,7 @@ export function DoeQ({
         case "fnull":
           return `F(2, 15) の平均は 15÷13≒${f2(fMean(15))}`;
         case "multi":
-          return `同じ起こし方を 4,000 回で約 ${fmt(MULTI_REF * 100, 0)}%（同じ群を何度も使うので、独立な 40% より小さい）`;
+          return `同じ起こし方を 20 万回で約 ${fmt(MULTI_REF * 100, 0)}%（参考の数え上げ。同じ群を何度も使うので、独立な 40% より小さい）`;
         case "block":
           return `この店では、対にした割り付けの標準誤差は全部くじの約 ${fmt(ratio0, 1)} 倍`;
         case "size":
@@ -694,16 +709,23 @@ export function DoeQ({
             )}
           </section>
         );
-        const bb = countBand(k, 0.05);
+        // 3 行は同じ実験から出すので、どれかが外に出るのは最大で和。F の平均は分散が有限（群の中の自由度が 5 以上）なので正規の近似で
+        const fVar = (2 * d2 * d2 * (d1 + d2 - 2)) / (d1 * (d2 - 2) ** 2 * (d2 - 4));
+        const hm = 2 * Math.sqrt(fVar / k);
+        const r1 = bandPct(k, 0.05),
+          r2 = bandPct(k, 1 - fSfLocal(1, d1, d2));
         band = (
           <p className={s.muted} data-testid="dx-band">
-            理論どおりでも、取るたびに揺れる。ふつうはこの範囲：
+            理論どおりでも、取るたびに揺れる。ふつうはこの範囲。3
+            行は同じ実験から出しているので、どれかが外に出るのは最大で約{" "}
+            {(anyOut([OUT2, r1.out, r2.out], true) * 100).toFixed(1)}%：
             <span className={s.bandLine}>
-              {f2(c)} 以上の回数：{bb.lo}〜{bb.hi} 回（入る確率 {pctIn(bb.prob)}。二項分布から）
+              F の平均：{f2(fMean(d2) - hm)}〜{f2(fMean(d2) + hm)}（正規の近似。右に長いので上の側に外れやすい）
             </span>
             <span className={s.bandLine}>
-              F の平均は右に長い分布の平均なので、{k} 回の平均は大きく揺れる（目安だけ）
+              {f2(c)} 以上：{r1.text}
             </span>
+            <span className={s.bandLine}>1 より小さい：{r2.text}</span>
           </p>
         );
         notes.push(
@@ -733,33 +755,40 @@ export function DoeQ({
             "dx-got-1",
             `1 通りあたり ${fmt(alpha * 100, 1)}%：どれかが有意`,
             `${fmt((any / k) * 100, 1)}%`,
-            alpha === 0.05 ? `約 ${fmt(MULTI_REF * 100, 0)}%（独立なら 40.1%）` : "5% 以下（ボンフェローニ）",
+            alpha === 0.05
+              ? `参考 約 ${fmt(MULTI_REF * 100, 0)}%（独立なら 40.1%）`
+              : `参考 約 ${fmt(BONF_REF * 100, 0)}%（5% 以下。ボンフェローニ）`,
           ),
           tile("dx-got-2", "F 検定 1 回（5%）", `${fmt((fsig / k) * 100, 1)}%`, "5%"),
         ];
-        const bf = countBand(k, 0.05);
         band = (
           <p className={s.muted} data-testid="dx-band">
             理論どおりでも、取るたびに揺れる。ふつうはこの範囲：
-            <span className={s.bandLine}>
-              F 検定で有意の回数：{bf.lo}〜{bf.hi} 回（入る確率 {pctIn(bf.prob)}。二項分布から）
-            </span>
-            {alpha === 0.05 && (
-              <span className={s.bandLine}>
-                どれかが有意の回数：約 {fmt(MULTI_REF * 100, 0)}% なら {countBand(k, MULTI_REF).lo}〜
-                {countBand(k, MULTI_REF).hi} 回（{k} 回で、40 回以上に見えるのは{" "}
-                {about(1 - binomCdfLocal(k, MULTI_REF, Math.ceil(0.4 * k) - 1))}）
-              </span>
-            )}
-            {alpha !== 0.05 && (
-              <span className={s.bandLine}>
-                ボンフェローニでも {k} 回で 5% を超えて見えることはある（例：4% なら 6 回以上は約 23%）
-              </span>
-            )}
+            {(() => {
+              // 2 行は同じ実験から出すので、どれかが外に出るのは最大で和。「どれかが有意」の割合は参考の値で
+              const ref = alpha === 0.05 ? MULTI_REF : BONF_REF;
+              const ra = bandPct(k, ref),
+                rf = bandPct(k, 0.05);
+              return (
+                <>
+                  2 行は同じ実験から出しているので、どちらかが外に出るのは最大で約{" "}
+                  {(anyOut([ra.out, rf.out], true) * 100).toFixed(1)}%：
+                  <span className={s.bandLine}>どれかが有意：{ra.text}</span>
+                  <span className={s.bandLine}>F 検定で有意：{rf.text}</span>
+                  <span className={s.bandLine}>
+                    {alpha === 0.05
+                      ? `いまの ${k} 回で、独立な 40% 以上に見えるのは ${about(binomUpper(k, MULTI_REF, Math.ceil(0.4 * k)))}`
+                      : `ボンフェローニでも、いまの ${k} 回で 5% を超えて見えるのは ${about(binomUpper(k, BONF_REF, Math.floor(0.05 * k) + 1))}`}
+                  </span>
+                </>
+              );
+            })()}
           </p>
         );
         notes.push(
-          "同じ群を何度も使う両側の比べなので、有意が同じ実験に重なって出やすく、どれかが有意になる割合は独立な 40% より小さい",
+          alpha === 0.05
+            ? "同じ群を何度も使う両側の比べなので、有意が同じ実験に重なって出やすく、どれかが有意になる割合は独立な 40% より小さい"
+            : "1 通り 0.5% なら、独立な 10 回でも 1−0.995¹⁰≒4.9%。ボンフェローニは、どれかが有意を 5% 以下に抑える",
         );
         ctrl = choiceRow(
           ["5%", "0.5%（ボンフェローニ）"],
@@ -777,7 +806,7 @@ export function DoeQ({
         const xb = form === "block" ? B.rec.map((sd) => crdOf(sd, b)) : B.rec.map((sd) => bigOf(sd, b));
         const k = Math.min(xa.length, xb.length);
         const nameA = form === "block" ? "対にした割り付け" : "完全無作為化（14 店ずつ）";
-        const nameB = form === "block" ? "全部くじ" : "大きい店から入れた";
+        const nameB = form === "block" ? "全部くじ（完全無作為化）" : "大きい店から入れた";
         const seA = Math.sqrt(form === "block" ? pairVar(b) : crdVar(b)),
           seB = Math.sqrt(form === "block" ? crdVar(b) : 4 / 28);
         const cB = form === "block" ? 0 : bigFirstBias(b);
@@ -830,8 +859,8 @@ export function DoeQ({
               ];
         extra = (
           <section className={s.card}>
-            {strip(xa, -limOf(form), limOf(form), "dx-strip-a", nameA, [{ x: 0, name: "th", strong: true }])}
-            {strip(xb, -limOf(form), limOf(form), "dx-strip-b", nameB, [{ x: cB, name: "th", strong: true }])}
+            {strip(xa, limOf(form)[0], limOf(form)[1], "dx-strip-a", nameA, [{ x: 0, name: "th", strong: true }])}
+            {strip(xb, limOf(form)[0], limOf(form)[1], "dx-strip-b", nameB, [{ x: cB, name: "th", strong: true }])}
             <p className={s.muted} style={{ margin: 0 }}>
               点線：理論の中心
             </p>
@@ -903,7 +932,7 @@ export function DoeQ({
       switch (form) {
         case "split":
           return [
-            "データの分散は「群の中のばらつきの平均」と「群の平均どうしのばらつき」の和に分かれる。データの数を掛けると、全体の平方和＝群の中の平方和＋群の間の平方和",
+            "データの分散は「群の中の分散の平均」と「群の平均どうしの分散」の和に分かれる。データの数を掛けると、全体の平方和＝群の中の平方和＋群の間の平方和",
             "群の中の平方和は、各店の値と自分の群の平均との差だけで決まる。群の平均を動かしても、群の中の差は変わらない",
             "群の平均どうしの差を大きくすると、増えるのは群の間の平方和だけ。F＝群の間の平均平方÷群の中の平均平方は大きくなる",
             "群の中のばらつきを 2 倍にすると、群の中の平方和は 4 倍、F は 1/4 になる",
@@ -914,7 +943,7 @@ export function DoeQ({
             "効果が同じでも、群の平均は週の揺れで少しずつ違うので、群の間の平方和は 0 にならない",
             "F は、群の間から見積もった σ² と群の中から見積もった σ² の比。H₀ のもとではどちらも同じ σ² を見積もるので、比は 1 のまわりに散らばる",
             `比の分母が揺れるぶん右に長く、平均は ${15}÷${13}≒${f2(fMean(15))}（群の中の自由度が大きいほど 1 に近い）。1 より小さい実験の方が多い`,
-            "カイ二乗の統計量の平均は自由度で増えたが、F は2つの見積もりを自由度で割った比なので、群の数を増やしても平均は 1 付近のまま",
+            "カイ二乗検定の実験室 chisq-A-01「公正なさいころを 60 回振る。Σ(O−E)²÷E は、平均するといくつ？」では統計量の平均が自由度で増えたが、F は2つの見積もりを自由度で割った比なので、群の数を増やしても平均は 1 付近のまま",
             "題の問いへの答え：約 1",
           ];
         case "multi":
@@ -927,7 +956,7 @@ export function DoeQ({
         case "block":
           return [
             "全部くじでは、施策の群とほかの群に入る店の規模がくじで偏り、その偏りが推定のばらつきに入る",
-            "規模の近い 2 店の組の中でくじを引くと、効果は組の中の差で測る。規模の違いは組の中の差にほとんど入らないので、推定のばらつきは週の揺れの分だけになる",
+            "規模の近い 2 店の組の中でくじを引くと、効果は組の中の差で測る。規模の違いは組の中の差にほとんど入らないので、推定のばらつきはほぼ週の揺れの分だけになる",
             `この店では、対にした割り付けの標準誤差は全部くじの約 ${fmt(ratio0, 1)} 倍。規模の効き方が 0 なら、組にしてもほぼ同じ`,
             "組にしたのに分析で組を無視して 2 群の t を使うと、標準誤差を大きく見積もり、差を見落としやすい",
             "題の問いへの答え：小さい",
@@ -944,7 +973,7 @@ export function DoeQ({
           return [
             "完全無作為化では、どの店も施策に入る確率が同じなので、割り付けを引き直した平均で、2 群の規模の差は 0（1 回では差が残る）",
             `大きい店から入れると、施策の群はいつも大きい店。規模の効果（効き方×順位の差 14＝${f2(bigFirstBias(b0))} 万円）が施策の効果に混ざる（交絡）`,
-            "何回くり返しても同じ店の組み合わせなので、中心はずれたまま。くり返しで減るのは週の揺れによるばらつきだけ",
+            "何回くり返しても同じ店の組み合わせなので、中心はずれたまま。くり返しても中心は動かない",
             "規模は測ってあれば組を作れる。測っていない要因（店長の熱意など）も規模と関係するかもしれないので、割り付けはくじで決める",
             "題の問いへの答え：0 より大きい所",
           ];
