@@ -35,8 +35,13 @@ jobs:
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     strategy:
       fail-fast: false
+      # chromium の画面のテストは webkit より多く、1台で 6〜7 分かかり CI 全体の長さを決めていた（2026-12-04 の計り）。
+      # 2台に分けて並べる（stats2-course の issue 699。渡辺さん 2026-12-04「CI時間の効率化も」）
       matrix:
-        project: [chromium, webkit]
+        include:
+          - {project: chromium, shard: 1/2}
+          - {project: chromium, shard: 2/2}
+          - {project: webkit, shard: 1/1}
     env:
       HOME: /root
     steps:
@@ -49,11 +54,11 @@ jobs:
         with:
           name: site-dist
           path: dist
-      - run: npx playwright test --project=${{ matrix.project }}
+      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       # 画面のテストが落ちたら、Playwright の記録（WebKit の trace・error-context）を残す（原因を後から見られるように。stats2-course #239）
       - if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: test-results-${{ matrix.project }}
+          name: test-results-${{ matrix.project }}-${{ strategy.job-index }}
           path: test-results/
           retention-days: 7
