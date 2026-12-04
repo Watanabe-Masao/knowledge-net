@@ -4,22 +4,15 @@
 //   反例で同じ人たちの2回目だけを変え、続きやすさの端（0.1 でちょうど同じ・0.8 で1回陽性と同じ式の値・0.9 で下がる）が出ること。
 // 想定する故障：作る割合か不良率だけで工場を選ぶ・2回陽性を2乗や2倍にする・陰性の尤度を取り違えて順番で値が変わる・
 //   逆算の上限を 0.9 用の値にする・反例で別の人を起こして差が乱数で埋もれる・照らしが観察の条件で変わる。
-// 見つけ方：見本の読み込みを page.route で書き換え（教材の公開の前に画面を先に公開するため）、教材の定義の写し（tests/fixtures/bayes-lab.json）を足す。
+// 見つけ方：見本（教材の公開データの写し）の実験室を開き、問いごとに予測 → 実験 → 観察を通す。
 // 既存との違い：engine の bayes.test.ts は式と起こし方。ここは画面の問いの流れ。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { smallChartText } from "./sheet";
 
-const DEF = JSON.parse(readFileSync(new URL("../fixtures/bayes-lab.json", import.meta.url), "utf8"));
 const X = encodeURIComponent("stats2:EXP-bayes");
 
 const open = async (page: Page, q: string) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    d.experiments = [...(d.experiments ?? []).filter((e: { id: string }) => e.id !== DEF.id), DEF];
-    await r.fulfill({ json: d });
-  });
   await page.goto(`./?src=sample/stats2.json&x=${X}&q=${encodeURIComponent(`stats2:bayes-${q}`)}`);
   return page.getByTestId("experiment");
 };
