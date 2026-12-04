@@ -21,6 +21,7 @@ describe("文の中の下付き", () => {
     ["x̄_st と N_h", "x̄<sub>st</sub> と N<sub>h</sub>"],
     // 合成済みの上線付きの1字（Ȳ は U+0232）。教材の ④-77 の「Ȳ_F」（stats2-course #691）
     ["平均 Ȳ_F と ȳ_h", "平均 Ȳ<sub>F</sub> と ȳ<sub>h</sub>"],
+    ["ΣW_hȲ_h", "ΣW<sub>h</sub>Ȳ<sub>h</sub>"],
     ["σ_A と θ_F と μ_X", "σ<sub>A</sub> と θ<sub>F</sub> と μ<sub>X</sub>"],
     ["p̂_A − p̂_B", "p̂<sub>A</sub> − p̂<sub>B</sub>"],
     ["s_e＝√(SSE÷(n−2))", "s<sub>e</sub>＝√(SSE÷(n−2))"],
