@@ -3,6 +3,7 @@
 // 四分位数は教材と同じ求め方：小さい順に並べ、半分ずつ（奇数なら中央値を除く）の中央値（figures.py の five）。
 import { dataMean, dataMedian, fiveNum, type Five } from "@math-lab/engine";
 import { drawLine, drawScatter, type LineSpec, type ScatterSpec } from "./relate";
+import { drawBands, drawBars, drawPie, type BandsSpec, type BarsSpec, type PieSpec } from "./qual";
 import { Canvas, esc, f1, num, type Theme } from "./svg";
 
 const W = 360;
@@ -261,7 +262,7 @@ export function drawCenters(sp: CentersSpec, theme: Theme = "file"): string {
   );
 }
 
-export type DataSpec = HistSpec | BoxSpec | CentersSpec | ScatterSpec | LineSpec;
+export type DataSpec = HistSpec | BoxSpec | CentersSpec | ScatterSpec | LineSpec | BarsSpec | BandsSpec | PieSpec;
 
 /** データの図を描く（type で選ぶ） */
 export function drawData(sp: DataSpec, theme: Theme = "file"): string {
@@ -269,7 +270,11 @@ export function drawData(sp: DataSpec, theme: Theme = "file"): string {
   if (sp.type === "boxplot") return drawBoxplot(sp, theme);
   if (sp.type === "scatter") return drawScatter(sp, theme); // D3b
   if (sp.type === "line") return drawLine(sp, theme);
+  // 分類ごとの量と割合（stats2-course の issue 696）
+  if (sp.type === "bars") return drawBars(sp, theme);
+  if (sp.type === "bands") return drawBands(sp, theme);
+  if (sp.type === "pie") return drawPie(sp, theme);
   return drawCenters(sp, theme);
 }
 
-export const DATA_TYPES = ["hist", "boxplot", "centers", "scatter", "line"];
+export const DATA_TYPES = ["hist", "boxplot", "centers", "scatter", "line", "bars", "bands", "pie"];

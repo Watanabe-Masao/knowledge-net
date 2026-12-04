@@ -15,3 +15,4 @@ export {
   type CentersSpec,
 } from "./data";
 export { drawScatter, drawLine, type ScatterSpec, type LineSpec } from "./relate";
+export { drawBars, drawBands, drawPie, CAT_COLORS, type BarsSpec, type BandsSpec, type PieSpec } from "./qual";

@@ -190,6 +190,48 @@ test("散布図と折れ線の概要の図", async ({ page }) => {
   }
 });
 
+// 確かめる対象：分類ごとの量と割合の概要の図（型の改訂21。stats2-course の issue 696）。想定する故障：bars・bands・pie を読めず図が出ない・
+//   帯の行（[名前, [度数]]）を箱ひげ図の行と取り違える・割合を合計で割らない。見つけ方：見本に chart を書き足して開き、
+//   図の中の割合と凡例を見る（中心角・幅の求め方は math-lab の draw.test で見る）。360px で横にはみ出さないことも見る
+test("分類ごとの量と割合の概要の図：棒グラフ・円グラフ・帯グラフ", async ({ page }) => {
+  const parts = [
+    ["食品", 45],
+    ["日用品", 25],
+    ["衣料", 15],
+    ["家電", 10],
+    ["その他", 5],
+  ];
+  await page.route("**/sample/stats2.json", async (r) => {
+    const net = await (await r.fetch()).json();
+    for (const c of net.concepts) {
+      if (c.id === "stats2:TERM-qual") c.chart = { kind: "bars", bars: parts, unit: "人" };
+      if (c.id === "stats2:TERM-ratio") c.chart = { kind: "pie", parts, unit: "人" };
+      if (c.id === "stats2:TERM-crosstab")
+        c.chart = {
+          kind: "bands",
+          rows: [
+            ["今年", [45, 25, 15, 10, 5]],
+            ["去年", [30, 30, 20, 10, 10]],
+          ],
+          cats: parts.map(([n]) => n),
+          total: false,
+        };
+    }
+    await r.fulfill({ json: net });
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const [id, has] of [
+    ["TERM-qual", ["5分類", "45人", "日用品"]],
+    ["TERM-ratio", ["5分類", "食品 45人（45%）", "全体 100人"]],
+    ["TERM-crosstab", ["2つの全体", "45%", "30%"]],
+  ] as const) {
+    await page.goto(`./?src=sample/stats2.json&c=stats2%3A${id}`);
+    const ch = page.getByTestId("concept-chart");
+    for (const t of has) await expect(ch).toContainText(t);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+});
+
 // 確かめる対象：概念から実験室へ（05）・読むときは全画面（02）。概念のページから実験室への入口は下の主ボタン1つ（渡辺さん 2026-11-04：入口が重複）。
 // 想定する故障：主ボタンが「試す」の段へ送らない・段がこの概念の問いに絞られていない・概要の中に問いの札（2つ目の入口）が戻る。
 // 見つけ方：概要の中に実験室を開く札がないこと、主ボタンで同じページの「試す」の段（この概念が主の問い・関連の問い）が見えるかを見る（issue 599 で一覧のページを段にした）

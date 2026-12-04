@@ -55,11 +55,13 @@ export function chartSpec(ch: Chart): { spec: DistSpec | DataSpec; params: strin
         },
         params: ch.data ? `${ch.data.length}個` : `${(ch.classes ?? []).reduce((t, q) => t + q[2]!, 0)}個`,
       };
-    case "boxplot":
+    case "boxplot": {
+      const rows = ch.rows!.filter((r): r is { label?: string; data: number[] } => !Array.isArray(r));
       return {
-        spec: { type: "boxplot", rows: ch.rows!, fence: ch.fence, mean: ch.mean, step: ch.step },
-        params: ch.rows!.map((r) => `${r.data.length}個`).join("・"),
+        spec: { type: "boxplot", rows, fence: ch.fence, mean: ch.mean, step: ch.step },
+        params: rows.map((r) => `${r.data.length}個`).join("・"),
       };
+    }
     case "centers":
       return {
         spec: { type: "centers", data: ch.data!, ticks: ch.ticks, lo: ch.lo, hi: ch.hi, axis_label: ch.axis_label },
@@ -94,6 +96,18 @@ export function chartSpec(ch: Chart): { spec: DistSpec | DataSpec; params: strin
         },
         params: `${ch.series![0]!.values.length}期`,
       };
+    // 分類ごとの量と割合（型の改訂21。stats2-course の issue 696）：設定の名前は教材の静止図（bars・bands）と同じ
+    case "bars":
+      return {
+        spec: { type: "bars", bars: ch.bars!, unit: ch.unit, mark_extremes: ch.mark_extremes, decimals: ch.decimals },
+        params: `${ch.bars!.length}分類`,
+      };
+    case "bands": {
+      const rows = (ch.rows ?? []).filter((r): r is [string, number[]] => Array.isArray(r));
+      return { spec: { type: "bands", rows, cats: ch.cats!, total: ch.total }, params: `${rows.length}つの全体` };
+    }
+    case "pie":
+      return { spec: { type: "pie", parts: ch.parts!, unit: ch.unit }, params: `${ch.parts!.length}分類` };
     case "uniform":
       return curve({ family: "uniform", a: ch.a!, b: ch.b!, ticks: t! }, `${ch.a}〜${ch.b}`);
     case "expo":

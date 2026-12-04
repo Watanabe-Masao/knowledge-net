@@ -289,3 +289,91 @@ describe("drawData（D3b：散布図・折れ線）", () => {
     }
   });
 });
+
+// 確かめる対象：分類の量と割合の図（stats2-course の issue 696）：棒グラフ・帯グラフ・円グラフ。
+// 想定する故障：円の中心角が割合にならない（合計で割り忘れ・度とラジアンの取り違え）・帯の幅が行の合計でなく全体の合計で割られる・
+//   円と帯で同じ分類の色が違う（並べて比べられない）・帯の割合の字が棒の比とずれる・棒の高さが量の比にならない。
+// 見つけ方：扇形の端の点から中心角を測り直して割合と比べる（テストの中で atan2 で別に求める）。帯の幅と色を行ごとに読む。
+// 既存との違い：ヒストグラム（量の階級）の棒と違い、分類の棒・割合の図を確かめる。
+describe("drawData（分類の量と割合：棒・帯・円）", () => {
+  const parts: [string, number][] = [
+    ["食品", 45],
+    ["日用品", 25],
+    ["衣料", 15],
+    ["家電", 10],
+    ["その他", 5],
+  ];
+  it("円グラフの中心角は割合（12時から時計回り）、割合の字も同じ", () => {
+    const svg = drawData({ type: "pie", parts, unit: "人" });
+    const arcs = [
+      ...svg.matchAll(/<path d="M([\d.]+) ([\d.]+) L([\d.]+) ([\d.]+) A[\d.]+ [\d.]+ 0 [01] 1 ([\d.]+) ([\d.]+) Z"/g),
+    ];
+    expect(arcs).toHaveLength(5);
+    const ang = (cx: number, cy: number, x: number, y: number) => {
+      const a = (Math.atan2(y - cy, x - cx) * 180) / Math.PI + 90; // 12時を 0°
+      return (a + 360) % 360;
+    };
+    arcs.forEach((m, j) => {
+      const [cx, cy, x0, y0, x1, y1] = m.slice(1, 7).map(Number) as number[];
+      let d = ang(cx!, cy!, x1!, y1!) - ang(cx!, cy!, x0!, y0!);
+      if (d <= 0) d += 360;
+      expect(Math.abs(d - (parts[j]![1] / 100) * 360)).toBeLessThan(0.6);
+    });
+    expect(svg).toContain("食品 45人（45%）");
+    expect(svg).toContain("全体 100人");
+    expect(
+      drawData({
+        type: "pie",
+        parts: [
+          ["A", 1],
+          ["B", 2],
+        ],
+      }),
+    ).toContain(">67%<");
+  });
+  it("帯は行ごとの合計で割った割合の幅。円と帯で同じ分類は同じ色", () => {
+    const svg = drawData(
+      {
+        type: "bands",
+        rows: [
+          ["今年", [45, 25, 15, 10, 5]],
+          ["去年", [30, 30, 20, 10, 10]],
+        ],
+        cats: parts.map(([n]) => n),
+        total: false,
+      },
+      "page",
+    );
+    const segs = [
+      ...svg.matchAll(
+        /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="30" rx="0" style="fill:var\(--([\w-]+)/g,
+      ),
+    ].map((m) => ({ y: Number(m[2]), w: Number(m[3]), color: m[4] }));
+    expect(segs).toHaveLength(10);
+    const row0 = segs.filter((s) => s.y === segs[0]!.y);
+    const sum = row0.reduce((a, s) => a + s.w, 0);
+    expect(Math.abs(row0[0]!.w / sum - 0.45)).toBeLessThan(0.002);
+    const pie = drawData({ type: "pie", parts }, "page");
+    const pieColors = [...pie.matchAll(/<path [^>]*style="fill:var\(--([\w-]+)/g)].map((m) => m[1]);
+    expect(row0.map((s) => s.color)).toEqual(pieColors);
+    expect(new Set(pieColors).size).toBe(5); // 5つの分類はどれも違う色（色を4つで回すと1番目と5番目が同じになる）
+    expect(svg).not.toContain('stroke-dasharray="4 3"'); // 全体の帯がないときは区切りの点線を引かない
+  });
+  it("棒の高さは量の比、最大÷最小の倍率", () => {
+    const svg = drawData({
+      type: "bars",
+      bars: [
+        ["A", 20],
+        ["B", 40],
+        ["C", 10],
+      ],
+      unit: "冊",
+      mark_extremes: true,
+    });
+    const hs = [...svg.matchAll(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="([\d.]+)" rx="3"/g)].map((m) =>
+      Number(m[1]),
+    );
+    expect(hs.map((h) => Math.round((h / hs[1]!) * 100))).toEqual([50, 100, 25]);
+    expect(svg).toContain("最大 40冊 ÷ 最小 10冊 ≒ 4.0倍");
+  });
+});
