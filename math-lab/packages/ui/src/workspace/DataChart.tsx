@@ -44,6 +44,26 @@ export function DataChart({ w }: { w: WsCtx }) {
     return transformed ? (v - b) / a : v;
   };
   const canDrag = a !== 0;
+  const HIT = 21; // 押せる範囲（図の座標。実寸で約 44px。画面の原則 6）
+  const posOf = (i: number) => ({ x: X(ys[i]!), y: DOT_BASE - level[i]! * GAP });
+  /** 押した位置にいちばん近い点（HIT の中だけ）。同じ値の点は 14 ずつ積むので、点ごとの押せる範囲は重なる。
+   *  重なった所で後に描いた点が受けると、押した点と違う点が動くので、近さで1つに決める（渡辺さんの確かめ 2026-12-04） */
+  const nearest = (clientX: number, clientY: number) => {
+    const r = svgRef.current!.getBoundingClientRect();
+    const vx = ((clientX - r.left) / r.width) * W,
+      vy = ((clientY - r.top) / r.height) * H;
+    let best = -1,
+      bd = HIT * HIT;
+    ys.forEach((_, i) => {
+      const p = posOf(i);
+      const d = (p.x - vx) ** 2 + (p.y - vy) ** 2;
+      if (d <= bd) {
+        bd = d;
+        best = i;
+      }
+    });
+    return best;
+  };
   const ticks = niceTicks(lo, hi);
   const unit = set.unit ? `（${set.unit}）` : "";
   return (
@@ -73,6 +93,14 @@ export function DataChart({ w }: { w: WsCtx }) {
         role="img"
         aria-label={`データ ${ys.map((y) => num6(y)).join("、")}。平均 ${fmt(m.mean, 2)}、中央値 ${fmt(m.median, 2)}`}
         data-testid="ws-data-chart"
+        onPointerDown={(e) => {
+          if (!canDrag) return;
+          const i = nearest(e.clientX, e.clientY);
+          if (i < 0) return;
+          haptic();
+          drag.current = i;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        }}
         onPointerMove={(e) => {
           if (drag.current === null) return;
           d.setDatum(drag.current, valueAt(e.clientX));
@@ -122,16 +150,10 @@ export function DataChart({ w }: { w: WsCtx }) {
               key={i}
               data-testid={`ws-data-pt-${i}`}
               data-value={y}
-              onPointerDown={(e) => {
-                if (!canDrag) return;
-                haptic();
-                drag.current = i;
-                (e.currentTarget.ownerSVGElement ?? e.currentTarget).setPointerCapture?.(e.pointerId);
-              }}
               style={{ cursor: canDrag ? "ew-resize" : undefined }}
             >
-              {/* 押せる範囲は見た目より広く（実寸で 44px ほど。画面の原則 6） */}
-              <circle cx={cx} cy={cy} r={21} fill="transparent" />
+              {/* 押せる範囲（見た目より広い。実寸で 44px ほど）は図の側で、押した位置にいちばん近い点に決める */}
+              <circle cx={cx} cy={cy} r={HIT} fill="transparent" />
               <circle cx={cx} cy={cy} r={R0} className={s.dataDot} />
             </g>
           );

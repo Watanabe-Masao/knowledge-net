@@ -133,3 +133,48 @@ test("値は足せて、式の n の下限（2）より少なくは消せない"
   await expect(w.getByTestId("ws-data-remove")).toBeDisabled();
   expect(Number.isFinite(await result(w))).toBe(true);
 });
+
+// 積んだ点のつかみ方（渡辺さんの確かめ 2026-12-04）：同じ値の点は 14 ずつ積み、押せる範囲は半径 21 なので重なる。
+// 想定する故障：重なった所で後に描いた（上に積んだ）点が受け、押した点と違う点が動く。
+// 見つけ方：公開した見本の「平均」の作業台（10人の購入額。2 が3つ積まれる）で、いちばん下の 2 だけを横に引き、その値だけが変わるか。
+// 検出の確かめ（2026-12-04）：点ごとに押せる範囲を持つ前の形では、1つ上の 2 が動いて落ちることを見た。
+test("積んだ点：いちばん下の点を引くと、その点だけが動く（押した位置にいちばん近い点を選ぶ）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&c=${encodeURIComponent("stats2:TERM-mean")}`);
+  await openTab(page.getByTestId("detail"), "式");
+  const w = page.getByTestId("workspace");
+  await expect(w).toHaveAttribute("data-pattern", "data");
+  // 2 の点は 3 つ（index 2・3・4）。index 2 がいちばん下
+  for (const i of [2, 3, 4]) await expect(w.getByTestId(`ws-data-pt-${i}`)).toHaveAttribute("data-value", "2");
+  const dot = w.getByTestId("ws-data-pt-2").locator("circle").last();
+  await dot.scrollIntoViewIfNeeded();
+  const b = (await dot.boundingBox())!;
+  const x = b.x + b.width / 2,
+    y = b.y + b.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 80, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(w.getByTestId("ws-data-pt-2")).not.toHaveAttribute("data-value", "2");
+  await expect(w.getByTestId("ws-data-pt-3")).toHaveAttribute("data-value", "2");
+  await expect(w.getByTestId("ws-data-pt-4")).toHaveAttribute("data-value", "2");
+});
+
+// 値札のつまみ（渡辺さんの確かめ 2026-12-04）：札を押して、どの値を動かすか読んでいる間に消えない。別の札で切り替え、同じ札で閉じる。
+// 想定する故障：時間でたたむ・別の札で閉じてしまう・同じ札で閉じない。パターン1 の帯は concept-page.spec、実験室の帯は viewer-lab.spec で同じことを確かめる
+test("値札のつまみは、別の札を押すか同じ札をもう一度押すまで残る", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&c=${encodeURIComponent("stats2:TERM-mean")}`);
+  await openTab(page.getByTestId("detail"), "式");
+  const w = page.getByTestId("workspace");
+  await w.getByTestId("ws-chip-d0").click();
+  await expect(w.getByTestId("ws-slider-d0")).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(2600);
+  await expect(w.getByTestId("ws-slider-d0")).toBeVisible();
+  await w.getByTestId("ws-chip-d1").click();
+  await expect(w.getByTestId("ws-slider-d1")).toBeVisible();
+  await expect(w.getByTestId("ws-slider-d0")).toHaveCount(0);
+  await w.getByTestId("ws-chip-d1").click();
+  await expect(w.getByTestId("ws-band").locator("input[type=range]")).toHaveCount(0);
+});

@@ -167,7 +167,7 @@ test("作業台で実験する：100回・1回・条件を変えると記録を�
   await w.getByTestId("ws-chip-k").click();
   await w.getByTestId("ws-slider-k").fill("6"); // k を変えても記録は残る（条件ではない）
   await w.getByTestId("ws-run-100").click();
-  await w.getByTestId("ws-chip-k").click();
+  // k のつまみは開いたまま（札を押し直すと閉じる。2026-12-04 から時間でたたまない）
   await w.getByTestId("ws-slider-k").fill("4");
   await expect(w.getByTestId("ws-exp-stat")).toContainText("実験 100 回");
   // 記録の削除は一度たずねる（UI レビュー「操作と入力」。故障：押した瞬間に消える）。「やめる」なら残り、「消す」で消える
