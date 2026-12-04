@@ -773,7 +773,7 @@ export function BayesQ({
             `1回陽性で、病気の確率は ${PRIOR} から ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)} になる（事後確率）`,
             `2回目は、この ${fmtP(updatePath(PRIOR, SENS, FP, [true])[1]!)} を事前確率にして、同じ感度 ${SENS}・誤検出率 ${FP} でもう一度ベイズの定理を使う：${fmtP(upd2)}`,
             `2回とも陽性の確率から直接求めても同じ：${PRIOR}×${SENS}²÷(${PRIOR}×${SENS}²＋${fmt(1 - PRIOR, 2)}×${FP}²)＝${fmtP(upd2)}。病気かどうかを決めたもとで2回が互いに影響しないときに成り立つ`,
-            `2倍（約 0.28）ではない。誤検出が2回続くのは ${fmt(FP * FP, 2)} だけだが、病気の人も2回陽性になるのは ${fmt(SENS * SENS, 2)} で、有病率も小さいので約 0.99 にもならない`,
+            `2倍（約 ${fmt(2 * updatePath(PRIOR, SENS, FP, [true])[1]!, 2)}）ではない。誤検出が2回続くのは ${fmt(FP * FP, 2)} だけだが、病気の人も2回陽性になるのは ${fmt(SENS * SENS, 2)} で、有病率も小さいので約 ${fmt(UPD_CHOICES[2]!, 2)} にもならない`,
             `題の問いへの答え：約 ${fmt(upd2, 2)}`,
           ];
         case "order":

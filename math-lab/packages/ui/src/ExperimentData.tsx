@@ -15,6 +15,7 @@ import {
   dataSd,
   dataVar,
   normal,
+  normalCdf,
   sumAbsAbout,
   sumSqAbout,
   zBound,
@@ -86,6 +87,18 @@ const NORM_B = { mu: 12, sd: 2 };
 const fmt = (v: number, d = 2) => String(Number(v.toFixed(d)));
 const pct1 = (p: number) => `${(p * 100).toFixed(1)}%`;
 const PHI2 = 0.022750131948179195; // 標準正規分布で z≧2 の確率（1−Φ(2)）
+/** 山の形（正規分布）と指数分布（平均＝標準偏差）で、z 以上の割合がちょうど等しくなる z（1−Φ(z)＝e^(−(1＋z))。二分法）。
+ *  文に書き写さない（stats2-course の issue 698） */
+const CROSS = (() => {
+  let lo = 0.5,
+    hi = 2;
+  for (let i = 0; i < 60; i++) {
+    const m = (lo + hi) / 2;
+    if (1 - normalCdf(m) > Math.exp(-(1 + m))) lo = m;
+    else hi = m;
+  }
+  return { z: (lo + hi) / 2, p: Math.exp(-(1 + (lo + hi) / 2)) };
+})();
 
 /** 点の図：値を点で（同じ値は上に積む）、平均を▲、中央値を縦の線で。lo〜hi は横の窓（2つ並べる図は同じ窓にする） */
 function Dots({
@@ -774,7 +787,7 @@ export function DataQ({ def, item, seed, onBack, form, cx }: QProps & { form: Da
           return [
             "合わせた平均は、20 人全部の額の合計を 20 で割る",
             `合計は 4人の店が 4×${fmt(dataMean(SHOP_A))}＝${fmt(4 * dataMean(SHOP_A))}、16人の店が 16×${fmt(dataMean(SHOP_B))}＝${fmt(16 * dataMean(SHOP_B))}。足して ${fmt(4 * dataMean(SHOP_A) + 16 * dataMean(SHOP_B))}`,
-            `だから ${fmt(4 * dataMean(SHOP_A) + 16 * dataMean(SHOP_B))}÷20＝${fmt(poolTheory)}。2つの平均の真ん中（4.0）ではなく、人の多い店の平均に寄る（人数で重みを付けた平均）`,
+            `だから ${fmt(4 * dataMean(SHOP_A) + 16 * dataMean(SHOP_B))}÷20＝${fmt(poolTheory)}。2つの平均の真ん中（${((dataMean(SHOP_A) + dataMean(SHOP_B)) / 2).toFixed(1)}）ではなく、人の多い店の平均に寄る（人数で重みを付けた平均）`,
             "観察で16人の店から入れる人数を4人ずつ減らすと（どの4人も平均 5 千円）、合わせた平均は 4人の店の平均 3 千円の方へ動く。重みが人数だから",
             `題の問いへの答え：${fmt(poolTheory)} 千円`,
           ];
@@ -812,11 +825,11 @@ export function DataQ({ def, item, seed, onBack, form, cx }: QProps & { form: Da
           ];
         case "break":
           return [
-            "窓口A と B は、平均も標準偏差も違うが、どちらも山の形（正規分布）。山の形どうしは、ずらして伸ばすと重なるので、標準化した値 z の分かれ方が同じになり、z≧2 の割合はどちらも約 2.3%",
+            `窓口A と B は、平均も標準偏差も違うが、どちらも山の形（正規分布）。山の形どうしは、ずらして伸ばすと重なるので、標準化した値 z の分かれ方が同じになり、z≧2 の割合はどちらも約 ${fmt(PHI2 * 100, 1)}%`,
             `窓口C（${cx?.name ?? ""}）は形が違う。すぐ終わる人が多く、右に長い裾がある。平均＋2σ＝${mean0 * 3} 分以上は e^(−3)≒${fmt(pExpo * 100, 1)}%`,
             "崩れているのは「2つの分布が、ずらして伸ばすと重なる（1次式で同じ分布）」という条件。同じ z でも、どれだけ珍しいかは分布の形で決まる",
-            "形が違っても、ちょうど同じ割合になる所もある（z が約 1.25 では、山の形も窓口C も約 10.5%）。どこでも違うわけではないので、割合を言うときはその分布で確かめる",
-            `題の問いへの答え：同じとは限らない。山の形どうしなら約 ${fmt(PHI2 * 100, 1)}%、窓口C は約 ${fmt(pExpo * 100, 1)}%（100 人あたり約 5 人）`,
+            `形が違っても、ちょうど同じ割合になる所もある（z が約 ${fmt(CROSS.z, 2)} では、山の形も窓口C も約 ${fmt(CROSS.p * 100, 1)}%）。どこでも違うわけではないので、割合を言うときはその分布で確かめる`,
+            `題の問いへの答え：同じとは限らない。山の形どうしなら約 ${fmt(PHI2 * 100, 1)}%、窓口C は約 ${fmt(pExpo * 100, 1)}%（100 人あたり約 ${Math.round(pExpo * 100)} 人）`,
           ];
       }
     })();

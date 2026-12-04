@@ -37,7 +37,7 @@ import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
 import { haptic } from "./motion";
 import s from "./Experiment.module.css";
-import { fmt, pctIn, useRuns, VerdictHead } from "./probParts";
+import { fmt, nearestChoice, pctIn, sup, useRuns, VerdictHead } from "./probParts";
 
 export type DoeTheme = { id: string; name: string; icon?: string; unit: string; item?: string; story?: string };
 type CatalogItem = {
@@ -91,6 +91,11 @@ const G0 = 3,
   N0 = 6; // fnull
 const MG = 5,
   MN = 7; // multi
+// 2 群ずつの比べの数と、独立とみたときの「どれかが有意」（1−0.95^組の数）。文はここから出す（書き写さない。stats2-course の issue 698）
+const PAIRS = (MG * (MG - 1)) / 2;
+const INDEP = 1 - 0.95 ** PAIRS;
+const INDEP_TXT = `1−0.95${sup(PAIRS)}≒${fmt(INDEP * 100, 0)}%`;
+const I0 = `${fmt(INDEP * 100, 0)}%`;
 const N_CRD = 40,
   SIM0 = 0.75; // size
 const OUT2 = 2 * normalCdf(-2);
@@ -220,13 +225,19 @@ export function DoeQ({
         return {
           ask: `どの施策も本当は同じ効果（売上の伸びは週の揺れだけ）。${G0} 群 × ${N0} 店で F（群の間の平均平方÷群の中の平均平方）を出す実験を何回もくり返すと、F の平均は？`,
           choices: ["約 1", "約 0", "約 3"],
-          answer: "約 1",
+          answer: nearestChoice(["約 1", "約 0", "約 3"], fMean(G0 * N0 - G0)),
         };
       case "multi":
         return {
-          ask: `${MG} つの施策が本当は同じ効果（1 群 ${MN} 店）。2 群ずつ ${(MG * (MG - 1)) / 2} 通りの t 検定（その 2 群だけで分散をまとめた t。両側 5%）をする。どれかが有意になる割合は、独立な ${(MG * (MG - 1)) / 2} 回の 1−0.95¹⁰≒40% と比べて？`,
-          choices: ["40% より大きい", "ほぼ 40%", "40% より小さい"],
-          answer: MULTI_REF < 0.37 ? "40% より小さい" : MULTI_REF > 0.43 ? "40% より大きい" : "ほぼ 40%",
+          ask: `${MG} つの施策が本当は同じ効果（1 群 ${MN} 店）。2 群ずつ ${PAIRS} 通りの t 検定（その 2 群だけで分散をまとめた t。両側 5%）をする。どれかが有意になる割合は、独立な ${PAIRS} 回の ${INDEP_TXT} と比べて？`,
+          choices: [`${I0} より大きい`, `ほぼ ${I0}`, `${I0} より小さい`],
+          // 「ほぼ」の幅は ±3 ポイント
+          answer:
+            MULTI_REF < INDEP - 0.03
+              ? `${I0} より小さい`
+              : MULTI_REF > INDEP + 0.03
+                ? `${I0} より大きい`
+                : `ほぼ ${I0}`,
         };
       case "block":
         return {
@@ -641,9 +652,9 @@ export function DoeQ({
         case "split":
           return "群の中の平方和は群の中の偏差だけで決まり、群の平均どうしの差を動かしても変わらない";
         case "fnull":
-          return `F(2, 15) の平均は 15÷13≒${f2(fMean(15))}`;
+          return `F(${G0 - 1}, ${G0 * N0 - G0}) の平均は ${G0 * N0 - G0}÷${G0 * N0 - G0 - 2}≒${f2(fMean(G0 * N0 - G0))}`;
         case "multi":
-          return `約 ${fmt(MULTI_REF * 100, 0)}%。同じ群を何度も使うので、独立な 40% より小さい`;
+          return `約 ${fmt(MULTI_REF * 100, 0)}%。同じ群を何度も使うので、独立な ${I0} より小さい`;
         case "block":
           return `この店では、対にした割り付けの標準誤差は全部くじの約 ${fmt(ratio0, 1)} 倍`;
         case "size":
@@ -764,7 +775,7 @@ export function DoeQ({
             `1 通りあたり ${fmt(alpha * 100, 1)}%：どれかが有意`,
             `${fmt((any / k) * 100, 1)}%`,
             alpha === 0.05
-              ? `約 ${fmt(MULTI_REF * 100, 0)}%（独立なら理論 40.1%）`
+              ? `約 ${fmt(MULTI_REF * 100, 0)}%（独立なら理論 ${fmt(INDEP * 100, 1)}%）`
               : `約 ${fmt(BONF_REF * 100, 0)}%（理論では 5% 以下。ボンフェローニ）`,
             "参考（20 万回）",
           ),
@@ -786,7 +797,7 @@ export function DoeQ({
                   <span className={s.bandLine}>F 検定で有意：{rf.text}</span>
                   <span className={s.bandLine}>
                     {alpha === 0.05
-                      ? `いまの ${k} 回で、独立な 40% 以上に見えるのは ${about(binomUpper(k, MULTI_REF, Math.ceil(0.4 * k)))}`
+                      ? `いまの ${k} 回で、独立な ${I0} 以上に見えるのは ${about(binomUpper(k, MULTI_REF, Math.ceil(INDEP * k)))}`
                       : `ボンフェローニでも、いまの ${k} 回で 5% を超えて見えるのは ${about(binomUpper(k, BONF_REF, Math.floor(0.05 * k) + 1))}`}
                   </span>
                 </>
@@ -796,7 +807,7 @@ export function DoeQ({
         );
         notes.push(
           alpha === 0.05
-            ? "同じ群を何度も使う両側の比べなので、有意が同じ実験に重なって出やすく、どれかが有意になる割合は独立な 40% より小さい"
+            ? `同じ群を何度も使う両側の比べなので、有意が同じ実験に重なって出やすく、どれかが有意になる割合は独立な ${I0} より小さい`
             : "1 通り 0.5% なら、独立な 10 回でも 1−0.995¹⁰≒4.9%。ボンフェローニは、どれかが有意を 5% 以下に抑える",
         );
         ctrl = choiceRow(
@@ -946,22 +957,22 @@ export function DoeQ({
             "群の中の平方和は、各店の値と自分の群の平均との差だけで決まる。群の平均を動かしても、群の中の差は変わらない",
             "群の平均どうしの差を大きくすると、増えるのは群の間の平方和だけ。F＝群の間の平均平方÷群の中の平均平方は大きくなる",
             "群の中のばらつきを 2 倍にすると、群の中の平方和は 4 倍、F は 1/4 になる",
-            "題の問いへの答え：変わらない",
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "fnull":
           return [
             "効果が同じでも、群の平均は週の揺れで少しずつ違うので、群の間の平方和は 0 にならない",
             "F は、群の間から見積もった σ² と群の中から見積もった σ² の比。H₀ のもとではどちらも同じ σ² を見積もるので、比は 1 のまわりに散らばる",
-            `比の分母が揺れるぶん右に長く、平均は ${15}÷${13}≒${f2(fMean(15))}（群の中の自由度が大きいほど 1 に近い）。1 より小さい実験の方が多い`,
+            `比の分母が揺れるぶん右に長く、平均は ${G0 * N0 - G0}÷${G0 * N0 - G0 - 2}≒${f2(fMean(G0 * N0 - G0))}（群の中の自由度が大きいほど 1 に近い）。1 より小さい実験の方が多い`,
             "カイ二乗検定の実験室 chisq-A-01「公正なさいころを 60 回振る。Σ(O−E)²÷E は、平均するといくつ？」では統計量の平均が自由度で増えたが、F は2つの見積もりを自由度で割った比なので、群の数を増やしても平均は 1 付近のまま",
-            "題の問いへの答え：約 1",
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "multi":
           return [
             "1 通りずつは 5% でも、10 通りもすると、どれかが有意になる割合は 5% よりずっと大きい",
-            `独立な 10 回なら 1−0.95¹⁰≒40%。2 群ずつの比べは同じ群を何度も使うので独立でなく、有意が同じ実験に重なって出やすい。その分、どれかが有意の割合は 40% より小さい（参考 約 ${fmt(MULTI_REF * 100, 0)}%）`,
+            `独立な ${PAIRS} 回なら ${INDEP_TXT}。2 群ずつの比べは同じ群を何度も使うので独立でなく、有意が同じ実験に重なって出やすい。その分、どれかが有意の割合は ${I0} より小さい（参考 約 ${fmt(MULTI_REF * 100, 0)}%）`,
             "F 検定 1 回で「どこかに差があるか」を調べれば 5%。10 通りをそれぞれ 0.5% で行う（ボンフェローニ）と、どれかが有意は 5% 以下",
-            "題の問いへの答え：40% より小さい",
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "block":
           return [
@@ -969,7 +980,7 @@ export function DoeQ({
             "規模の近い 2 店の組の中でくじを引くと、効果は組の中の差で測る。規模の違いは組の中の差にほとんど入らないので、推定のばらつきはほぼ週の揺れの分だけになる",
             `この店では、対にした割り付けの標準誤差は全部くじの約 ${fmt(ratio0, 1)} 倍。規模の効き方が 0 なら、組にしてもほぼ同じ`,
             "組にしたのに分析で組を無視して 2 群の t を使うと、標準誤差を大きく見積もり、差を見落としやすい",
-            "題の問いへの答え：小さい",
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "size":
           return [
@@ -977,7 +988,7 @@ export function DoeQ({
             `${N_CRD}×(1−${SIM0})＝${f2(N_CRD * (1 - SIM0))} 店。20 店は標準誤差の比 √(1−${SIM0})＝0.5 を店の数にそのまま掛けた値`,
             `ただし ${pairShopsNeeded(N_CRD, SIM0)} 店（${pairShopsNeeded(N_CRD, SIM0) / 2} 組）の対の t は自由度 ${pairShopsNeeded(N_CRD, SIM0) / 2 - 1} で境目 ${f2(tCrit(pairShopsNeeded(N_CRD, SIM0) / 2 - 1))}、${N_CRD} 店なら ${f2(tCrit(N_CRD - 2))}。同じなのは標準誤差だけ`,
             "似かたが 0 なら、組にしても店は減らず、自由度だけが減って損になる",
-            `題の問いへの答え：${pairShopsNeeded(N_CRD, SIM0)} 店`,
+            `題の問いへの答え：${ch.answer}`,
           ];
         case "break":
           return [
@@ -985,7 +996,7 @@ export function DoeQ({
             `大きい店から入れると、施策の群はいつも大きい店。規模の効果（効き方×順位の差 14＝${f2(bigFirstBias(b0))} 万円）が施策の効果に混ざる（交絡）`,
             "何回くり返しても同じ店の組み合わせなので、中心はずれたまま。くり返しても中心は動かない",
             "規模は測ってあれば組を作れる。測っていない要因（店長の熱意など）も規模と関係するかもしれないので、割り付けはくじで決める",
-            "題の問いへの答え：0 より大きい所",
+            `題の問いへの答え：${ch.answer}`,
           ];
       }
     })();
