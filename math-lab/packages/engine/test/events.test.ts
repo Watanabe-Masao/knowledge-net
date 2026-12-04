@@ -11,6 +11,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   atLeastOnce,
+  binomSf,
   markovMinTrials,
   minTrials,
   binomCdf,
@@ -149,6 +150,11 @@ describe("二項分布の累積（頻度の文）", () => {
       expect(binomCdf(n, p, k)).toBeCloseTo(s, 12);
     }
     expect(binomCdf(10, 0.3, -1)).toBe(0);
+    // 上の値の確率：小さい n で 1−累積と同じ、累積と足して 1。1−累積では消える小さい値も出す
+    for (const k of [0, 1, 3, 7, 10, 11])
+      expect(binomSf(10, 0.3, k) + (k >= 1 ? binomCdf(10, 0.3, k - 1) : 0)).toBeCloseTo(1, 12);
+    expect(binomSf(1000, 0.18, 300)).toBeGreaterThan(0);
+    expect(1 - binomCdf(1000, 0.18, 299)).toBeLessThan(binomSf(1000, 0.18, 300) * 10 + 1e-15);
     expect(binomCdf(10, 0.3, 10)).toBe(1);
     // 大きい n でもあふれない（正規近似と近い）
     expect(binomCdf(20000, 0.5, 10000)).toBeGreaterThan(0.5);

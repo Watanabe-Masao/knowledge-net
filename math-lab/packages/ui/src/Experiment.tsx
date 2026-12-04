@@ -42,6 +42,7 @@ import { ScatterEntry, type ScatterDef } from "./ExperimentScatter";
 import { TestEntry, type TestDef } from "./ExperimentTest";
 import { DataEntry, type DataDef } from "./ExperimentData";
 import { ProbEntry, type ProbDef } from "./ExperimentProb";
+import { BayesEntry, type BayesDef } from "./ExperimentBayes";
 
 type Cond = { n: number; p: number };
 type Range = { min: number; max: number; step: number };
@@ -57,7 +58,17 @@ export type ExperimentTheme = {
   story?: string;
 };
 /** 実験室の定義。model で形が分かれる（binom：成功の回数の山、table：値の表の平均。#119） */
-export type ExperimentDef = BinomDef | TableDef | XbarDef | CiDef | CountDef | ScatterDef | TestDef | DataDef | ProbDef;
+export type ExperimentDef =
+  | BinomDef
+  | TableDef
+  | XbarDef
+  | CiDef
+  | CountDef
+  | ScatterDef
+  | TestDef
+  | DataDef
+  | ProbDef
+  | BayesDef;
 export type BinomDef = {
   id: string;
   version: number;
@@ -254,6 +265,15 @@ export function Experiment(props: Props) {
         ) : props.def.model === "data" ? (
           // データ構造と指標の実験室（stats2-course の issue 673）
           <DataEntry
+            def={props.def}
+            seed={props.seed}
+            onBack={props.onBack}
+            open={props.open}
+            found={(item) => foundOf(item as CatalogItem | undefined, props)}
+          />
+        ) : props.def.model === "bayes" ? (
+          // ベイズの定理の実験室（stats2-course の issue 685）
+          <BayesEntry
             def={props.def}
             seed={props.seed}
             onBack={props.onBack}

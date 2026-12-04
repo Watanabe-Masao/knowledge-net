@@ -19,6 +19,7 @@ export const FORM_NAMES = {
   break: "前提崩し",
   compare: "比較",
   shape: "形", // 中心極限定理の実験室（stats2-course の issue 609）
+  plan: "逆算", // 目標から条件を決める応用（stats2-course の issue 680・685）
 } as const;
 /** id：開く入口、key：一覧の中の印（テーマ体系の B01 など。同じ入口を2つの問いが開くことがある）、draft：作成中（押せない） */
 export type MenuItem = {
