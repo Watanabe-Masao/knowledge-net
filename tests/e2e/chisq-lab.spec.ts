@@ -4,22 +4,15 @@
 //   動かす問い（2×2 の z²・人数の倍率・要る人数）の値、端（全員が同じ答え・倍率 0.2 と 4・面 2・家族 1）で落ちないこと、図の字の実寸。
 // 想定する故障：自由度を欄の数−1 にする・z と z² を取り違える・倍率で √ 倍にする・要る人数を 1.96 で求める・
 //   家族の反例で全体の割合まで変える・期待度数 0 で NaN を出す・照らしが観察の条件で変わる。
-// 見つけ方：見本の読み込みを page.route で書き換え（教材の公開の前に画面を先に公開するため）、教材の定義の写し（tests/fixtures/chisq-lab.json）を足す。
+// 見つけ方：見本（教材の公開データの写し）の実験室を開き、問いごとに予測 → 実験 → 観察を通す。
 // 既存との違い：engine の chisq.test.ts は式と起こし方。ここは画面の問いの流れ。
-import { readFileSync } from "node:fs";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { smallChartText } from "./sheet";
 
-const DEF = JSON.parse(readFileSync(new URL("../fixtures/chisq-lab.json", import.meta.url), "utf8"));
 const X = encodeURIComponent("stats2:EXP-chisq");
 
 const open = async (page: Page, q: string) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/sample/stats2.json", async (r) => {
-    const d = await (await r.fetch()).json();
-    d.experiments = [...(d.experiments ?? []).filter((e: { id: string }) => e.id !== DEF.id), DEF];
-    await r.fulfill({ json: d });
-  });
   await page.goto(`./?src=sample/stats2.json&x=${X}&q=${encodeURIComponent(`stats2:chisq-${q}`)}`);
   return page.getByTestId("experiment");
 };
