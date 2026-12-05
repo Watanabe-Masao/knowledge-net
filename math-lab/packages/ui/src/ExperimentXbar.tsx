@@ -121,6 +121,7 @@ function windowOf(pop: Population, n = 1): { win: [number, number]; bins: number
 const SKEW_OK = 0.5;
 /** ④ 計算結果：正規分布で平均±2×標準偏差に入る割合（0.954） */
 const COV2 = normalCdf(2) - normalCdf(-2);
+const COV2_T = `${Math.round(COV2 * 100)}%`; // ずれの目安（±2×標準誤差）に入る割合
 /** 山の形の言葉（理論の歪度で決める：|歪度|＜SKEW_OK なら左右対称に近い。予測の題は n＝30 だけを聞く） */
 const shapeOf = (pop: Population, n: number): string => (Math.abs(xbarTheory(pop, n).skew) < SKEW_OK ? SYM : SKEW);
 
@@ -624,12 +625,12 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
         </div>
         <p className={s.muted} data-testid="xbar-band">
           {form === "shape"
-            ? `${nameB}の歪度は、理論どおりでも、いまの ${Bm.xs.length.toLocaleString()} 組では理論の値の上下 ±${r2(band(Bm.xs.length))} に約95% が入る（ずれの目安。おおよそ）。組の数が少ないと、左右対称の山でも偏って見えることがある`
+            ? `${nameB}の歪度は、理論どおりでも、いまの ${Bm.xs.length.toLocaleString()} 組では理論の値の上下 ±${r2(band(Bm.xs.length))} に約${COV2_T} が入る（ずれの目安。おおよそ）。組の数が少ないと、左右対称の山でも偏って見えることがある`
             : form === "center"
-              ? `${nameB}を並べた平均は、理論どおりでも、いまの ${Bm.xs.length.toLocaleString()} 組では μ の上下 ±${v((2 * thB.se) / Math.sqrt(Math.max(1, Bm.xs.length)))} に約95% が入る（ずれの目安。おおよそ）`
+              ? `${nameB}を並べた平均は、理論どおりでも、いまの ${Bm.xs.length.toLocaleString()} 組では μ の上下 ±${v((2 * thB.se) / Math.sqrt(Math.max(1, Bm.xs.length)))} に約${COV2_T} が入る（ずれの目安。おおよそ）`
               : form === "cover"
-                ? `入ったのは ${sumB.within2 ?? 0} / ${Bm.xs.length.toLocaleString()} 組。100 組あたりの入った組は、理論どおりでも、いまの ${Bm.xs.length.toLocaleString()} 組では ${r1(100 * cov)} 組の上下 ±${r1(200 * Math.sqrt((cov * (1 - cov)) / Math.max(1, Bm.xs.length)))} 組に約95% が入る（ずれの目安。おおよそ）`
-                : `標準偏差の比は、理論どおりでも、いまの ${k.toLocaleString()} 組では理論の値の上下 ±${r2(2 * Math.sqrt(nA / nB) * Math.sqrt(1 / Math.max(1, k)))} に約95% が入る（ずれの目安。おおよそ。片寄った母集団では、これより少し広い）`}
+                ? `入ったのは ${sumB.within2 ?? 0} / ${Bm.xs.length.toLocaleString()} 組。100 組あたりの入った組は、理論どおりでも、いまの ${Bm.xs.length.toLocaleString()} 組では ${r1(100 * cov)} 組の上下 ±${r1(200 * Math.sqrt((cov * (1 - cov)) / Math.max(1, Bm.xs.length)))} 組に約${COV2_T} が入る（ずれの目安。おおよそ）`
+                : `標準偏差の比は、理論どおりでも、いまの ${k.toLocaleString()} 組では理論の値の上下 ±${r2(2 * Math.sqrt(nA / nB) * Math.sqrt(1 / Math.max(1, k)))} に約${COV2_T} が入る（ずれの目安。おおよそ。片寄った母集団では、これより少し広い）`}
         </p>
       </>
     );
@@ -871,7 +872,7 @@ export function XbarPopQ({ def, item, seed, onBack }: QProps) {
         </div>
         {grid(true)}
         <p className={s.muted} data-testid="xbar-band">
-          {`それぞれの歪度は、理論どおりでも、いまの各 ${k.toLocaleString()} 組では理論の値の上下 ±${r2(2 * Math.sqrt(6 / Math.max(1, k)))} に約95% が入る（ずれの目安。おおよそ。片寄った母集団では、これより広い）。`}
+          {`それぞれの歪度は、理論どおりでも、いまの各 ${k.toLocaleString()} 組では理論の値の上下 ±${r2(2 * Math.sqrt(6 / Math.max(1, k)))} に約${COV2_T} が入る（ずれの目安。おおよそ。片寄った母集団では、これより広い）。`}
           {second !== undefined &&
             `理論の歪度が近い「${def.themes[actual]!.name}」と「${def.themes[second]!.name}」（${r2(sk10[actual]!)} と ${r2(sk10[second]!)}）は、組が少ないと実験の歪度の大小が逆に出ることがある`}
         </p>
@@ -1153,7 +1154,7 @@ export function XbarBreakQ({
           は1人分の値の標準偏差）。中心極限定理は、独立ならこの値の分布が標準正規分布（標準偏差 1）に近づくと言う
         </p>
         <p className={s.muted} data-testid="xbar-band">
-          {`標準偏差は、理論どおりでも、いまの ${k.toLocaleString()} 組では理論の値の上下 約 ±${Math.round(200 / Math.sqrt(2 * Math.max(1, k)))}% に約95% が入る（ずれの目安。おおよそ。片寄った母集団では、これより少し広い）`}
+          {`標準偏差は、理論どおりでも、いまの ${k.toLocaleString()} 組では理論の値の上下 約 ±${Math.round(200 / Math.sqrt(2 * Math.max(1, k)))}% に約${COV2_T} が入る（ずれの目安。おおよそ。片寄った母集団では、これより少し広い）`}
         </p>
       </>
     );

@@ -31,7 +31,7 @@ import {
   pairVar,
   tCdf,
 } from "@math-lab/engine";
-import { FoundContext, Keys, LabShell } from "./labParts";
+import { FoundContext, Keys, LabShell, pctEdge } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
@@ -107,7 +107,7 @@ const OUT2 = 2 * normalCdf(-2);
 /** 推定の帯の窓：対の推定は狭いので ±4、大きい店からは中心が 4 前後にずれるので ±8 */
 const limOf = (f: string): [number, number] => (f === "block" ? [-4, 4] : [-4, 12]); // 反例の「大」で中心 8.4 まで入る
 const f2 = (v: number) => fmt(v, 2);
-const pct = (v: number) => (v < 0.001 ? "0.1% 未満" : v > 0.999 ? "99.9% より大きい" : `${fmt(v * 100, 1)}%`);
+const pct = (v: number) => pctEdge(v, fmt);
 const meanOf = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const sdOf = (xs: readonly number[]) => {
   if (xs.length < 2) return NaN;

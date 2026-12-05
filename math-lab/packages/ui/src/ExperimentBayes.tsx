@@ -21,7 +21,7 @@ import {
   updatePath,
   chainPath,
 } from "@math-lab/engine";
-import { FoundContext, Keys, LabShell } from "./labParts";
+import { FoundContext, Keys, LabShell, PCT_EDGE } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
@@ -31,7 +31,7 @@ import { bandLine, fmt, fmtP, useRuns, VerdictHead } from "./probParts";
 
 /** 道すじの値：0.01 より小さい値は有効数字2桁（0.0045）、0.001 未満は丸めて 0 に見せない */
 const fmtPath = (v: number) =>
-  v > 0 && v < 0.001 ? "0.001 未満" : v < 0.01 ? String(Number(v.toPrecision(2))) : fmtP(v);
+  v > 0 && v < PCT_EDGE ? `${PCT_EDGE} 未満` : v < 0.01 ? String(Number(v.toPrecision(2))) : fmtP(v);
 
 export type BayesTheme = { id: string; name: string; icon?: string; unit: string; item?: string; story?: string };
 type CatalogItem = {

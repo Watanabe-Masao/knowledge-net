@@ -4,6 +4,7 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   NUM2,
+  normalCdf,
   PCT1,
   binomMu4,
   comb,
@@ -501,7 +502,7 @@ export function RepeatQ(props: QProps & { q: Extract<BinomQuestion, { form: "rep
         </Verdict>
         <Card
           title="ずれの目安（±2×標準誤差）と比べる"
-          sub={`理論 ${pctSig(P)} の上下 ±${ptShort((hi - lo) / 2)} に約95% が入る`}
+          sub={`理論 ${pctSig(P)} の上下 ±${ptShort((hi - lo) / 2)} に約${Math.round((normalCdf(2) - normalCdf(-2)) * 100)}% が入る`}
         >
           {table(exps, true)}
           <p className={qs.note} data-testid="exp-repeat-in">
