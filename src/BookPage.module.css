@@ -50,7 +50,7 @@
 .section {
   display: grid;
   gap: var(--sp-3);
-  scroll-margin-top: 64px;
+  scroll-margin-top: 8px; /* 帯は本文の外（FullView の上）にあるので、見出しの上に少しだけ空ける */
 }
 .h2 {
   margin: var(--sp-3) 0 0;
@@ -84,7 +84,11 @@
 .table {
   border-collapse: collapse;
   font-size: var(--fs-small);
-  min-width: 100%;
+  width: 100%;
+  table-layout: fixed; /* 列の幅を中身で決めない（長い語の1列が幅をとり、ほかの列が画面の外へ出た。2026-12-05） */
+}
+.table th:first-child {
+  width: 42%;
 }
 .table th,
 .table td {
@@ -92,6 +96,8 @@
   padding: 6px 10px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
+  overflow-wrap: anywhere; /* 長い語の列だけが幅をとって、ほかの列が細くならないように */
+  white-space: normal;
 }
 .tex {
   overflow-x: auto;
@@ -297,4 +303,30 @@
 .next:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* 上の帯の中の章と今の節（stats2-course の issue 721 の QD-02）。章は補助、節が主。どちらも1行で、長ければ省く */
+.head {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.headCh {
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.headSec {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.draft {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  font-size: var(--fs-tag);
 }
