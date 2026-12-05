@@ -1,6 +1,6 @@
 {
-  "note": "知識ネットワークにつなぐ教材の一覧。教材は kn-schema の JSON を公開し、ここに1行足す。",
+  "note": "知識ネットワークにつなぐ教材の一覧。教材は kn-schema の JSON を公開し、ここに1行足す。book は教科書（kn-book。読む入口。なくてよい）。",
   "courses": [
-    {"id": "stats2", "title": "統計検定2級", "data": "https://watanabe-masao.github.io/stats2-labs/net/stats2.json"}
+    {"id": "stats2", "title": "統計検定2級", "data": "https://watanabe-masao.github.io/stats2-labs/net/stats2.json", "book": "https://watanabe-masao.github.io/stats2-labs/book/stats2.json"}
   ]
 }

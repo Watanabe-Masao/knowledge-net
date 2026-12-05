@@ -776,6 +776,47 @@ export async function load(src?: string | null): Promise<{ net: Network; errors:
   return { net, errors: [...got.flatMap((g) => ("error" in g && g.error ? [g.error] : [])), ...errors] };
 }
 
+/** 教科書（読む入口。型は schema/kn-book-v1.json。stats2-course の issue 717）。教材の一覧（courses.json）の book に書いた所から読む */
+export type BookBlock =
+  | { t: "md"; md: string }
+  | { t: "note"; md: string }
+  | { t: "box"; kind: string; title?: string; blocks: BookBlock[] }
+  | { t: "fig"; id: string; src: string; dark?: string; caption?: string }
+  | { t: "lab"; id: string; name?: string; url: string; task?: string }
+  | { t: "problem"; id: string };
+export type BookSection = { id: string; title: string; from?: string; blocks: BookBlock[] };
+export type BookChapter = {
+  id: string;
+  title: string;
+  status: "planned" | "draft" | "published";
+  version?: number;
+  goal?: string;
+  teaches?: string[];
+  practice?: string;
+  sections?: BookSection[];
+};
+export type Book = { schema: "kn-book-v1"; course: string; id: string; title: string; chapters: BookChapter[] };
+
+/** 教科書を読む。読めない・ない教材は null（本文の画面だけが出ないで、ほかの画面は使える） */
+export async function loadBook(): Promise<Book | null> {
+  try {
+    const reg = (await (await fetch("courses.json", { cache: "no-cache" })).json()) as {
+      courses: { id: string; book?: string }[];
+    };
+    const url = reg.courses.find((c) => c.book)?.book;
+    if (!url) return null;
+    const r = await fetch(url, { cache: "no-cache" });
+    if (!r.ok) return null;
+    const b = (await r.json()) as Book;
+    return b.schema === "kn-book-v1" && Array.isArray(b.chapters) ? b : null;
+  } catch {
+    return null;
+  }
+}
+/** 単元の原稿の節を出す章（単元のページから「教科書で読む」。原稿は1つで、章と単元の両方から読む） */
+export const chapterOfUnit = (book: Book | null, unit: string): BookChapter | undefined =>
+  book?.chapters.find((c) => c.sections?.some((s) => s.from?.split("/")[0] === unit));
+
 /** 柱と色（画面が順に柱の色を当てる。教材に柱がなければ、全部の分類を1つの柱に）。stats2-course #220 */
 /** 意味のまとまり（stats2-course #228） */
 export type Group = { id: string; category: string; name: string; summary?: string };

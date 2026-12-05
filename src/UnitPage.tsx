@@ -3,7 +3,7 @@
 // 詳しい本文は Notion の単元ページ（読む・記録する入口）。教材が書いていない項目（entry・goal・stages）は出さない（型の改訂9 の前の教材でも開ける）。
 import { useMemo } from "react";
 import { FullView, Muted, subText } from "@math-lab/ui";
-import { experimentsFor, lead, routeOf, type Network } from "./data";
+import { experimentsFor, lead, routeOf, type BookChapter, type Network } from "./data";
 import { Icon } from "./Shell";
 import { Words } from "./Glance";
 import st from "./UnitPage.module.css";
@@ -13,10 +13,13 @@ type Props = {
   id: string;
   onConcept: (id: string) => void;
   onExperiment: (id: string) => void;
+  /** この単元の原稿の節を出す教科書の章（stats2-course の issue 717。原稿は1つで、章と単元の両方から読む） */
+  chapter?: BookChapter;
+  onChapter?: (id: string) => void;
   onClose: () => void;
 };
 
-export default function UnitPage({ net, id, onConcept, onExperiment, onClose }: Props) {
+export default function UnitPage({ net, id, onConcept, onExperiment, chapter, onChapter, onClose }: Props) {
   const u = net.units.get(id)!;
   const ids = useMemo(() => routeOf(net).legs.find((l) => l.unit?.id === id)?.ids ?? [], [net, id]);
   const exps = useMemo(() => {
@@ -37,6 +40,17 @@ export default function UnitPage({ net, id, onConcept, onExperiment, onClose }: 
             <p className={st.entryText}>{subText(u.entry)}</p>
             <Muted as="p">まだ答えなくてよい。単元を進めると答えられるようになる。</Muted>
           </section>
+        )}
+        {chapter && onChapter && (
+          <button type="button" className={st.row} onClick={() => onChapter(chapter.id)} data-testid="unit-book">
+            <span className={st.rowName}>
+              教科書 第{Number(chapter.id.replace(/^CH-0?/, "").replace(/[a-z]$/, ""))}章「{chapter.title}」で読む
+            </span>
+            <span className={st.rowLead}>この単元の初学の説明を、本文と図で通して読む</span>
+            <span className={st.chev} aria-hidden="true">
+              ›
+            </span>
+          </button>
         )}
         {u.goal && (
           <section className={st.block} data-testid="unit-goal">

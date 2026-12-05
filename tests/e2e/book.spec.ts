@@ -1,0 +1,84 @@
+// 教科書（読む入口。stats2-course の issue 717。渡辺さん 2026-12-05「教科書は読んで筋道をつかむ入口」）。
+// 見本：fixtures/book-stats2.json は教材の build の書き出し（out/site/book/stats2.json。第8章の見本）の写し。教材を公開したら
+//   公開版（stats2-labs の book/stats2.json）から写し直す。型は schema/kn-book-v1.json（照らすのは tests/unit/book-schema.test.ts）。
+import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const SRC = "src=sample/stats2.json";
+const BOOK = JSON.parse(readFileSync(new URL("./fixtures/book-stats2.json", import.meta.url), "utf8"));
+const LAB = "<!doctype html><title>lab</title><p data-testid='stub-lab'>ラボ</p>";
+
+async function serve(page: Page, book: unknown = BOOK) {
+  await page.route("**/stats2-labs/book/stats2.json", (r) =>
+    book ? r.fulfill({ json: book }) : r.fulfill({ status: 404, body: "" }),
+  );
+  await page.route("**/stats2-labs/center/**", (r) => r.fulfill({ contentType: "text/html", body: LAB }));
+  await page.route("**/stats2-labs/fig/**", (r) =>
+    r.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'/>",
+    }),
+  );
+}
+
+// 確かめる対象：路線図 → 教科書の目次 → 第8章。ゴール・節・図が、ラボを開かずに読める。ラボは押したときだけ読み込み、閉じると同じ節に戻る。
+// 想定する故障：入口がない・準備中の章が押せる・ラボを最初から読み込む（本文を待たせる）・閉じると上に戻る（画面の原則 3）・スマホで横にはみ出す。
+// 見つけ方：390px で、本文の中の iframe の数（開く前 0）、閉じたあとの節の位置、ページの横幅と押す所の高さ。
+// 検出の確かめ（2026-12-05）：ラボの部品が最初から iframe を出す形にすると「開く前 0」で落ちることを見た
+test("教科書：路線図から目次 → 第8章。ラボなしで読め、ラボは押したときだけ開き、閉じると同じ所", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  const toc = page.getByTestId("book-toc");
+  await expect(toc).toBeVisible();
+  await expect(toc.getByTestId("book-ch-CH-07")).toContainText("準備中");
+  await expect(toc.getByTestId("book-ch-CH-07").locator("button")).toHaveCount(0);
+  await toc.getByTestId("book-ch-CH-08").click();
+  const ch = page.getByTestId("book-chapter-CH-08");
+  await expect(ch.getByTestId("book-goal")).toContainText("中央値");
+  await expect(ch.getByTestId("book-goal")).toContainText("平均");
+  await expect(ch.locator("section[data-testid^=book-s-]")).toHaveCount(5);
+  await expect(ch.getByTestId("book-fig-FIG-U06-concept")).toBeVisible();
+  await expect(ch.locator(".katex").first()).toBeAttached();
+  expect(await page.locator("iframe").count()).toBe(0); // ラボは押すまで読み込まない
+  const w = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(w).toBeLessThanOrEqual(390);
+  // 例題の節へ進み、ラボを開いて閉じる
+  const s4 = ch.getByTestId("book-s-4");
+  await s4.scrollIntoViewIfNeeded();
+  const lab = s4.getByTestId("book-lab");
+  const open = lab.getByRole("button");
+  expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const before = await s4.evaluate((e) => e.getBoundingClientRect().top);
+  await open.click();
+  await expect(page.frameLocator("iframe").getByTestId("stub-lab")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("iframe")).toHaveCount(0);
+  const after = await s4.evaluate((e) => e.getBoundingClientRect().top);
+  expect(Math.abs(after - before)).toBeLessThan(2);
+});
+
+// 確かめる対象：節の印つきの URL で開くとその節から読め、単元のページから章へ行き来できる（原稿は1つで、章と単元の両方から読む）。
+// 想定する故障：?bs を読まない・単元のページに章への入口がない・章から戻ると単元のページを失う。
+test("教科書：節の URL で直接開き、単元 U06 のページから章へ行き、戻ると単元のページ", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-4`);
+  const s4 = page.getByTestId("book-s-4");
+  await expect(s4).toBeInViewport();
+  await page.goto(`./?${SRC}&u=stats2:U06`);
+  await page.getByTestId("unit-book").click();
+  await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId("unit-page")).toBeVisible();
+});
+
+// 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。
+// 想定する故障：教科書を読めないと路線図まで出ない。
+test("教科書を読めないときは入口だけ出ず、路線図はそのまま", async ({ page }) => {
+  await serve(page, null);
+  await page.goto(`./?${SRC}`);
+  await expect(page.getByTestId("route")).toBeVisible();
+  await expect(page.getByTestId("route-book")).toHaveCount(0);
+});

@@ -9,6 +9,7 @@ import { GlanceRoot, WithGlance } from "./Glance";
 import Library from "./Library";
 import Route, { rememberStation } from "./Route";
 import UnitPage from "./UnitPage";
+import BookPage from "./BookPage";
 import RelationMap from "./RelationMap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Detail, { name } from "./Detail";
@@ -17,7 +18,7 @@ import PathList from "./PathList";
 import Search from "./Search";
 import { Button, ErrorText, Experiment, FullView, Muted, Sheet, subText } from "@math-lab/ui";
 import st from "./App.module.css";
-import { learnOrder, load, pairOpen, routeOf, trace, type Network } from "./data";
+import { chapterOfUnit, learnOrder, load, loadBook, pairOpen, routeOf, trace, type Book, type Network } from "./data";
 import { Header, Icon, PageBack } from "./Shell";
 import { fromUrl, toUrl, type Layout, type Tab, type View } from "./urlState";
 
@@ -64,6 +65,9 @@ function useUrlState() {
   const [unit, setUnitRaw] = useState<string | null>(init.unit);
   // 関係図のページで選んでいる語（?m=。issue 599）
   const [pick, setPickRaw] = useState<string | null>(init.pick);
+  // 教科書の章と節（?b=・?bs=。読む入口。stats2-course の issue 717）
+  const [book, setBookRaw] = useState<string | null>(init.book);
+  const [bsec, setBsec] = useState<string | null>(init.bsec);
   const push = useRef(false);
   const setSel = (id: string | null, replace = false) => {
     push.current = !replace;
@@ -81,7 +85,10 @@ function useUrlState() {
     setTabRaw(id ? "lab" : "explore");
   };
   useEffect(() => {
-    const p = toUrl({ sel, view, exp, q, cards, group, layout, tab, unit, pick }, new URLSearchParams(location.search));
+    const p = toUrl(
+      { sel, view, exp, q, cards, group, layout, tab, unit, pick, book, bsec },
+      new URLSearchParams(location.search),
+    );
     const url = `${location.pathname}?${p.toString()}`.replace(/\?$/, "");
     if (url === `${location.pathname}${location.search}`) return;
     // 概念のページとして開いた所は、履歴に印（page）を残す（戻る・進むで、また全画面のページで開く。issue 596）
@@ -89,7 +96,7 @@ function useUrlState() {
     if (push.current) history.pushState({ app: true }, "", url);
     else history.replaceState(history.state, "", url);
     push.current = false;
-  }, [sel, view, exp, q, cards, group, layout, tab, unit, pick]);
+  }, [sel, view, exp, q, cards, group, layout, tab, unit, pick, book, bsec]);
   useEffect(() => {
     // 「戻る」：URL から全部の項目を、書き込みと同じ定義で戻す
     const back = () => {
@@ -104,6 +111,8 @@ function useUrlState() {
       setTabRaw(s.exp ? "lab" : "explore");
       setUnitRaw(s.unit);
       setPickRaw(s.pick);
+      setBookRaw(s.book);
+      setBsec(s.bsec);
     };
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
@@ -118,7 +127,17 @@ function useUrlState() {
   };
   /** 関係図で語を選ぶ（それだけでは履歴に積まない。選びなおすたびに戻るが増えない） */
   const setPick = (id: string | null) => setPickRaw(id);
+  /** 教科書の章を開く（履歴に積む）。節を選ぶのは同じページの中なので積まない */
+  const setBook = (b: string | null, replace = false) => {
+    push.current = !replace;
+    setBookRaw(b);
+    setBsec(null);
+  };
   return {
+    book,
+    setBook,
+    bsec,
+    setBsec,
     pick,
     setPick,
     sel,
@@ -147,8 +166,16 @@ export default function App() {
   // 詳しくの段（少し・半分・全部）。別の概念を選ぶと「少し」から
   const [searchOpen, setSearchOpen] = useState(false);
   const [net, setNet] = useState<Network | null>(null);
+  const [bookData, setBookData] = useState<Book | null>(null);
+  useEffect(() => {
+    loadBook().then(setBookData); // なくても、読めなくても、ほかの画面はそのまま
+  }, []);
   const [errors, setErrors] = useState<string[]>([]);
   const {
+    book: bookCh,
+    setBook,
+    bsec,
+    setBsec,
     pick,
     setPick,
     sel,
@@ -419,6 +446,7 @@ export default function App() {
               unitHere.current = true;
               setUnit(u);
             }}
+            onBook={bookData ? () => setBook("toc") : undefined}
           />
         ) : !sel && group && !mapCat ? (
           // ライブラリ（issue 601）：分類を押すとその場で開く（開き閉じは履歴を積まない）。開いた分類は ?g=分類
@@ -489,12 +517,34 @@ export default function App() {
             id={unit}
             onConcept={openPage}
             onExperiment={(x) => setExp(x)}
+            chapter={chapterOfUnit(bookData, unit.replace(/^[\w-]+:/, ""))}
+            onChapter={(c) => {
+              setUnit(null); // 単元のページから章へ（戻ると単元のページ）
+              setBook(c);
+            }}
             onClose={() => {
               // 路線図から開いたものは履歴を1つ戻して閉じる。共有の URL で直接開いたものは置き換えて路線図に
               if (unitHere.current) {
                 unitHere.current = false;
                 history.back();
               } else setUnit(null, true);
+            }}
+          />
+        ) : null}
+        {bookCh && bookData && !sel && !exp && !unit ? (
+          <BookPage
+            book={bookData}
+            net={net}
+            chapter={bookCh}
+            section={bsec}
+            onChapter={(c) => setBook(c)}
+            onSection={setBsec}
+            onConcept={openPage}
+            onUnit={(u) => setUnit(u.includes(":") ? u : `${bookData.course}:${u}`)}
+            onClose={() => {
+              // アプリの中で開いたものは履歴を1つ戻す。共有の URL で直接開いたものは置き換えて路線図へ（画面の原則 3）
+              if ((history.state as { app?: boolean } | null)?.app) history.back();
+              else setBook(null, true);
             }}
           />
         ) : null}
