@@ -169,7 +169,8 @@ test("もう一度予測する：未選択に戻り、同じ試行の中では�
   // 同じ試行の中：つまみを動かして戻すと、同じ標本から数え直すので値は同じ
   const before = await x.getByTestId("sv-got-2").locator("b").textContent();
   await dragTo(page, x.getByTestId("sv-n"), "min");
-  await expect(x.getByTestId("sv-got-2")).not.toHaveText(new RegExp(`^.*${before!.replace(".", "\\.")}理論`));
+  // つまみが動いたことは世帯の数で見る（中心の値は丸めると n＝20 でも同じになりうる。2026-12-05 の CI で中心15が重なって落ちた）
+  await expect(x.getByTestId("sv-got-2")).toContainText("20 世帯");
   for (let i = 0; i < 7; i++) await x.getByTestId("sv-n").press("ArrowRight"); // 20 → 160
   await expect(x.getByTestId("sv-got-2").locator("b")).toHaveText(before!);
   // 再挑戦：予測は未選択、種は新しい
