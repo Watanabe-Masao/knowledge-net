@@ -28,7 +28,15 @@ export function FullView({ title, label, onClose, children, aside }: Props) {
       return;
     }
     setClosing(true);
-    setTimeout(onClose, tokenMs("--dur", 200));
+    // 閉じたあとも同じ面が残る（教科書の章の ← は、履歴を戻って目次に替わる）ときは、消えかけの形を戻す。
+    // 戻さないと、透明の面が画面を覆って何も押せなくなった（stats2-course の issue 721。渡辺さん 2026-12-05「戻ると画面が固まります」）
+    setTimeout(
+      () => {
+        onClose();
+        setClosing(false);
+      },
+      tokenMs("--dur", 200),
+    );
   };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {

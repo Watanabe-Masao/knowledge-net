@@ -135,6 +135,29 @@ test("教科書：概念へ寄り道して戻ると、離れたときの所に�
   await expect.poll(() => body.evaluate((e) => e.parentElement!.scrollTop)).toBeLessThan(top0 - 100);
 });
 
+// 確かめる対象：章の ← で目次へ、目次の ← で路線図へ戻り、もう一度「教科書で読む」で開ける。どの段でも画面が押せる。
+// 想定する故障：← の閉じる動きのあとも同じ面が残る（章 → 目次）と、透明になった面が画面を覆って何も押せない
+//   （iPhone で「戻ると画面が固まります」。stats2-course の issue 721。渡辺さん 2026-12-05）。
+// 見つけ方：各段で次の物を押す（覆われていれば押せずに落ちる）。検出の確かめ（2026-12-05）：FullView で閉じる形を戻さないと、目次の章を押せずに落ちた
+test("教科書：章の ← で目次、目次の ← で路線図。もう一度開ける（透明の面が残らない）", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  await page.getByTestId("book-ch-CH-08").click();
+  await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
+  const back = page.getByTestId("fullview").getByRole("button").first();
+  await back.click();
+  await page.getByTestId("book-ch-CH-08").click({ timeout: 3000 });
+  await back.click();
+  await page.getByTestId("book-ch-CH-08").click({ timeout: 3000 }); // 目次からもう一度
+  await back.click();
+  await back.click();
+  await expect(page.getByTestId("fullview")).toHaveCount(0);
+  await page.getByTestId("route-book").click({ timeout: 3000 });
+  await expect(page.getByTestId("book-toc")).toBeVisible();
+});
+
 // 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。
 // 想定する故障：教科書を読めないと路線図まで出ない。
 test("教科書を読めないときは入口だけ出ず、路線図はそのまま", async ({ page }) => {
