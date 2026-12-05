@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   createRandom,
   normal,
+  normalCdf,
   popDensity,
   popMoments,
   sampleMean,
@@ -116,8 +117,12 @@ function windowOf(pop: Population, n = 1): { win: [number, number]; bins: number
     ticks: [lo, th.mean, th.mean + span / 2],
   };
 }
-/** 山の形の言葉（理論の歪度で決める：|歪度|＜0.5 なら左右対称に近い。予測の題は n＝30 だけを聞く） */
-const shapeOf = (pop: Population, n: number): string => (Math.abs(xbarTheory(pop, n).skew) < 0.5 ? SYM : SKEW);
+/** ② 教材上の設定値：左右対称に近いと見る歪度の目安（文の 0.5 もここから。stats2-course の issue 698） */
+const SKEW_OK = 0.5;
+/** ④ 計算結果：正規分布で平均±2×標準偏差に入る割合（0.954） */
+const COV2 = normalCdf(2) - normalCdf(-2);
+/** 山の形の言葉（理論の歪度で決める：|歪度|＜SKEW_OK なら左右対称に近い。予測の題は n＝30 だけを聞く） */
+const shapeOf = (pop: Population, n: number): string => (Math.abs(xbarTheory(pop, n).skew) < SKEW_OK ? SYM : SKEW);
 
 /** n 人の平均を何組も起こす（種つき。100 組以上は 10 回に分けて続けて起こし、山が積み上がるのを見せる） */
 /** commonSd を渡すと組の全員に同じ上乗せ、eachSd を渡すと1人ずつ別々の上乗せ（どちらも標準偏差がその値の正規分布）が加わる（反例：同じ時刻に並んだ n 人と、ばらばらに選んだ n 人） */
@@ -641,7 +646,7 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
         ? [
             "n 人の平均は、n 人分の値を足して n で割った数。1人1人は独立に取るので、大きい値の人と小さい値の人が1組の中で混ざり、片側の偏りが打ち消し合う",
             Math.abs(sk1) > 1e-9
-              ? `山の左右の偏り（歪度。0 なら左右対称、正なら右に長い）は、平均すると 1÷√n に小さくなる。1人分の歪度が ${r2(sk1)} なら、30 人の平均では ${r2(sk1)}÷√30＝${r2(sk1 / Math.sqrt(30))}。歪度が 0.5 より小さければ、左右対称に近いと見る（ここでの目安）`
+              ? `山の左右の偏り（歪度。0 なら左右対称、正なら右に長い）は、平均すると 1÷√n に小さくなる。1人分の歪度が ${r2(sk1)} なら、30 人の平均では ${r2(sk1)}÷√30＝${r2(sk1 / Math.sqrt(30))}。歪度が ${SKEW_OK} より小さければ、左右対称に近いと見る（ここでの目安）`
               : `${theme.name}は1人分の山がもともと左右対称（歪度 0）なので、歪度では変化が見えない。変わるのは山の形そのもの（${pop.shape === "die" ? "平らな形" : "2つの山"}が、真ん中が高い1つの山になる）`,
             "だから、1人分の値の分布の形によらず、n を大きくすると平均の分布は左右対称の山（正規分布）に近づく。これが中心極限定理",
             "変わるのは平均の分布だけ。1人分の値の分布（図の上の山）は、何人調べても元の形のまま",
@@ -651,7 +656,7 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
           ? [
               "n 人分の値の和の期待値は、1人分の期待値 μ を n 個足した nμ。平均は和を n で割るので、期待値は nμ÷n＝μ（E(X̄)＝μ）",
               "これは n によらない。n を変えても、真ん中はいつも μ",
-              ...(pm.skew > 0.5
+              ...(pm.skew > SKEW_OK
                 ? [
                     `μ は1人分の山のいちばん高い所（最も多い値）とは限らない。${theme.name}のように右に長い分布では、いちばん多いのは小さい値でも、平均 μ＝${v(pm.mean)} は右に寄る`,
                   ]
@@ -661,9 +666,9 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
           : form === "cover"
             ? [
                 "30 人の平均の分布は、中心極限定理で正規分布に近い（形の問い）",
-                "正規分布では、平均±2×標準偏差の中に約 95.4% が入る（標準正規分布で P(−2≦Z≦2)＝0.954）",
+                `正規分布では、平均±2×標準偏差の中に約 ${r1(COV2 * 100)}% が入る（標準正規分布で P(−2≦Z≦2)＝${COV2.toFixed(3)}）`,
                 `30 人の平均の分布の標準偏差は標準誤差 σ÷√30＝${v(thB.se)}（σ は1人分の値の標準偏差）。だから μ±2×標準誤差に、100 組あたり約 95 組が入る`,
-                `この母集団では正確には 100 組あたり ${r1(100 * cov)} 組。正規分布の 95.4 組と少し違うのは、30 人ではまだ山が正規分布とぴったり同じではないから${pop.shape === "die" || pop.shape === "bern" ? "（さいころ・0か1の平均は、とびとびの値しかとらないことも）" : ""}`,
+                `この母集団では正確には 100 組あたり ${r1(100 * cov)} 組。正規分布の ${r1(COV2 * 100)} 組と少し違うのは、30 人ではまだ山が正規分布とぴったり同じではないから${pop.shape === "die" || pop.shape === "bern" ? "（さいころ・0か1の平均は、とびとびの値しかとらないことも）" : ""}`,
                 "母集団が正規分布でなくても、n が大きければこれが使える。これが、標本平均から母集団の平均の幅を見積もる（区間推定）の土台",
               ]
             : form === "width"
@@ -676,7 +681,7 @@ export function XbarQ({ def, item, seed, onBack, form }: QProps & { form: XbarFo
               : [
                   "平均の散らばり（標準誤差）は σ÷√n。人数を m 倍にすると √m で割る",
                   "3分の1にしたいなら √m＝3、つまり m＝9。10 人なら 90 人にする",
-                  "3倍の人数では 1÷√3≒0.58 倍、6倍では 1÷√6≒0.41 倍までしか小さくならない",
+                  `3倍の人数では 1÷√3≒${r2(1 / Math.sqrt(3))} 倍、6倍では 1÷√6≒${r2(1 / Math.sqrt(6))} 倍までしか小さくならない`,
                   "題の問いへの答え：散らばりを3分の1にするには、人数を9倍にする。精度を上げるには、人数を2乗で増やす必要がある",
                 ];
     const title =
@@ -896,15 +901,18 @@ export function XbarPopQ({ def, item, seed, onBack }: QProps) {
   } else {
     const need = def.themes
       .map((t) => ({ t, sk: Math.abs(popMoments(t.population).skew) }))
-      .filter((x) => x.sk > 0.5)
-      .map((x) => `${x.t.name}（1人分の歪度 ${r2(x.sk)}）は n＞(${r2(x.sk)}÷0.5)²＝${r2((x.sk / 0.5) ** 2)}`);
+      .filter((x) => x.sk > SKEW_OK)
+      .map(
+        (x) => `${x.t.name}（1人分の歪度 ${r2(x.sk)}）は n＞(${r2(x.sk)}÷${SKEW_OK})²＝${r2((x.sk / SKEW_OK) ** 2)}`,
+      );
     body = (
       <section className={s.card} data-testid="xbar-reason">
         <p className={s.h}>なぜ近づき方が違う？</p>
         <ol className={s.steps}>
           <li>n 人の平均の歪度は、1人分の歪度÷√n。元の偏りが強いほど、同じ n でも偏りが残る</li>
           <li>
-            歪度が 0.5 より小さくなる（左右対称に近いと見る目安）には、{need.join("、") || "どのテーマも n＝1 から"}
+            歪度が {SKEW_OK} より小さくなる（左右対称に近いと見る目安）には、
+            {need.join("、") || "どのテーマも n＝1 から"}
           </li>
           <li>
             歪度だけでは形は決まらない。2つの売場の客のような二山は歪度 0 でも、n が小さいと山が2つ以上に見える（n＝2
@@ -1176,7 +1184,9 @@ export function XbarBreakQ({
             1）に近づく。同じ時刻の n 人では標準偏差が √((σ²＋nτ²)÷(σ²＋τ²)) で、n を増やすほど 1
             から離れて広がり、標準正規分布に近づかない
           </li>
-          <li>独立だと思って σ₁÷√n で幅を見積もると、幅を狭く見すぎる（μ±2×標準誤差に 95% も入らない）</li>
+          <li>
+            独立だと思って σ₁÷√n で幅を見積もると、幅を狭く見すぎる（μ±2×標準誤差に {r1(COV2 * 100)}% も入らない）
+          </li>
           <li>
             題の問いへの答え：同じ時刻に並んだ人を平均すると、人数を増やしても散らばりは σ₁÷√n
             まで縮まない。値どうしが独立でないので、中心極限定理の条件が成り立たない
