@@ -6,13 +6,22 @@ import { createPortal } from "react-dom";
 import { reduced, tokenMs } from "./motion";
 import s from "./FullView.module.css";
 
-type Props = { title: ReactNode; label: string; onClose: () => void; children: ReactNode; aside?: ReactNode };
+type Props = {
+  title: ReactNode;
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+  aside?: ReactNode;
+  /** ← で同じ面の前の段へ戻る（教科書の章 → 目次）。あれば閉じる動きを出さずにこれを呼ぶ。閉じる動きで後ろの画面が一瞬見えてから
+   *  前の段が出ると、来た道が追えない（画面の原則 11。stats2-course の issue 721） */
+  onBack?: () => void;
+};
 
 /** 重ねて開いた全面のページ（上が最後）。Esc で閉じるのはいちばん上の1枚だけ（教科書の上にラボを開いて Esc で、教科書まで閉じた。
  *  stats2-course の issue 717。2026-12-05） */
 const open: object[] = [];
 
-export function FullView({ title, label, onClose, children, aside }: Props) {
+export function FullView({ title, label, onClose, children, aside, onBack }: Props) {
   const [closing, setClosing] = useState(false);
   const me = useRef({});
   useEffect(() => {
@@ -23,6 +32,10 @@ export function FullView({ title, label, onClose, children, aside }: Props) {
   }, []);
   const close = () => {
     if (closing) return;
+    if (onBack) {
+      onBack();
+      return;
+    }
     if (reduced()) {
       onClose();
       return;

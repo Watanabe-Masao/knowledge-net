@@ -138,7 +138,7 @@ test("教科書：概念へ寄り道して戻ると、離れたときの所に�
 // 確かめる対象：章の ← で目次へ、目次の ← で路線図へ戻り、もう一度「教科書で読む」で開ける。どの段でも画面が押せる。
 // 想定する故障：← の閉じる動きのあとも同じ面が残る（章 → 目次）と、透明になった面が画面を覆って何も押せない
 //   （iPhone で「戻ると画面が固まります」。stats2-course の issue 721。渡辺さん 2026-12-05）。
-// 見つけ方：各段で次の物を押す（覆われていれば押せずに落ちる）。検出の確かめ（2026-12-05）：FullView で閉じる形を戻さないと、目次の章を押せずに落ちた
+// 見つけ方：各段で次の物を押す（覆われていれば押せずに落ちる）。章の ← の直後に面が消えかけていないか。検出の確かめ（2026-12-05）：FullView で閉じる形を戻さないと、目次の章を押せずに落ちた
 test("教科書：章の ← で目次、目次の ← で路線図。もう一度開ける（透明の面が残らない）", async ({ page }) => {
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -148,6 +148,8 @@ test("教科書：章の ← で目次、目次の ← で路線図。もう一�
   await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
   const back = page.getByTestId("fullview").getByRole("button").first();
   await back.click();
+  // 章の ← は面を閉じずに目次へ（閉じる動きで後ろの路線図が一瞬見えない。原則 11）
+  expect(await page.getByTestId("fullview").evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
   await page.getByTestId("book-ch-CH-08").click({ timeout: 3000 });
   await back.click();
   await page.getByTestId("book-ch-CH-08").click({ timeout: 3000 }); // 目次からもう一度
