@@ -38,35 +38,41 @@ test("教科書：路線図から目次 → 第8章。ラボなしで読め、�
   const ch = page.getByTestId("book-chapter-CH-08");
   await expect(ch.getByTestId("book-goal")).toContainText("中央値");
   await expect(ch.getByTestId("book-goal")).toContainText("平均");
-  await expect(ch.locator("section[data-testid^=book-s-]")).toHaveCount(5);
+  await expect(ch.locator("section[data-testid^=book-s-]")).toHaveCount(11);
+  await expect(ch.getByTestId("book-s-mean").locator("h2")).toContainText("8.2");
+  // 節の終わりの「次：」で次の節へ（読む流れ。stats2-course の issue 719）
+  await ch.getByTestId("book-next-s-summary").click();
+  await expect(ch.getByTestId("book-s-mean")).toBeInViewport();
   await expect(ch.getByTestId("book-fig-FIG-U06-concept")).toBeVisible();
   await expect(ch.locator(".katex").first()).toBeAttached();
   expect(await page.locator("iframe").count()).toBe(0); // ラボは押すまで読み込まない
   const w = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(w).toBeLessThanOrEqual(390);
-  // 例題の節へ進み、ラボを開いて閉じる
-  const s4 = ch.getByTestId("book-s-4");
+  // 中央値の節へ進み、ラボ（任意）を開いて閉じる
+  const s4 = ch.getByTestId("book-s-median");
   await s4.scrollIntoViewIfNeeded();
   const lab = s4.getByTestId("book-lab");
   const open = lab.getByRole("button");
+  await open.scrollIntoViewIfNeeded();
   expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  const before = await s4.evaluate((e) => e.getBoundingClientRect().top);
+  const before = await lab.evaluate((e) => e.getBoundingClientRect().top);
   await open.click();
   await expect(page.frameLocator("iframe").getByTestId("stub-lab")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("iframe")).toHaveCount(0);
-  const after = await s4.evaluate((e) => e.getBoundingClientRect().top);
+  const after = await lab.evaluate((e) => e.getBoundingClientRect().top);
   expect(Math.abs(after - before)).toBeLessThan(2);
 });
 
-// 確かめる対象：節の印つきの URL で開くとその節から読め、単元のページから章へ行き来できる（原稿は1つで、章と単元の両方から読む）。
-// 想定する故障：?bs を読まない・単元のページに章への入口がない・章から戻ると単元のページを失う。
+// 確かめる対象：節の印つきの URL で開くとその節から読め、前に公開した印（s-4）も章の moved で今の節へ送られる。単元のページから章へ行き来できる。
+// 想定する故障：?bs を読まない・節を名前の印に替えて前の URL が切れる（stats2-course の issue 719 の R-01）・単元のページに章への入口がない・章から戻ると単元のページを失う。
 test("教科書：節の URL で直接開き、単元 U06 のページから章へ行き、戻ると単元のページ", async ({ page }) => {
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-quantile`);
+  await expect(page.getByTestId("book-s-quantile")).toBeInViewport();
   await page.goto(`./?${SRC}&b=CH-08&bs=s-4`);
-  const s4 = page.getByTestId("book-s-4");
-  await expect(s4).toBeInViewport();
+  await expect(page.getByTestId("book-s-median")).toBeInViewport();
   await page.goto(`./?${SRC}&u=stats2:U06`);
   await page.getByTestId("unit-book").click();
   await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
