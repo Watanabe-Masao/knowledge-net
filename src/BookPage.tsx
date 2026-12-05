@@ -44,7 +44,13 @@ export default function BookPage(p: Props) {
     p.book.title
   );
   return (
-    <FullView label="教科書" title={title} onClose={p.onClose}>
+    <FullView
+      label="教科書"
+      title={title}
+      onClose={p.onClose}
+      // 章の ← は、アプリの中で来た所（目次・単元のページ）へ履歴を戻る。面は閉じずに中身だけ替わる。共有の URL で直接開いた章は閉じる
+      onBack={ch && (history.state as { app?: boolean } | null)?.app ? () => history.back() : undefined}
+    >
       {ch ? <Chapter {...p} ch={ch} onActive={setActive} /> : <Toc {...p} />}
     </FullView>
   );

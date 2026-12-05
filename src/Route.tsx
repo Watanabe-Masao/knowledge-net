@@ -55,12 +55,13 @@ export default function Route({
   // 描く前に（次の画面が大きさを測る前に）戻す
   // 上に全面の面が開いている間は送らない。概念から教科書へ戻ると、ここが描き直されて後ろのページを送り、
   // iOS では上の面が指で動かなくなった（stats2-course の issue 721 の QD-03。渡辺さん 2026-12-05「戻ると画面が固まります」）。面を閉じたときに送る
+  // 面が開くときは、後ろのページをそのまま置く（上へ送ると、面を閉じる動きの間に路線図の頭が見えてから駅へ跳んだ）
   useLayoutEffect(() => {
     if (covered) return;
     if (here) document.querySelector(`[data-testid="route-st-${here}"]`)?.scrollIntoView({ block: "center" });
-    // 路線図を離れたら、次の画面（関係図・ライブラリ）はページの上から（路線図で送った分を持ち越さない）
-    return () => scrollTo(0, 0);
   }, [here, covered]);
+  // 路線図を離れたら、次の画面（関係図・ライブラリ）はページの上から（路線図で送った分を持ち越さない）
+  useLayoutEffect(() => () => scrollTo(0, 0), []);
   const name = (id: string) => net.concepts.get(id)!.name;
   const bands = useMemo(() => bandsOf(net), [net]);
   const tintOf = (cat?: string) => bands.find((b) => b.id === bandOfCat(bands, cat ?? ""))?.tint ?? "--ink-3";
