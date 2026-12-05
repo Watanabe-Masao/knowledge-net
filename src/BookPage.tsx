@@ -101,6 +101,13 @@ function Toc({ book, onChapter }: Props) {
   );
 }
 
+// 節へ送るのは、読む面（FullView の本文）の scrollTop だけ。scrollIntoView は先祖の面とページ全体も送り、
+// iOS では、概念のページから戻った直後に後ろのページが送られて、読む面が指で動かなくなった（stats2-course の issue 721 の QD-03。渡辺さん 2026-12-05「戻ると画面が固まります」）
+const GAP = 8; // 節の見出しの上に残す余白（.section の scroll-margin-top と同じ）
+function toSection(box: HTMLElement, el: HTMLElement, off: number) {
+  box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top + off;
+}
+
 function Chapter({
   ch,
   net,
@@ -118,14 +125,12 @@ function Chapter({
     // 前に公開した節の印は、章の moved で今の節へ送る（stats2-course の issue 719 の R-01）
     const to = section ? (ch.moved?.[section] ?? section) : null;
     const el = to ? document.getElementById(`book-${to}`) : null;
-    if (!el) return;
-    el.scrollIntoView({ block: "start" });
+    const box = art.current?.parentElement;
+    if (!el || !box) return;
     const pos = loadPos(); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
-    if (pos && pos.ch === ch.id && pos.sec === to) {
-      const box = art.current?.parentElement;
-      if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top + pos.off;
-      savePos({ ch: "", sec: "", off: 0 });
-    }
+    const back = pos && pos.ch === ch.id && pos.sec === to;
+    toSection(box, el, back ? pos!.off : -GAP);
+    if (back) savePos({ ch: "", sec: "", off: 0 });
   }, [ch.id, section]); // eslint-disable-line react-hooks/exhaustive-deps
   // 今読んでいる節：スクロールの面の上端の少し下の線を最後に越えた節。最後まで送ったら最後の節（QD-02）
   useEffect(() => {
@@ -177,6 +182,11 @@ function Chapter({
     }
     go();
   };
+  const jump = (id: string) => {
+    const box = art.current?.parentElement,
+      el = document.getElementById(`book-${id}`);
+    if (box && el) toSection(box, el, -GAP);
+  };
   const onConcept = (id: string) => leave(() => goConcept(id));
   const onUnit = (id: string) => leave(() => goUnit(id));
   const concepts = (ch.teaches ?? []).flatMap((id) => {
@@ -202,7 +212,7 @@ function Chapter({
                 onClick={(e) => {
                   e.preventDefault();
                   onSection(s.id);
-                  document.getElementById(`book-${s.id}`)?.scrollIntoView({ block: "start" });
+                  jump(s.id);
                 }}
               >
                 {s.no ?? i + 1} {s.title}
@@ -226,7 +236,7 @@ function Chapter({
               onClick={() => {
                 const n = ch.sections![i + 1]!;
                 onSection(n.id);
-                document.getElementById(`book-${n.id}`)?.scrollIntoView({ block: "start" });
+                jump(n.id);
               }}
               data-testid={`book-next-${s.id}`}
             >
