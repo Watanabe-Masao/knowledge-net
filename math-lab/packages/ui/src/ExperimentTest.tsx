@@ -21,7 +21,7 @@ import {
   type TestOne,
   type TestSpec,
 } from "@math-lab/engine";
-import { FoundContext, LabShell, r2 } from "./labParts";
+import { FoundContext, LabShell, PCT_EDGE, r2 } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { haptic, reduced } from "./motion";
@@ -108,7 +108,7 @@ const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 const pct0 = (p: number) => `${Math.round(p * 100)}%`;
 /** p 値の出し方：0 に丸めない・境目（0.05）の近くで丸めて判定と食い違って見せない（⑦ の 2） */
 const pFmt = (p: number) =>
-  p >= 0.1 ? p.toFixed(2) : p >= 0.045 && p <= 0.055 ? p.toFixed(4) : p >= 0.001 ? p.toFixed(3) : "0.001 未満";
+  p >= 0.1 ? p.toFixed(2) : p >= 0.045 && p <= 0.055 ? p.toFixed(4) : p >= PCT_EDGE ? p.toFixed(3) : `${PCT_EDGE} 未満`;
 /** 目安の範囲の % は小数1けたにそろえる（69%〜74.5% のように桁が混ざらない） */
 const pct1 = (p: number) => `${(p * 100).toFixed(1)}%`;
 

@@ -21,7 +21,7 @@ import {
   updatePath,
   chainPath,
 } from "@math-lab/engine";
-import { FoundContext, Keys, LabShell } from "./labParts";
+import { FoundContext, Keys, LabShell, PCT_EDGE } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
@@ -31,7 +31,7 @@ import { bandLine, fmt, fmtP, useRuns, VerdictHead } from "./probParts";
 
 /** 道すじの値：0.01 より小さい値は有効数字2桁（0.0045）、0.001 未満は丸めて 0 に見せない */
 const fmtPath = (v: number) =>
-  v > 0 && v < 0.001 ? "0.001 未満" : v < 0.01 ? String(Number(v.toPrecision(2))) : fmtP(v);
+  v > 0 && v < PCT_EDGE ? `${PCT_EDGE} 未満` : v < 0.01 ? String(Number(v.toPrecision(2))) : fmtP(v);
 
 export type BayesTheme = { id: string; name: string; icon?: string; unit: string; item?: string; story?: string };
 type CatalogItem = {
@@ -85,6 +85,12 @@ const PRIOR = 0.02,
   SENS = 0.8,
   FP = 0.1;
 const TARGET = 0.5; // target：1回陽性で病気の確率をこの値以上に
+/** ③ 実験条件：target の選び肢（偽陽性率の上限）と break の選び肢の境目。文の数はここから出す（stats2-course の issue 698） */
+const TARGET_CHOICES = [0.05, 0.016, 0.002] as const;
+const BREAK_CUTS = [0.5, 0.3] as const;
+const BREAK_LABELS = [`${BREAK_CUTS[0]} 以上`, `${BREAK_CUTS[1]}〜${BREAK_CUTS[0]}`, `${BREAK_CUTS[1]} 未満`] as const;
+const breakChoice = (v: number) =>
+  v >= BREAK_CUTS[0] ? BREAK_LABELS[0] : v >= BREAK_CUTS[1] ? BREAK_LABELS[1] : BREAK_LABELS[2];
 const UPD_CHOICES = [0.28, 0.57, 0.99]; // update：予測の選び肢（理論は 0.566）
 
 export function BayesQ({
@@ -206,8 +212,8 @@ export function BayesQ({
         };
       }
       case "target": {
-        const cs = ["約 0.05", "約 0.016", "約 0.002"];
-        const vals = [0.05, 0.016, 0.002];
+        const vals: number[] = [...TARGET_CHOICES];
+        const cs = vals.map((v) => `約 ${v}`);
         const near = vals.reduce((a, b) => (Math.abs(b - bound) < Math.abs(a - bound) ? b : a));
         return {
           ask: `有病率 ${PRIOR}・感度 ${SENS} の検査で、1回陽性の人が病気である確率を ${TARGET} 以上にしたい（今の偽陽性率 ${FP} では約 ${fmt(updatePath(PRIOR, SENS, FP, [true])[1]!, 2)}）。偽陽性率をいくつ以下にすればよい？ 上限に近いものは？`,
@@ -216,11 +222,11 @@ export function BayesQ({
         };
       }
       case "break": {
-        const cs = ["0.5 以上", "0.3〜0.5", "0.3 未満"];
+        const cs: string[] = [...BREAK_LABELS];
         return {
           ask: `有病率 ${m.prior}・感度 ${m.sens}・偽陽性率 ${m.fp} の検査を、同じ人が2回受ける。病気でない人のうち、1回目に誤って陽性になった人が2回目も陽性になる確率（誤った陽性が2回目も続く確率）は ${m.repeat}。病気の人では2回が互いに影響しない。2回とも陽性の人が病気である確率は？`,
           choices: cs,
-          answer: corr0 >= 0.5 ? cs[0]! : corr0 >= 0.3 ? cs[1]! : cs[2]!,
+          answer: breakChoice(corr0),
         };
       }
     }
@@ -593,7 +599,7 @@ export function BayesQ({
             hi = (UPD_CHOICES[1]! + UPD_CHOICES[2]!) / 2;
           const miss = binomCdf(a.n, th, Math.ceil(lo * a.n) - 1) + binomSf(a.n, th, Math.floor(hi * a.n) + 1);
           notes.push(
-            `理論どおりでも、割合がほかの選び肢（約 0.28・約 0.99）の方に近く見えるのは、いまの ${a.n.toLocaleString()} 人で ${about(miss)}`,
+            `理論どおりでも、割合がほかの選び肢（約 ${UPD_CHOICES[0]}・約 ${UPD_CHOICES[2]}）の方に近く見えるのは、いまの ${a.n.toLocaleString()} 人で ${about(miss)}`,
           );
         }
         notes.push(
@@ -688,11 +694,11 @@ export function BayesQ({
         if (rep > m.sens + 1e-9)
           notes.push(`誤った陽性が2回目も続く確率が感度 ${m.sens} より大きいと、理論は1回陽性の値より小さい`);
         if (t.nC) {
-          const lo = 0.3;
+          const lo = BREAK_CUTS[1];
           notes.push(
             thC < lo
-              ? `理論どおりでも、続きやすい検査の割合が 0.3 以上に見えるのは、いまの ${t.nC.toLocaleString()} 人で ${about(binomSf(t.nC, thC, Math.ceil(lo * t.nC)))}`
-              : `誤った陽性が2回目も続く確率 ${fmt(rep, 1)} では、理論が 0.3 以上`,
+              ? `理論どおりでも、続きやすい検査の割合が ${lo} 以上に見えるのは、いまの ${t.nC.toLocaleString()} 人で ${about(binomSf(t.nC, thC, Math.ceil(lo * t.nC)))}`
+              : `誤った陽性が2回目も続く確率 ${fmt(rep, 1)} では、理論が ${lo} 以上`,
           );
         }
         notes.push("1回だけなら、どちらの検査も同じ");
@@ -809,7 +815,7 @@ export function BayesQ({
             `誤った陽性が2回目も続く確率が ${m.repeat} だと、病気でない人が2回とも陽性になるのは ${m.fp}×${m.repeat}＝${fmt(m.fp * m.repeat, 3)} に増える。2回とも陽性の人のうち病気は ${fmtP(corr0)} にしかならない`,
             "崩れているのは「病気かどうかを決めたもとで、2回の結果が互いに影響しない」という条件。1回ごとの偽陽性率は同じでも、2回目は新しい証拠にほとんどならない。2回の結果を別々の証拠として数えると、病気の確率を大きく見積もりすぎる",
             `誤った陽性が2回目も続く確率が ${m.fp}（偽陽性率と同じ）なら差は出ず、${m.sens}（感度と同じ）なら2回目は病気の人と病気でない人で同じ確率で陽性になるので何も教えない。それより大きいと1回陽性より下がる。1回だけなら差は出ない`,
-            `題の問いへの答え：0.3 未満（${fmtP(corr0)}）`,
+            `題の問いへの答え：${breakChoice(corr0)}（${fmtP(corr0)}）`,
           ];
       }
     })();

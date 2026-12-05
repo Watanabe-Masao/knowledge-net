@@ -16,6 +16,16 @@ import { haptic, reduced, useTween } from "./motion";
 import { STAGE_EVENT, useRunner } from "./runner";
 import s from "./Experiment.module.css";
 
+/** 確率を % で出すときの端（これより小さい・大きい値は「未満」「より大きい」で出す。stats2-course の issue 698） */
+export const PCT_EDGE = 0.001;
+/** 確率を小数第1位の % で出す。端は PCT_EDGE から文を作る（文に端の数を書き写さない） */
+export const pctEdge = (v: number, f: (x: number, d: number) => string) =>
+  v < PCT_EDGE
+    ? `${f(PCT_EDGE * 100, 1)}% 未満`
+    : v > 1 - PCT_EDGE
+      ? `${f((1 - PCT_EDGE) * 100, 1)}% より大きい`
+      : `${f(v * 100, 1)}%`;
+
 export const STAGES = ["予測", "実験", "観察", "考察", "応用", "比較"] as const;
 /** HTML の特別な文字を文字として出す（KaTeX が描けなかった式を、そのまま HTML として差し込まない。stats2-course issue 206） */
 export const escapeHtml = (t: string) =>

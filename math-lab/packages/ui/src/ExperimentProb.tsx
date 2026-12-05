@@ -90,6 +90,11 @@ const N_MAX = 12; // atleast：1組で振る回数の上限（1組は 12 回振�
 const RAIN = 0.3, // cond：雨の日の割合（予測で聞く条件）
   UMB_RAIN = 0.9, // 雨の日に傘
   UMB_DRY = 0.2; // 晴れの日に傘
+/** cond の「なぜ」で比べる雨の少ない町（③ 実験条件）。100 日の日数は RAIN・UMB_* から出す（stats2-course の issue 698） */
+const RAIN_LOW = 0.1;
+const dRain = Math.round(100 * RAIN),
+  dRU = Math.round(100 * RAIN * UMB_RAIN),
+  dDU = Math.round(100 * (1 - RAIN) * UMB_DRY);
 const RED = 2,
   BLUE = 3,
   ASK_K = 2; // urn：赤2・青3、2回目で聞く
@@ -684,8 +689,10 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         rows = [bandLine(`最初の ${nA} 回で少なくとも1回`, A.n, th)];
         note = `1/6 を ${nA} 回足すと ${frac(nA / 6)}${nA / 6 > 1 ? "（1 を超えるので確率ではない）" : `≒${fmt(nA / 6, 3)}`}。`;
         if (nA === ASK_N) {
-          const look = binomCdf(A.n, th, Math.floor(0.5 * A.n));
-          note += `理論どおりでも、いまの ${A.n.toLocaleString()} 組では、割合が 0.50 以下（約 0.48 の側）に見えることが ${about(look)} ある`;
+          // 選び肢の「約 v」と「約 1−v」のあいだで分ける（stats2-course の issue 698）
+          const cut = (th + (1 - th)) / 2;
+          const look = binomCdf(A.n, th, Math.floor(cut * A.n));
+          note += `理論どおりでも、いまの ${A.n.toLocaleString()} 組では、割合が ${cut.toFixed(2)} 以下（約 ${fmt(1 - th)} の側）に見えることが ${about(look)} ある`;
         }
         break;
       }
@@ -908,17 +915,17 @@ export function ProbQ({ def, item, seed, onBack, form, cx }: QProps & { form: Pr
         case "atleast":
           return [
             "「4 回のうち少なくとも1回 6」の余事象は「4 回とも 6 以外」",
-            "1回ごとの結果は互いに影響しないので、4 回とも 6 以外の確率は (5/6)⁴＝625/1296≒0.48",
-            "だから少なくとも1回は 1−(5/6)⁴≒0.52",
+            `1回ごとの結果は互いに影響しないので、4 回とも 6 以外の確率は (5/6)⁴＝625/1296≒${fmt((5 / 6) ** ASK_N)}`,
+            `だから少なくとも1回は 1−(5/6)⁴≒${fmt(atLeastOnce(1 / 6, ASK_N))}`,
             "1/6 を 4 回足した 4/6 は、2回以上 6 が出る場合を重ねて数えている（2回出た組は2回、3回出た組は3回）。足していくと 7 回で 1 を超える",
             `題の問いへの答え：${ch.answer}`,
           ];
         case "cond":
           return [
-            "100 日で考える。雨の日は 30 日で、そのうち傘の人を見かけるのは 27 日。晴れの日は 70 日で、そのうち傘の人を見かけるのは 14 日",
-            "傘の人を見かけた日は全部で 27＋14＝41 日。そのうち雨は 27 日なので、P(雨｜傘)＝27÷41≒0.66",
-            "P(傘｜雨)＝0.9 は雨の日（30 日）の中の割合、P(雨｜傘) は傘の人を見かけた日（41 日）の中の割合。分母が違う",
-            "雨の日が少ない町ほど、傘の人を見かけた日に占める晴れの日が多くなり、P(雨｜傘) は下がる（雨 10% なら 1/3）。もとの割合（事前確率）が効く（ベイズの定理）",
+            `100 日で考える。雨の日は ${dRain} 日で、そのうち傘の人を見かけるのは ${dRU} 日。晴れの日は ${100 - dRain} 日で、そのうち傘の人を見かけるのは ${dDU} 日`,
+            `傘の人を見かけた日は全部で ${dRU}＋${dDU}＝${dRU + dDU} 日。そのうち雨は ${dRU} 日なので、P(雨｜傘)＝${dRU}÷${dRU + dDU}≒${fmt(post(RAIN))}`,
+            `P(傘｜雨)＝${UMB_RAIN} は雨の日（${dRain} 日）の中の割合、P(雨｜傘) は傘の人を見かけた日（${dRU + dDU} 日）の中の割合。分母が違う`,
+            `雨の日が少ない町ほど、傘の人を見かけた日に占める晴れの日が多くなり、P(雨｜傘) は下がる（雨 ${Math.round(RAIN_LOW * 100)}% なら約 ${fmt(post(RAIN_LOW))}）。もとの割合（事前確率）が効く（ベイズの定理）`,
             `題の問いへの答え：${ch.answer}`,
           ];
         case "indep":

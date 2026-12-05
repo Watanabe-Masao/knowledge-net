@@ -35,7 +35,7 @@ import {
   withinProb,
   SCHOOL_SIZES,
 } from "@math-lab/engine";
-import { FoundContext, Keys, LabShell } from "./labParts";
+import { FoundContext, Keys, LabShell, pctEdge } from "./labParts";
 import { QuestionMenu, type MenuGroup } from "./ExperimentQuestion";
 import { FORM_NAMES } from "./questions/common";
 import { about } from "./QuestionParts";
@@ -1132,7 +1132,7 @@ export function SurveyQ({
   );
 
   function pct(v: number) {
-    return v < 0.001 ? "0.1% 未満" : v > 0.999 ? "99.9% より大きい" : `${fmt(v * 100, 1)}%`;
+    return pctEdge(v, fmt);
   }
   /** 2つの側の確率が等しくなる偏り（二分法） */
   function planCross() {

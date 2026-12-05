@@ -93,6 +93,11 @@ const BASE: Line = { kind: "line", n: 10, xmin: 0, xmax: 10, alpha: 0, beta: 1, 
 const SPREAD_B: Line = { ...BASE, sigma: 3 };
 const NULL_N = [10, 30];
 const CUT = 0.5;
+/** ② 教材上の設定値：有意水準（null の選び肢の「約 5%」と揺れの範囲の外に出る割合）。stats2-course の issue 698 */
+const ALPHA = 0.05;
+const AT = `${Math.round(ALPHA * 100)}%`;
+/** r2 の「なぜ」で並べる r の例（③ 実験条件） */
+const R2_EX = [0.7, 0.9] as const;
 /** 反例（break）の問いで聞く点の数（観察のつまみの始まり） */
 const CURVE_N0 = 10;
 /** B-01（決定係数）で見る r とその幅。文・選び肢・タイルはここから出す（stats2-course の issue 698） */
@@ -502,7 +507,7 @@ export function ScatterQ({
         // 選び肢はどれも数を持たせ、よくある誤り（r が半分）も入れる（公開前のレビュー 2026-12-02）。括弧のないものだけが答え、という形にしない（仮説検定の実験室の読み直し 2026-12-02）
         const c1 = `r は約 ${r2(mB)} に下がり、b の中央値は変わらない`,
           c2 = `r は半分の約 ${r2(mA / 2)} になり、b の中央値は変わらない`,
-          c3 = `r は約 ${r2(mA)} のまま、b の中央値が半分の約 0.5 になる`;
+          c3 = `r は約 ${r2(mA)} のまま、b の中央値が半分の約 ${BASE.beta / 2} になる`;
         return {
           ask: `${xL}（0〜10）を 10 点決め、${yL}の平均は傾き 1 の直線（${xL}が 1 増えると平均 1 増える）とする。直線のまわりの散らばり σ を ${BASE.sigma} から ${SPREAD_B.sigma} に2倍にすると、作った組の相関係数 r の中央値（いまは約 ${r2(mA)}）と、回帰直線の傾き b の中央値は？`,
           choices: [c1, c2, c3],
@@ -527,13 +532,13 @@ export function ScatterQ({
           answer: `約 ${Math.round(R2_R ** 2 * 100)}%`,
         };
       case "null": {
-        const c1 = "どちらも約 5%",
-          c2 = `10 点で約 ${Math.round(nullP[0]! * 100)}%、30 点で約 5%`,
+        const c1 = `どちらも約 ${AT}`,
+          c2 = `10 点で約 ${Math.round(nullP[0]! * 100)}%、30 点で約 ${AT}`,
           c3 = `10 点で約 ${Math.round(nullP[0]! * 100)}%、30 点で約 ${r2(nullP[1]! * 100)}%`;
         return {
           ask: `関係がない（独立な）2つの量を、10 日分（10 点）と 30 日分（30 点）ずつ取って相関係数 r を出すことを、何組もくり返す。|r| が ${CUT} 以上（${CUT} 以上か −${CUT} 以下）になる組の割合は？`,
           choices: [c1, c2, c3],
-          answer: nullP[1]! < nullP[0]! / 5 ? c3 : Math.abs(nullP[0]! - 0.05) < 0.02 ? c1 : c2,
+          answer: nullP[1]! < nullP[0]! / 5 ? c3 : Math.abs(nullP[0]! - ALPHA) < 0.02 ? c1 : c2,
         };
       }
       case "partial": {
@@ -761,8 +766,16 @@ export function ScatterQ({
               <p className={s.h}>
                 組ごとの r（上：σ＝{BASE.sigma}、下：σ＝{SPREAD_B.sigma}）
               </p>
-              <Hist xs={rs(A)} lo={0} hi={1} bins={40} mark={mA} label="σ＝1.5 の r の分かれ方" axis="r" />
-              <Hist xs={rs(Bc)} lo={0} hi={1} bins={40} mark={mB} label="σ＝3 の r の分かれ方" axis="r" />
+              <Hist xs={rs(A)} lo={0} hi={1} bins={40} mark={mA} label={`σ＝${BASE.sigma} の r の分かれ方`} axis="r" />
+              <Hist
+                xs={rs(Bc)}
+                lo={0}
+                hi={1}
+                bins={40}
+                mark={mB}
+                label={`σ＝${SPREAD_B.sigma} の r の分かれ方`}
+                axis="r"
+              />
             </section>
           </>
         );
@@ -1027,13 +1040,13 @@ export function ScatterQ({
         : together
           ? `。${bandX.length} 行のどれかが外に出るのは、最大で約 ${Math.round(
               anyOut(
-                bandX.map(() => 0.05),
+                bandX.map(() => ALPHA),
                 true,
               ) * 100,
             )}%`
           : `。${bandX.length} 行は別々に作るので、どれかが外に出るのは約 ${pct(
               anyOut(
-                bandX.map(() => 0.05),
+                bandX.map(() => ALPHA),
                 false,
               ),
             )}`;
@@ -1062,7 +1075,7 @@ export function ScatterQ({
           )}
           {band.length === 0 && bandX.length > 0 && (
             <>
-              {`理論どおりでも、作るたびに揺れる。いまの ${H.toLocaleString()} 組なら、ふつうはこの範囲（1行ごとに外に出るのは 5% 以下。正確な分布から${bandAll}）：`}
+              {`理論どおりでも、作るたびに揺れる。いまの ${H.toLocaleString()} 組なら、ふつうはこの範囲（1行ごとに外に出るのは ${AT} 以下。正確な分布から${bandAll}）：`}
               {bandX.map((l) => (
                 <span key={l} className={s.bandLine}>
                   {l}
@@ -1101,8 +1114,8 @@ export function ScatterQ({
           return [
             "決定係数 R² は「y のばらつき（平方和）のうち、回帰直線で説明できる割合」。残差の2乗の和を引いた残り",
             "単回帰（切片を含む最小二乗）では、R² は相関係数の2乗とどの組でもちょうど等しい",
-            "r＝0.5 なら R²＝0.25。半分そろっているように見えても、直線で説明できるのは4分の1",
-            "r＝0.7 で約 0.49、r＝0.9 で 0.81。r が小さい所では R² はずっと小さくなる",
+            `r＝${R2_R} なら R²＝${r2(R2_R ** 2)}。半分そろっているように見えても、直線で説明できるのは4分の1`,
+            `r＝${R2_EX[0]} で約 ${r2(R2_EX[0] ** 2)}、r＝${R2_EX[1]} で ${r2(R2_EX[1] ** 2)}。r が小さい所では R² はずっと小さくなる`,
             `題の問いへの答え：${ch.answer}`,
           ];
         case "null":
@@ -1119,7 +1132,7 @@ export function ScatterQ({
             "この実験では、アイスと事故は気温だけでつながるように作った。同じ気温の日どうしで見ると（気温を取り除くと）、残る相関は 0 のまわり。これを偏相関係数と呼ぶ",
             "ただし 30 日のデータでは、そろえた中の r も揺れる（上の目安）。統計で言えるのは「この 30 日では、気温を除いたあとの相関は 0 と区別できない」まで",
             "現実のデータでは、気温だけでつながるかは分からない。気温が共通の原因かどうか、ほかの変数がないかは、データの外の知識で考える（擬相関と呼ぶのは、その見立てのとき。一般には、z が x から y への途中の通り道のこともある）",
-            "題の問いへの答え：全体は正（約 0.8）、気温をそろえた中は 0 のまわり。全体の相関だけでは、アイスと事故が直接つながるかは分からない",
+            `題の問いへの答え：全体は正（約 ${confR.toFixed(1)}）、気温をそろえた中は 0 のまわり。全体の相関だけでは、アイスと事故が直接つながるかは分からない`,
           ];
         case "design":
           return [

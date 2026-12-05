@@ -98,6 +98,9 @@ const CAP_N = 5;
 const CAP_K = 6;
 const MV_LAMS = [1, 9];
 const APPLY_LAM = 6; // 2時間の枠（1時間に3件）
+/** ② 教材上の設定値：受けきれない枠の割合の上限（文の 5% もここから。stats2-course の issue 698） */
+const APPLY_TAIL = 0.05;
+const TAIL_T = `${Math.round(APPLY_TAIL * 100)}%`;
 const APPLY_C = [10, 11, 9]; // 境目の下（9 件：8.4%）を入れ、いちばん少ないものを見当で選べないようにする（⑦ の 3）
 const FINE = 3600;
 const DEFAULT_SPLIT = [0, 1, 2, 3, 4];
@@ -364,7 +367,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
     const pm = countPmf(slots(APPLY_LAM, FINE * 2), 40);
     let c = 0,
       cum = pm[0]!;
-    while (1 - cum > 0.05) cum += pm[++c]!;
+    while (1 - cum > APPLY_TAIL) cum += pm[++c]!;
     void cum;
     return c;
   })();
@@ -428,7 +431,7 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
       }
       case "apply":
         return {
-          ask: `窓口への問い合わせは 1時間に平均 ${APPLY_LAM / 2} ${unit}（時間帯によらず同じ割合で、互いに関係なく来る。2時間の枠では平均 ${APPLY_LAM} ${unit}）。枠ごとに何${unit}まで受けられる体制にすれば、受けきれない枠が 5% 以下になる？（いちばん少ない件数）`,
+          ask: `窓口への問い合わせは 1時間に平均 ${APPLY_LAM / 2} ${unit}（時間帯によらず同じ割合で、互いに関係なく来る。2時間の枠では平均 ${APPLY_LAM} ${unit}）。枠ごとに何${unit}まで受けられる体制にすれば、受けきれない枠が ${TAIL_T} 以下になる？（いちばん少ない件数）`,
           choices: APPLY_C.map((c) => `${c} ${unit}`),
           answer: `${needC} ${unit}`,
         };
@@ -971,9 +974,9 @@ export function CountQ({ def, item, seed, onBack, form, cx }: QProps & { form: C
           return [
             `2時間の枠の件数は、平均 ${APPLY_LAM / 2}×2＝${APPLY_LAM} のポアソン分布（長さ t の時間は平均 λt）`,
             `受けきれないのは「件数＞受けられる数 c」のとき。確率は 1−P(X≦c)`,
-            `c＝${needC - 1} なら ${pct(tailOf(slots(APPLY_LAM, FINE * 2), needC))}、c＝${needC} なら ${pct(tailOf(slots(APPLY_LAM, FINE * 2), needC + 1))}。5% 以下になるいちばん少ない c は ${needC}`,
+            `c＝${needC - 1} なら ${pct(tailOf(slots(APPLY_LAM, FINE * 2), needC))}、c＝${needC} なら ${pct(tailOf(slots(APPLY_LAM, FINE * 2), needC + 1))}。${TAIL_T} 以下になるいちばん少ない c は ${needC}`,
             `平均の2倍（${APPLY_LAM * 2}）は多すぎ、平均＋2×標準偏差（${r2(APPLY_LAM + 2 * Math.sqrt(APPLY_LAM))}）は正規分布で近似した目安。裾の確率を直接足すと ${needC} ${unit}で足りる`,
-            `題の問いへの答え：${needC} ${unit}まで受けられる体制にすれば、受けきれない枠は 5% 以下`,
+            `題の問いへの答え：${needC} ${unit}まで受けられる体制にすれば、受けきれない枠は ${TAIL_T} 以下`,
           ];
         case "break":
           return cx?.mechanism.kind === "schedule"

@@ -32,6 +32,8 @@ const TARGET2 = 0.99; // plan：観察で切り替える目標
 // 文に出す数は、成功確率と目標から出す（書き写さない。stats2-course の issue 698）
 const Q = 1 - P_HIT; // 1回で成功しない確率
 const QT = fmt(Q, 2); // 0.8
+/** 「なぜ」で例に出す、雨の次も雨の確率が小さい町（③ 実験条件。stats2-course の issue 698） */
+const STAY_LOW = 0.1;
 const MISS = fmt(1 - TARGET, 2); // 1回も成功しない確率の上限 0.1
 const TPCT = `${fmt(TARGET * 100, 0)}%`;
 const NAIVE = Math.round(1 / P_HIT); // 0.2×5＝1 と考えた回数
@@ -576,7 +578,7 @@ export function PlanQ({
             `雨の次も雨 ${s0} の町（雨が続きやすい）では、晴れの次の日も晴れになりやすい（晴れの次の雨は約 ${fmt(qOf(s0), 3)}）。n 日とも晴れの確率は ${fmt(1 - pi, 1)}×(1−${fmt(qOf(s0), 3)})ⁿ⁻¹ で、${planDays} 日では ${fmt(1 - markovAtLeastOnce(pi, s0, planDays), 3)} 残る。計画どおりには届かない`,
             `${TARGET} に届くには、${fmt(1 - pi, 1)}×(1−${fmt(qOf(s0), 3)})ⁿ⁻¹ を ${fmt(1 - TARGET, 1)} 以下にする：${(needS0 ?? 2) - 1} 日では ${sig3(1 - markovAtLeastOnce(pi, s0, (needS0 ?? 2) - 1))} でまだ大きく、${needS0 ?? "—"} 日で ${sig3(1 - markovAtLeastOnce(pi, s0, needS0 ?? 1))}。だから ${needS0 ?? "—"} 日いる`,
             `1日も降らない確率 ${fmt(1 - pi, 1)}×(1−q)ⁿ⁻¹ を決めるのは、晴れの次の雨 q だけ。q が ${pi} より小さい（雨の次も雨が ${pi} より大きい）と、毎日が互いに影響しない町より1日も降らない確率が大きくなり、q が ${pi} より大きい（雨の次も雨が ${pi} より小さい）と小さくなる`,
-            `雨の降り方で言いかえると、雨が固まって来ると、1日も降らない期間が長くなり、要る日数が増える。雨の次が晴れになりやすいと、雨が散らばって来るので、1日も降らない期間が短くなり、要る日数が減る（雨の次も雨 0.1 なら、${needAt(0.1)! - 1} 日では ${markovAtLeastOnce(pi, 0.1, needAt(0.1)! - 1).toFixed(4)} で届かず、${needAt(0.1)} 日で ${markovAtLeastOnce(pi, 0.1, needAt(0.1)!).toFixed(4)} になって届く）`,
+            `雨の降り方で言いかえると、雨が固まって来ると、1日も降らない期間が長くなり、要る日数が増える。雨の次が晴れになりやすいと、雨が散らばって来るので、1日も降らない期間が短くなり、要る日数が減る（雨の次も雨 ${STAY_LOW} なら、${needAt(STAY_LOW)! - 1} 日では ${markovAtLeastOnce(pi, STAY_LOW, needAt(STAY_LOW)! - 1).toFixed(4)} で届かず、${needAt(STAY_LOW)} 日で ${markovAtLeastOnce(pi, STAY_LOW, needAt(STAY_LOW)!).toFixed(4)} になって届く）`,
             "依存があると、要る日数は増えることも減ることもある。独立を前提に立てた計画は、続きやすさ・散らばりやすさを確かめないと信頼できない。1日ごとの確率が同じでも、日どうしのつながりで計画は外れる",
             `題の問いへの答え：雨の次も雨 ${s0} の町では、${planDays} 日の計画は信頼できない（${fmt(markovAtLeastOnce(pi, s0, planDays), 2)} にとどまる）。${needS0} 日いる`,
           ];
