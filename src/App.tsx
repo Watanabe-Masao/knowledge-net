@@ -447,6 +447,7 @@ export default function App() {
               setUnit(u);
             }}
             onBook={bookData ? () => setBook("toc") : undefined}
+            covered={!exp && (!!unit || !!(bookCh && bookData))}
           />
         ) : !sel && group && !mapCat ? (
           // ライブラリ（issue 601）：分類を押すとその場で開く（開き閉じは履歴を積まない）。開いた分類は ?g=分類

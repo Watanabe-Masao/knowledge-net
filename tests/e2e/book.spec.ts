@@ -125,6 +125,14 @@ test("教科書：概念へ寄り道して戻ると、離れたときの所に�
   await expect(chips).toBeVisible();
   const after = await chips.evaluate((e) => e.getBoundingClientRect().top);
   expect(Math.abs(after - before)).toBeLessThan(4);
+  // 戻ったあとも読む面が指で動き、後ろのページは送られていない（iOS で「戻ると画面が固まる」。issue 721。
+  // 前は節へ送るのに scrollIntoView を使い、読む面の先祖とページ全体まで送っていた）
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const body = page.getByTestId("book-chapter-CH-08");
+  const top0 = await body.evaluate((e) => e.parentElement!.scrollTop);
+  await page.mouse.move(195, 400);
+  await page.mouse.wheel(0, -300);
+  await expect.poll(() => body.evaluate((e) => e.parentElement!.scrollTop)).toBeLessThan(top0 - 100);
 });
 
 // 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。

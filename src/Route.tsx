@@ -31,6 +31,7 @@ export default function Route({
   onGroups,
   onUnit,
   onBook,
+  covered,
 }: {
   net: Network;
   onOpen: (id: string) => void;
@@ -40,6 +41,8 @@ export default function Route({
   onGroups: () => void;
   /** 教科書（読む入口。教材が出していなければなし。stats2-course の issue 717） */
   onBook?: () => void;
+  /** 全面の面（教科書・単元のページ）が上に開いている。その間はページを送らない */
+  covered?: boolean;
 }) {
   const { legs, order } = useMemo(() => routeOf(net), [net]);
   const here = useMemo(() => {
@@ -50,11 +53,14 @@ export default function Route({
   const [openUnit, setOpenUnit] = useState<string | null>(null);
   // 戻ってきたら、前に開いた駅が見える所から（画面の原則 3：離れたときの所へ）
   // 描く前に（次の画面が大きさを測る前に）戻す
+  // 上に全面の面が開いている間は送らない。概念から教科書へ戻ると、ここが描き直されて後ろのページを送り、
+  // iOS では上の面が指で動かなくなった（stats2-course の issue 721 の QD-03。渡辺さん 2026-12-05「戻ると画面が固まります」）。面を閉じたときに送る
   useLayoutEffect(() => {
+    if (covered) return;
     if (here) document.querySelector(`[data-testid="route-st-${here}"]`)?.scrollIntoView({ block: "center" });
     // 路線図を離れたら、次の画面（関係図・ライブラリ）はページの上から（路線図で送った分を持ち越さない）
     return () => scrollTo(0, 0);
-  }, [here]);
+  }, [here, covered]);
   const name = (id: string) => net.concepts.get(id)!.name;
   const bands = useMemo(() => bandsOf(net), [net]);
   const tintOf = (cat?: string) => bands.find((b) => b.id === bandOfCat(bands, cat ?? ""))?.tint ?? "--ink-3";
