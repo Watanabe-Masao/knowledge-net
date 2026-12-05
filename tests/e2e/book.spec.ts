@@ -160,6 +160,64 @@ test("教科書：章の ← で目次、目次の ← で路線図。もう一�
   await expect(page.getByTestId("book-toc")).toBeVisible();
 });
 
+// 確かめる対象：章の上に開いたもの（練習＝単元のページ・ラボ・図の拡大）は、画面の ← でもブラウザの戻るでも、それだけを閉じて章の読んでいた所へ戻る。
+//   戻ったあとのブラウザの戻る1回で目次へ（履歴に章が余分に残らない）。
+// 想定する故障：練習を閉じるときに章を履歴に積み直し、ブラウザの戻るが1回空振りする（2026-12-05、公開版の Chrome で再現。issue 721）・
+//   ラボや図の拡大を開いたままブラウザの戻るで章ごと閉じる。
+// 見つけ方：390px で、それぞれ開いて閉じ、次の戻る1回で目次になるか・読んでいた所が 4px 以内か。
+// 検出の確かめ（2026-12-05）：単元のページを閉じる形を前の（置き換えて閉じる）に戻すと、練習から戻った所が読んでいた所からずれて落ちた
+test("教科書：練習・ラボ・図の拡大は、← でもブラウザの戻るでも、それだけを閉じる。次の戻る1回で目次", async ({
+  page,
+}) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  await page.getByTestId("book-ch-CH-08").click();
+  const ch = page.getByTestId("book-chapter-CH-08");
+  const back = page.getByTestId("fullview").getByRole("button").first();
+  // 練習：画面の ← で閉じる
+  const practice = page.getByTestId("book-practice");
+  await practice.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const top = await practice.evaluate((e) => e.getBoundingClientRect().top);
+  await practice.click();
+  await expect(page.getByTestId("unit-page")).toBeVisible();
+  await back.click();
+  await expect(practice).toBeVisible();
+  expect(Math.abs((await practice.evaluate((e) => e.getBoundingClientRect().top)) - top)).toBeLessThan(4);
+  // 練習：ブラウザの戻るで閉じる
+  await practice.click();
+  await expect(page.getByTestId("unit-page")).toBeVisible();
+  await page.goBack();
+  await expect(practice).toBeVisible();
+  // ラボ：ブラウザの戻るでラボだけを閉じ、章は同じ所
+  const lab = ch.getByTestId("book-s-median").getByTestId("book-lab");
+  await lab.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const labTop = await lab.evaluate((e) => e.getBoundingClientRect().top);
+  await lab.getByRole("button").click();
+  await expect(page.locator("iframe")).toHaveCount(1);
+  await page.goBack();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await expect(ch).toBeVisible();
+  expect(Math.abs((await lab.evaluate((e) => e.getBoundingClientRect().top)) - labTop)).toBeLessThan(4);
+  // ラボ：画面の ← で閉じても、履歴に残らない
+  await lab.getByRole("button").click();
+  await expect(page.locator("iframe")).toHaveCount(1);
+  await page.getByTestId("fullview").last().getByRole("button").first().click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  // 図の拡大：ブラウザの戻るで拡大だけを閉じる
+  const fig = ch.getByTestId("book-fig-FIG-U06-concept").getByRole("button");
+  await fig.scrollIntoViewIfNeeded();
+  await fig.click();
+  await expect(page.getByRole("dialog")).toHaveCount(2); // 教科書の面と拡大
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(ch).toBeVisible();
+  // 次の戻る1回で目次
+  await page.goBack();
+  await expect(page.getByTestId("book-toc")).toBeVisible();
+});
+
 // 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。
 // 想定する故障：教科書を読めないと路線図まで出ない。
 test("教科書を読めないときは入口だけ出ず、路線図はそのまま", async ({ page }) => {

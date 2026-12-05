@@ -5,6 +5,7 @@
 // 概念の地図は関係図の1つ（stats2-course #587・#588。渡辺さん 2026-11-23「こちらに一本化」）：どの入口（検索・ライブラリ・一覧・Notion の 🕸 リンク）から
 // 概念を開いても、その概念の分類の関係図で開く。分類をまたぐ学ぶ順は「前提をさかのぼる」（全画面の一覧）で読む。
 // Notion の埋め込み（高さ約320px）では embed=1：概念の名前と短い説明と「拡大表示 ↗」。
+import { useLayerHistory } from "./useLayerHistory";
 import { GlanceRoot, WithGlance } from "./Glance";
 import Library from "./Library";
 import Route, { rememberStation } from "./Route";
@@ -229,8 +230,6 @@ export default function App() {
   };
   // 前提をさかのぼる一覧を、このページの中から開いたか（閉じ方を分ける）
   const pathHere = useRef(false);
-  // 単元のページを、路線図から開いたか（閉じ方を分ける。前提の一覧と同じ）
-  const unitHere = useRef(false);
   // 概念はいつも全画面のページで開く（関係図の上の面はやめた。issue 599）
   const openPage = (id: string) => {
     if (id !== sel) setSel(id);
@@ -252,6 +251,8 @@ export default function App() {
   }, [sel]); // 別の概念へ進んだら、線の説明は閉じる
   // ラボを全面で開く：一覧の「大きく開く」と、ラボの中の「大きく開く ↗」（host=kn のときは親に知らせてくる）
   const [full, setFull] = useState<{ url: string; title?: string } | null>(null);
+  // 開いたら履歴を1つ積み、← でもブラウザの戻るでも、ラボだけを閉じる（下のページはそのまま。useLayerHistory）
+  const closeFull = useLayerHistory(!!full, () => setFull(null));
   useEffect(() => {
     const own = (e: Event) => setFull((e as CustomEvent<{ url: string; title?: string }>).detail);
     const msg = (e: MessageEvent) => {
@@ -442,10 +443,7 @@ export default function App() {
             net={net}
             onOpen={openPage}
             onGroups={() => setGroup("*", true)}
-            onUnit={(u) => {
-              unitHere.current = true;
-              setUnit(u);
-            }}
+            onUnit={(u) => setUnit(u)}
             onBook={bookData ? () => setBook("toc") : undefined}
             covered={!exp && (!!unit || !!(bookCh && bookData))}
           />
@@ -524,11 +522,11 @@ export default function App() {
               setBook(c);
             }}
             onClose={() => {
-              // 路線図から開いたものは履歴を1つ戻して閉じる。共有の URL で直接開いたものは置き換えて路線図に
-              if (unitHere.current) {
-                unitHere.current = false;
-                history.back();
-              } else setUnit(null, true);
+              // アプリの中（路線図・教科書の「練習する」）で開いたものは履歴を1つ戻し、来た所（章なら読んでいた位置）へ。
+              // 共有の URL で直接開いたものは置き換えて路線図に。前は路線図から開いたときだけ戻し、教科書から開いた練習は
+              // 置き換えて閉じたので、履歴に章がもう1つ残り、ブラウザの戻るが1回空振りした（stats2-course の issue 721。2026-12-05）
+              if ((history.state as { app?: boolean } | null)?.app) history.back();
+              else setUnit(null, true);
             }}
           />
         ) : null}
@@ -588,7 +586,7 @@ export default function App() {
           <FullView
             label="実験室"
             title={full.title ?? "実験室"}
-            onClose={() => setFull(null)}
+            onClose={closeFull}
             aside={
               <a href={full.url} target="_blank" rel="noreferrer">
                 別画面で開く ↗
