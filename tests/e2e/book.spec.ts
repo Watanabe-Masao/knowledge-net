@@ -80,6 +80,53 @@ test("教科書：節の URL で直接開き、単元 U06 のページから章�
   await expect(page.getByTestId("unit-page")).toBeVisible();
 });
 
+// 確かめる対象：上の帯に今読んでいる節が出て、スクロールでついてくる。受け身のスクロールでは履歴を積まない（stats2-course の issue 721 の QD-02）。
+// 想定する故障：帯が章名のままで今の節を見失う・スクロールのたびに URL や履歴を書く・最後の節まで来ても最後の節にならない。
+// 見つけ方：390px で節を順に送り、帯の文字と history.length を見る。検出の確かめ（2026-12-05）：節を決める線の比べを逆にすると、帯の節がずれて落ちた
+test("教科書：上の帯に今の節が出てスクロールについてくる。受け身のスクロールで履歴を積まない", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08`);
+  const head = page.getByTestId("book-head");
+  await expect(head).toContainText("第8章 代表値");
+  await expect(head).toContainText("見本"); // 下書きの章は見本と分かる（T-03）
+  const len = await page.evaluate(() => history.length);
+  const url = page.url();
+  for (const [id, no] of [
+    ["s-mean", "8.2"],
+    ["s-median", "8.3"],
+    ["s-loss", "8.8"],
+  ] as const) {
+    await page.getByTestId(`book-${id}`).evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await expect(page.getByTestId("book-head-sec")).toContainText(no);
+  }
+  await page.getByTestId("book-s-mean").evaluate((e) => e.scrollIntoView({ block: "start" })); // 上へ戻っても
+  await expect(page.getByTestId("book-head-sec")).toContainText("8.2");
+  await page
+    .getByTestId("book-chapter-CH-08")
+    .evaluate((e) => e.parentElement!.scrollTo(0, e.parentElement!.scrollHeight));
+  await expect(page.getByTestId("book-head-sec")).toContainText("8.11"); // 最後まで送れば最後の節
+  expect(await page.evaluate(() => history.length)).toBe(len);
+  expect(page.url()).toBe(url);
+});
+
+// 確かめる対象：章の終わりの概念へ寄り道して ← で戻ると、離れた所から読める（QD-03）。
+// 想定する故障：戻ると章の頭（または URL の古い節）に戻り、読んでいた所を探し直す。
+test("教科書：概念へ寄り道して戻ると、離れたときの所に戻る", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-summary`);
+  const chips = page.getByTestId("book-concepts");
+  await chips.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const before = await chips.evaluate((e) => e.getBoundingClientRect().top);
+  await chips.getByRole("button").first().click();
+  await expect(page.getByTestId("book-chapter-CH-08")).toHaveCount(0);
+  await page.goBack();
+  await expect(chips).toBeVisible();
+  const after = await chips.evaluate((e) => e.getBoundingClientRect().top);
+  expect(Math.abs(after - before)).toBeLessThan(4);
+});
+
 // 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。
 // 想定する故障：教科書を読めないと路線図まで出ない。
 test("教科書を読めないときは入口だけ出ず、路線図はそのまま", async ({ page }) => {

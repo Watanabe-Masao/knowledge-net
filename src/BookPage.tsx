@@ -2,7 +2,7 @@
 // 知識ネットワークと同じ階層の、読むための全画面のページ（画面の原則 20）。本文と静止図だけで読めるようにし、
 // ラボは「値を動かして確かめる」ときだけ、押したときに読み込む（本文の読み込みを待たせない。ラボが読めなくても本文は読める）。
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
-import { Fragment, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import katex from "katex";
 import { FigImage, FullView, Lightbox, Muted } from "@math-lab/ui";
 import type { Book, BookBlock, BookChapter, Network } from "./data";
@@ -25,12 +25,47 @@ type Props = {
 
 export default function BookPage(p: Props) {
   const ch = p.book.chapters.find((c) => c.id === p.chapter && c.status !== "planned");
+  // 今読んでいる節（スクロールから受け身で決める表示だけの状態。URL・履歴には書かない。stats2-course の issue 721 の QD-02）
+  const [active, setActive] = useState<string | null>(null);
+  const sec = ch?.sections?.find((s) => s.id === active);
+  const title = ch ? (
+    <span className={st.head} data-testid="book-head">
+      <span className={st.headCh}>
+        {chapterNo(ch.id)} {ch.title}
+        {ch.status === "draft" && <span className={st.draft}>見本</span>}
+      </span>
+      {sec && (
+        <span className={st.headSec} data-testid="book-head-sec">
+          {sec.no ?? ""} {sec.title}
+        </span>
+      )}
+    </span>
+  ) : (
+    p.book.title
+  );
   return (
-    <FullView label="教科書" title={ch ? `${chapterNo(ch.id)} ${ch.title}` : p.book.title} onClose={p.onClose}>
-      {ch ? <Chapter {...p} ch={ch} /> : <Toc {...p} />}
+    <FullView label="教科書" title={title} onClose={p.onClose}>
+      {ch ? <Chapter {...p} ch={ch} onActive={setActive} /> : <Toc {...p} />}
     </FullView>
   );
 }
+
+/** 本文の位置（概念・単元へ寄り道して戻ったとき、同じ所から読む。端末のこの画面の間だけ。保存できなくても読める。QD-03） */
+const POS = "kn:book-pos";
+const savePos = (v: { ch: string; sec: string; off: number }) => {
+  try {
+    sessionStorage.setItem(POS, JSON.stringify(v));
+  } catch {
+    /* 残せない端末では節の頭から */
+  }
+};
+const loadPos = (): { ch: string; sec: string; off: number } | null => {
+  try {
+    return JSON.parse(sessionStorage.getItem(POS) ?? "null");
+  } catch {
+    return null;
+  }
+};
 
 const chapterNo = (id: string) => `第${Number(id.replace(/^CH-0?/, "").replace(/[a-z]$/, ""))}章`;
 
@@ -66,19 +101,90 @@ function Toc({ book, onChapter }: Props) {
   );
 }
 
-function Chapter({ ch, net, section, onSection, onConcept, onUnit }: Props & { ch: BookChapter }) {
-  // 節の印から開いたら、その節を上に出す（画面の原則 3：共有・戻るで同じ所）。描く前に送る
+function Chapter({
+  ch,
+  net,
+  section,
+  onSection,
+  onConcept: goConcept,
+  onUnit: goUnit,
+  onActive,
+}: Props & { ch: BookChapter; onActive: (id: string | null) => void }) {
+  const art = useRef<HTMLElement>(null);
+  const activeRef = useRef<string | null>(null);
+  // 明示の節移動（共有の URL・目次・次の節・同じ章の中の戻る／進む）だけ、その節を上に出す（画面の原則 3）。描く前に送る。
+  // 受け身のスクロールは section を書き換えないので、ここは動かない（T-02：前は章が替わったときだけで、同じ章の戻る／進むを取りこぼした）
   useLayoutEffect(() => {
     // 前に公開した節の印は、章の moved で今の節へ送る（stats2-course の issue 719 の R-01）
     const to = section ? (ch.moved?.[section] ?? section) : null;
-    if (to) document.getElementById(`book-${to}`)?.scrollIntoView({ block: "start" });
+    const el = to ? document.getElementById(`book-${to}`) : null;
+    if (!el) return;
+    el.scrollIntoView({ block: "start" });
+    const pos = loadPos(); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
+    if (pos && pos.ch === ch.id && pos.sec === to) {
+      const box = art.current?.parentElement;
+      if (box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top + pos.off;
+      savePos({ ch: "", sec: "", off: 0 });
+    }
+  }, [ch.id, section]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 今読んでいる節：スクロールの面の上端の少し下の線を最後に越えた節。最後まで送ったら最後の節（QD-02）
+  useEffect(() => {
+    const box = art.current?.parentElement;
+    if (!box) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const top = box.getBoundingClientRect().top + 24; // 節の見出しが帯のすぐ下（scroll-margin 8px）に来たら、その節
+      let id: string | null = null;
+      for (const s of ch.sections ?? []) {
+        const el = document.getElementById(`book-${s.id}`);
+        if (el && el.getBoundingClientRect().top <= top) id = s.id;
+      }
+      if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2 && ch.sections?.length)
+        id = ch.sections[ch.sections.length - 1]!.id;
+      if (id !== activeRef.current) {
+        activeRef.current = id;
+        onActive(id);
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    box.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      box.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 概念・単元へ寄り道するときは、今の節と節の中の位置を残してから行く（戻る ← で同じ所に戻る。QD-03）
+  const leave = (go: () => void) => {
+    const a = activeRef.current;
+    const box = art.current?.parentElement;
+    const el = a ? document.getElementById(`book-${a}`) : null;
+    if (a && box && el) {
+      savePos({
+        ch: ch.id,
+        sec: a,
+        off:
+          el.getBoundingClientRect().top < box.getBoundingClientRect().top
+            ? box.getBoundingClientRect().top - el.getBoundingClientRect().top
+            : 0,
+      });
+      const u = new URL(location.href);
+      u.searchParams.set("bs", a);
+      history.replaceState(history.state, "", u); // 今の履歴の項目を、今の節に書き換えてから進む
+    }
+    go();
+  };
+  const onConcept = (id: string) => leave(() => goConcept(id));
+  const onUnit = (id: string) => leave(() => goUnit(id));
   const concepts = (ch.teaches ?? []).flatMap((id) => {
     const c = net?.concepts.get(id);
     return c ? [c] : [];
   });
   return (
-    <article className={st.page} data-testid={`book-chapter-${ch.id}`}>
+    <article ref={art} className={st.page} data-testid={`book-chapter-${ch.id}`}>
       {ch.goal && (
         <section className={st.goal} data-testid="book-goal">
           <span className={st.lab}>読み終えたら言えること</span>
@@ -230,7 +336,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
           ) : (
             <>
               {BOX[b.kind] ?? b.title}
-              {BOX[b.kind] && b.title && <span className={st.boxTitle}>{b.title}</span>}
+              {BOX[b.kind] && b.title && b.title !== BOX[b.kind] && <span className={st.boxTitle}>{b.title}</span>}
             </>
           )}
         </p>
