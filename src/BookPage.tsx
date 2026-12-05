@@ -2,6 +2,7 @@
 // 知識ネットワークと同じ階層の、読むための全画面のページ（画面の原則 20）。本文と静止図だけで読めるようにし、
 // ラボは「値を動かして確かめる」ときだけ、押したときに読み込む（本文の読み込みを待たせない。ラボが読めなくても本文は読める）。
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
+import { useLayerHistory } from "./useLayerHistory";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import katex from "katex";
 import { FigImage, FullView, Lightbox, Muted } from "@math-lab/ui";
@@ -364,6 +365,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
 
 function Figure({ src, dark, caption, id }: { src: string; dark?: string; caption?: string; id: string }) {
   const [zoom, setZoom] = useState<DOMRect | null>(null);
+  const unzoom = useLayerHistory(!!zoom, () => setZoom(null)); // 戻るで図の拡大だけを閉じる（issue 721）
   return (
     <figure className={st.figure} data-testid={`book-fig-${id}`}>
       <button
@@ -387,7 +389,7 @@ function Figure({ src, dark, caption, id }: { src: string; dark?: string; captio
           caption={caption}
           href={src}
           from={zoom}
-          onClose={() => setZoom(null)}
+          onClose={unzoom}
         />
       )}
     </figure>
