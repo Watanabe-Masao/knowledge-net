@@ -93,8 +93,13 @@ const MG = 5,
   MN = 7; // multi
 // 2 群ずつの比べの数と、独立とみたときの「どれかが有意」（1−0.95^組の数）。文はここから出す（書き写さない。stats2-course の issue 698）
 const PAIRS = (MG * (MG - 1)) / 2;
-const INDEP = 1 - 0.95 ** PAIRS;
-const INDEP_TXT = `1−0.95${sup(PAIRS)}≒${fmt(INDEP * 100, 0)}%`;
+/** 1 通りあたりの有意水準（② 教材上の設定値）と、ボンフェローニで割った値。文の 5%・0.5% はここから出す（stats2-course の issue 698） */
+const ALPHA = 0.05,
+  BONF = ALPHA / PAIRS;
+const AT = `${Math.round(ALPHA * 100)}%`,
+  BT = `${fmt(BONF * 100, 2)}%`;
+const INDEP = 1 - (1 - ALPHA) ** PAIRS;
+const INDEP_TXT = `1−${fmt(1 - ALPHA, 2)}${sup(PAIRS)}≒${fmt(INDEP * 100, 0)}%`;
 const I0 = `${fmt(INDEP * 100, 0)}%`;
 const N_CRD = 40,
   SIM0 = 0.75; // size
@@ -159,7 +164,7 @@ export function DoeQ({
   const [wMul, setWMul] = useState(1); // split：群の中のばらつきの倍率（観察）
   const [g, setG] = useState(G0); // fnull：群の数（観察）
   const [n, setN] = useState(N0); // fnull：1 群の店の数（観察）
-  const [alpha, setAlpha] = useState(0.05); // multi：1 通りあたりの有意水準（観察）
+  const [alpha, setAlpha] = useState(ALPHA); // multi：1 通りあたりの有意水準（観察）
   const [sc, setSc] = useState(SCALE0); // block・break：規模の効き方（観察）
   const [sim, setSim] = useState(SIM0); // size：組の中の似かた
   const seed0 = useMemo(() => seed ?? Date.now() % 100000, [seed]);
@@ -178,7 +183,7 @@ export function DoeQ({
       setWMul(1);
       setG(G0);
       setN(N0);
-      setAlpha(0.05);
+      setAlpha(ALPHA);
       setSc(SCALE0);
       setSim(SIM0);
       [A, B].forEach((R) => R.clear(true)); // もう一度予測する：次の試行は新しい種
@@ -229,7 +234,7 @@ export function DoeQ({
         };
       case "multi":
         return {
-          ask: `${MG} つの施策が本当は同じ効果（1 群 ${MN} 店）。2 群ずつ ${PAIRS} 通りの t 検定（その 2 群だけで分散をまとめた t。両側 5%）をする。どれかが有意になる割合は、独立な ${PAIRS} 回の ${INDEP_TXT} と比べて？`,
+          ask: `${MG} つの施策が本当は同じ効果（1 群 ${MN} 店）。2 群ずつ ${PAIRS} 通りの t 検定（その 2 群だけで分散をまとめた t。両側 ${AT}）をする。どれかが有意になる割合は、独立な ${PAIRS} 回の ${INDEP_TXT} と比べて？`,
           choices: [`${I0} より大きい`, `ほぼ ${I0}`, `${I0} より小さい`],
           // 「ほぼ」の幅は ±3 ポイント
           answer:
@@ -645,7 +650,7 @@ export function DoeQ({
     const away = {
       split: { moved: wMul !== 1, cond: "群の中のばらつき 1 倍" },
       fnull: { moved: g !== G0 || n !== N0, cond: `${G0} 群 × ${N0} 店` },
-      multi: { moved: alpha !== 0.05, cond: "1 通りあたり 5%" },
+      multi: { moved: alpha !== ALPHA, cond: `1 通りあたり ${AT}` },
       block: { moved: sc !== SCALE0, cond: `規模の効き方「${SCALES[SCALE0].name}」` },
       size: { moved: Math.abs(sim - SIM0) > 1e-9, cond: `似かた ${SIM0}` },
       break: { moved: sc !== SCALE0, cond: `規模の効き方「${SCALES[SCALE0].name}」` },
@@ -715,7 +720,7 @@ export function DoeQ({
           under1 = xs.filter((x) => x < 1).length;
         tiles = [
           tile("dx-got-1", `${g} 群 × ${n} 店：F の平均`, f2(meanOf(xs)), f2(fMean(d2))),
-          tile("dx-got-2", `${f2(c)} 以上`, `${fmt((over / k) * 100, 1)}%`, "5%"),
+          tile("dx-got-2", `${f2(c)} 以上`, `${fmt((over / k) * 100, 1)}%`, `${AT}`),
           tile("dx-got-3", "1 より小さい", `${fmt((under1 / k) * 100, 1)}%`, pct(1 - fSfLocal(1, d1, d2))),
         ];
         extra = (
@@ -725,7 +730,7 @@ export function DoeQ({
               0,
               8,
               "dx-strip-a",
-              `F の値（F(${d1}, ${d2}) の密度の線と、上側 5% の点）`,
+              `F の値（F(${d1}, ${d2}) の密度の線と、上側 ${AT} の点）`,
               [{ x: c, name: "crit", strong: true }],
               (x) => fPdf(x, d1, d2),
             )}
@@ -777,19 +782,19 @@ export function DoeQ({
             "dx-got-1",
             `1 通りあたり ${fmt(alpha * 100, 1)}%：どれかが有意`,
             `${fmt((any / k) * 100, 1)}%`,
-            alpha === 0.05
+            alpha === ALPHA
               ? `約 ${fmt(MULTI_REF * 100, 0)}%（独立なら理論 ${fmt(INDEP * 100, 1)}%）`
-              : `約 ${fmt(BONF_REF * 100, 0)}%（理論では 5% 以下。ボンフェローニ）`,
+              : `約 ${fmt(BONF_REF * 100, 0)}%（理論では ${AT} 以下。ボンフェローニ）`,
             "参考（20 万回）",
           ),
-          tile("dx-got-2", "F 検定 1 回（5%）", `${fmt((fsig / k) * 100, 1)}%`, "5%"),
+          tile("dx-got-2", `F 検定 1 回（${AT}）`, `${fmt((fsig / k) * 100, 1)}%`, `${AT}`),
         ];
         band = (
           <p className={s.muted} data-testid="dx-band">
             理論どおりでも、取るたびに揺れる。ふつうはこの範囲：
             {(() => {
               // 2 行は同じ実験から出すので、どれかが外に出るのは最大で和。「どれかが有意」の割合は参考の値で
-              const ref = alpha === 0.05 ? MULTI_REF : BONF_REF;
+              const ref = alpha === ALPHA ? MULTI_REF : BONF_REF;
               const ra = bandPct(k, ref),
                 rf = bandPct(k, 0.05);
               return (
@@ -799,9 +804,9 @@ export function DoeQ({
                   <span className={s.bandLine}>どれかが有意：{ra.text}</span>
                   <span className={s.bandLine}>F 検定で有意：{rf.text}</span>
                   <span className={s.bandLine}>
-                    {alpha === 0.05
+                    {alpha === ALPHA
                       ? `いまの ${k} 回で、独立な ${I0} 以上に見えるのは ${about(binomUpper(k, MULTI_REF, Math.ceil(INDEP * k)))}`
-                      : `ボンフェローニでも、いまの ${k} 回で 5% を超えて見えるのは ${about(binomUpper(k, BONF_REF, Math.floor(0.05 * k) + 1))}`}
+                      : `ボンフェローニでも、いまの ${k} 回で ${AT} を超えて見えるのは ${about(binomUpper(k, BONF_REF, Math.floor(ALPHA * k) + 1))}`}
                   </span>
                 </>
               );
@@ -809,14 +814,14 @@ export function DoeQ({
           </p>
         );
         notes.push(
-          alpha === 0.05
+          alpha === ALPHA
             ? `同じ群を何度も使う両側の比べなので、有意が同じ実験に重なって出やすく、どれかが有意になる割合は独立な ${I0} より小さい`
-            : "1 通り 0.5% なら、独立な 10 回でも 1−0.995¹⁰≒4.9%。ボンフェローニは、どれかが有意を 5% 以下に抑える",
+            : `1 通り ${BT} なら、独立な ${PAIRS} 回でも 1−${fmt(1 - BONF, 3)}${sup(PAIRS)}≒${fmt((1 - (1 - BONF) ** PAIRS) * 100, 1)}%。ボンフェローニは、どれかが有意を ${AT} 以下に抑える`,
         );
         ctrl = choiceRow(
-          ["5%", "0.5%（ボンフェローニ）"],
-          alpha === 0.05 ? 0 : 1,
-          (i) => setAlpha(i === 0 ? 0.05 : 0.005),
+          [AT, `${BT}（ボンフェローニ）`],
+          alpha === ALPHA ? 0 : 1,
+          (i) => setAlpha(i === 0 ? ALPHA : BONF),
           "1 通りあたりの有意水準",
           "dx-alpha",
         );
@@ -972,9 +977,9 @@ export function DoeQ({
           ];
         case "multi":
           return [
-            "1 通りずつは 5% でも、10 通りもすると、どれかが有意になる割合は 5% よりずっと大きい",
+            `1 通りずつは ${AT} でも、${PAIRS} 通りもすると、どれかが有意になる割合は ${AT} よりずっと大きい`,
             `独立な ${PAIRS} 回なら ${INDEP_TXT}。2 群ずつの比べは同じ群を何度も使うので独立でなく、有意が同じ実験に重なって出やすい。その分、どれかが有意の割合は ${I0} より小さい（参考 約 ${fmt(MULTI_REF * 100, 0)}%）`,
-            "F 検定 1 回で「どこかに差があるか」を調べれば 5%。10 通りをそれぞれ 0.5% で行う（ボンフェローニ）と、どれかが有意は 5% 以下",
+            `F 検定 1 回で「どこかに差があるか」を調べれば ${AT}。${PAIRS} 通りをそれぞれ ${BT} で行う（ボンフェローニ）と、どれかが有意は ${AT} 以下`,
             `題の問いへの答え：${ch.answer}`,
           ];
         case "block":
@@ -988,7 +993,7 @@ export function DoeQ({
         case "size":
           return [
             "対にした割り付けの分散は、全部くじの (1−似かた) 倍。標準誤差を同じにするには、店の数を (1−似かた) 倍にすればよい",
-            `${N_CRD}×(1−${SIM0})＝${f2(N_CRD * (1 - SIM0))} 店。20 店は標準誤差の比 √(1−${SIM0})＝0.5 を店の数にそのまま掛けた値`,
+            `${N_CRD}×(1−${SIM0})＝${f2(N_CRD * (1 - SIM0))} 店。${f2(N_CRD * Math.sqrt(1 - SIM0))} 店は標準誤差の比 √(1−${SIM0})＝${f2(Math.sqrt(1 - SIM0))} を店の数にそのまま掛けた値`,
             `ただし ${pairShopsNeeded(N_CRD, SIM0)} 店（${pairShopsNeeded(N_CRD, SIM0) / 2} 組）の対の t は自由度 ${pairShopsNeeded(N_CRD, SIM0) / 2 - 1} で境目 ${f2(tCrit(pairShopsNeeded(N_CRD, SIM0) / 2 - 1))}、${N_CRD} 店なら ${f2(tCrit(N_CRD - 2))}。同じなのは標準誤差だけ`,
             "似かたが 0 なら、組にしても店は減らず、自由度だけが減って損になる",
             `題の問いへの答え：${ch.answer}`,

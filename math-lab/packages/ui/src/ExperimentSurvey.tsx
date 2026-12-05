@@ -98,6 +98,8 @@ const STRENGTH0 = 1; // cluster：中
 const E_N = 100,
   E_TOWN = 500,
   E_AGREE = 200; // break：100 世帯を 500 世帯から。賛成 200 世帯（0.4）
+/** plan の注で例に出す偏り（③ 実験条件） */
+const PLAN_BIAS_EX = 0.05;
 const PLAN_P = 0.4,
   PLAN_N1 = 500,
   PLAN_N2 = 5000,
@@ -216,6 +218,15 @@ export function SurveyQ({
   // ---- 予測の選び肢と照らし（予測の条件の理論） ----
   const townMean = meanOf(frameTown.all),
     frameMean = meanOf(frameTown.inFrame);
+  // 層の大きさと割合（③ 実験条件。文の 240・24・0.1 などはここから出す。stats2-course の issue 698）
+  const NB = house[0]!.length,
+    NR = house[1]!.length,
+    NT = NB + NR;
+  const SB = f2(NB / NT),
+    SR = f2(NR / NT),
+    PROP = Math.round((N_SMALL * NB) / NT); // 層の大きさに比例した大家族の数
+  const IN_SH = f2(frameTown.inFrame.length / frameTown.all.length),
+    OUT_SH = f2(frameTown.outFrame.length / frameTown.all.length);
   const houseMean = meanOf(house.flat());
   const stTown = townDistricts(DIFF);
   const ratioStrat = Math.sqrt(stratVar(stTown, [10, 10]) / srsVar(stTown.flat(), 20));
@@ -238,7 +249,7 @@ export function SurveyQ({
         };
       case "weight":
         return {
-          ask: `町の 240 世帯のうち、大家族は 24 世帯（全体の 0.1）、それ以外は 216 世帯（0.9）。大家族の方が購入額が多い。大家族から ${K_BIG} 世帯、それ以外から ${N_SMALL - K_BIG} 世帯を単純無作為に選び、20 世帯をそのまま平均する。その値の分布の中心は、町の平均と比べて？`,
+          ask: `町の ${NT} 世帯のうち、大家族は ${NB} 世帯（全体の ${SB}）、それ以外は ${NR} 世帯（${SR}）。大家族の方が購入額が多い。大家族から ${K_BIG} 世帯、それ以外から ${N_SMALL - K_BIG} 世帯を単純無作為に選び、20 世帯をそのまま平均する。その値の分布の中心は、町の平均と比べて？`,
           choices: ["ほぼ同じ", "小さい側にずれる", "大きい側にずれる"],
           answer: naiveMean(house, [K_BIG, N_SMALL - K_BIG]) > houseMean ? "大きい側にずれる" : "小さい側にずれる",
         };
@@ -862,7 +873,7 @@ export function SurveyQ({
         case "break":
           notes.push(
             Math.abs(ra - rd) < 1e-9
-              ? "答える確率が同じなら、答えた世帯は選んだ世帯からの単純無作為抽出になり、中心は 0.4"
+              ? `答える確率が同じなら、答えた世帯は選んだ世帯からの単純無作為抽出になり、中心は ${f2(E_AGREE / E_TOWN)}`
               : `ずれは答える確率の比（${f2(ra / rd)}）で決まる。中心は約 ${f2(respondCenter(E_AGREE / E_TOWN, ra, rd))}。比が同じなら、両方を半分にしても変わらない（答える世帯が減ってばらつきは大きくなる）`,
           );
           ctrl = (
@@ -930,9 +941,9 @@ export function SurveyQ({
         </section>
       );
       notes.push(
-        kBig === 2
-          ? "大家族 2・それ以外 18 は層の大きさ（0.1・0.9）に比例した配分。そのまま平均しても重みを付けた平均と同じ中心になる"
-          : `大家族は町の 0.1 なのに、20 世帯の ${f2(kBig / N_SMALL)} を占める。そのまま平均すると大家族に引っ張られる`,
+        kBig === PROP
+          ? `大家族 ${PROP}・それ以外 ${N_SMALL - PROP} は層の大きさ（${SB}・${SR}）に比例した配分。そのまま平均しても重みを付けた平均と同じ中心になる`
+          : `大家族は町の ${SB} なのに、${N_SMALL} 世帯の ${f2(kBig / N_SMALL)} を占める。そのまま平均すると大家族に引っ張られる`,
       );
       {
         // 2枚のタイルは同じ記録から出すので、どちらかが外に出るのは最大で和
@@ -997,7 +1008,7 @@ export function SurveyQ({
     } else {
       extra = planCard();
       notes.push(
-        `${PLAN_N2.toLocaleString()} 世帯の方が多いのは、偏りが約 ${fmt(planCross(), 3)} より小さいとき。偏り 0.05 ならおおよそ ${pct(inP(0.05, se2))}（正規の近似）`,
+        `${PLAN_N2.toLocaleString()} 世帯の方が多いのは、偏りが約 ${fmt(planCross(), 3)} より小さいとき。偏り ${PLAN_BIAS_EX} ならおおよそ ${pct(inP(PLAN_BIAS_EX, se2))}（正規の近似）`,
       );
     }
     body = (
@@ -1035,14 +1046,14 @@ export function SurveyQ({
             `名簿から単純無作為に選ぶと、標本平均の期待値は名簿の 180 世帯の平均 ${f1(frameMean)} 千円（選ばれる確率がどの世帯も n/180）`,
             `町の平均 ${f1(townMean)} 千円との差 ${f1(frameMean - townMean)} は、名簿に載っていない 60 世帯から来る。選ぶ数 n は式に入らないので、n を増やしても変わらない（偏り）`,
             `n を増やして小さくなるのはばらつき（標準誤差）：n＝${N_SMALL} で ${f2(Math.sqrt(srsVar(frameTown.inFrame, N_SMALL)))}、n＝${N_BIG} で ${f2(Math.sqrt(srsVar(frameTown.inFrame, N_BIG)))}、180 世帯を全部調べると 0`,
-            "偏りを消すには、名簿の外の世帯も選べるようにする。載っていない 60 世帯からも別に選び、名簿の側を 0.75、載っていない側を 0.25 の重みで合わせると、中心が町の平均になる（層化と同じ考え方）",
+            `偏りを消すには、名簿の外の世帯も選べるようにする。載っていない ${frameTown.outFrame.length} 世帯からも別に選び、名簿の側を ${IN_SH}、載っていない側を ${OUT_SH} の重みで合わせると、中心が町の平均になる（層化と同じ考え方）`,
             "題の問いへの答え：変わらない",
           ];
         case "weight":
           return [
-            `大家族は町の 0.1 なのに、${K_BIG} 世帯ずつ選ぶと 20 世帯の半分を占める。そのまま平均した値の期待値は 0.5×大家族の平均＋0.5×それ以外の平均＝${f1(naiveMean(house, [K_BIG, N_SMALL - K_BIG]))} 千円`,
-            `層の割合（0.1・0.9）で重みを付けると、期待値は 0.1×大家族の平均＋0.9×それ以外の平均＝町の平均 ${f1(houseMean)} 千円（層化の推定量は不偏）`,
-            "層の大きさに比例した数（大家族 2・それ以外 18）を選ぶと、選ぶ数の割合が層の割合と同じになるので、そのまま平均しても重みを付けた平均と同じ中心になる",
+            `大家族は町の ${SB} なのに、${K_BIG} 世帯ずつ選ぶと ${N_SMALL} 世帯の ${f2(K_BIG / N_SMALL)} を占める。そのまま平均した値の期待値は ${f2(K_BIG / N_SMALL)}×大家族の平均＋${f2(1 - K_BIG / N_SMALL)}×それ以外の平均＝${f1(naiveMean(house, [K_BIG, N_SMALL - K_BIG]))} 千円`,
+            `層の割合（${SB}・${SR}）で重みを付けると、期待値は ${SB}×大家族の平均＋${SR}×それ以外の平均＝町の平均 ${f1(houseMean)} 千円（層化の推定量は不偏）`,
+            `層の大きさに比例した数（大家族 ${PROP}・それ以外 ${N_SMALL - PROP}）を選ぶと、選ぶ数の割合が層の割合と同じになるので、そのまま平均しても重みを付けた平均と同じ中心になる`,
             "題の問いへの答え：大きい側にずれる",
           ];
         case "strat":

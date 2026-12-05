@@ -127,6 +127,23 @@ const gofSfExact = (n: number, k: number, x: number) => {
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const f2 = (v: number) => fmt(v, 2);
 // 画面の文に出す境目・期待度数・平均は計算から出す（書き写さない。値を変えても文がずれない。stats2-course の issue 698）
+/** ② 教材上の設定値：有意水準（chi2Crit の既定と同じ）。文の 5%・95% はここから出す（stats2-course の issue 698） */
+const ALPHA = 0.05;
+const AT = `${Math.round(ALPHA * 100)}%`,
+  LT = `${Math.round((1 - ALPHA) * 100)}%`;
+/** ③ 実験条件：予測の選び肢のあいだ（6 面の「約 0・約 5・約 10」、家族の「約 7・約 10」） */
+const GOF_CUTS = [2.5, 7.5] as const,
+  FAM_CUT = 8.5;
+/** 列の合計が 0 になる標本の割合の上限（この場面の表の大きさで確かめた値） */
+const SKIP_MAX = 0.001;
+/** 人数が多いと小さな差でも有意になる例（③ 実験条件） */
+const BIG_N = 10_000_000,
+  BIG_P = [0.3, 0.301] as const;
+const BIG_Z = (() => {
+  const [a, b] = BIG_P,
+    p = (a + b) / 2;
+  return (b - a) / Math.sqrt(p * (1 - p) * (2 / BIG_N));
+})();
 const C1 = f2(chi2Crit(1)); // 自由度1 の上側 5% の点（3.84）
 const C5 = f2(chi2Crit(5)); // 6 面（自由度5）の上側 5% の点（11.07）
 const Z = f2(Math.sqrt(chi2Crit(1))); // 両側 5% の z の境目（1.96）
@@ -728,7 +745,7 @@ export function ChisqQ({
     /** 平均の揺れの範囲（正規の近似。95%） */
     const meanBand = (name: string, mu: number, v: number, n: number) => {
       const h = Math.sqrt(chi2Crit(1)) * Math.sqrt(v / n);
-      return `${name}：${f2(Math.max(0, mu - h))}〜${f2(mu + h)}（約 95%。平均の分布を正規分布で近似）`;
+      return `${name}：${f2(Math.max(0, mu - h))}〜${f2(mu + h)}（約 ${LT}。平均の分布を正規分布で近似）`;
     };
     /** 平均がほかの選び肢の方に近く見える頻度（正規の近似。選び肢の真ん中で分ける） */
     const missMean = (mu: number, v: number, n: number, lo: number, hi: number) => {
@@ -758,7 +775,12 @@ export function ChisqQ({
             <Keys
               items={[
                 ["曲線", <>自由度 {df} のカイ二乗分布の密度</>],
-                ["点線", <>上側 5% の点 {fmt(c, 2)}</>],
+                [
+                  "点線",
+                  <>
+                    上側 {AT} の点 {fmt(c, 2)}
+                  </>,
+                ],
               ]}
             />
           </section>
@@ -766,7 +788,7 @@ export function ChisqQ({
         notes.push(`取った ${xs.length.toLocaleString()} 個の標本`);
         if (k === 6) {
           notes.push(
-            `理論どおりでも、標本1個だけなら、選び肢のあいだ 7.5 以上（「約 10」の側）になるのは ${about(gofSfExact(ROLLS, 6, 7.5))}、2.5 未満（「約 0」の側）は ${about(1 - gofSfExact(ROLLS, 6, 2.5))}。1個だけでは違う選び肢に見えやすい`,
+            `理論どおりでも、標本1個だけなら、選び肢のあいだ ${GOF_CUTS[1]} 以上（「約 10」の側）になるのは ${about(gofSfExact(ROLLS, 6, GOF_CUTS[1]))}、${GOF_CUTS[0]} 未満（「約 0」の側）は ${about(1 - gofSfExact(ROLLS, 6, GOF_CUTS[0]))}。1個だけでは違う選び肢に見えやすい`,
           );
           notes.push(
             `${xs.length.toLocaleString()} 個の平均が、ほかの選び肢（約 0・約 10）の方に近く見えるのは ${about(missMean(5, v, xs.length, 2.5, 7.5))}`,
@@ -778,7 +800,7 @@ export function ChisqQ({
           <p className={s.muted} data-testid="cq-band">
             理論どおりでも、取るたびに揺れる。ふつうはこの範囲。2
             行は同じ標本から出しているので、どれかが外に出るのは最大で約{" "}
-            {(anyOut([0.05, 1 - ba.prob], true) * 100).toFixed(1)}%：
+            {(anyOut([ALPHA, 1 - ba.prob], true) * 100).toFixed(1)}%：
             <span className={s.bandLine}>{meanBand(`${k} 面の平均`, df, v, xs.length)}</span>
             <span className={s.bandLine}>
               {`${fmt(c, 2)} 以上：${ba.lo}〜${ba.hi} 個（入る確率 ${pctIn(ba.prob)}。二項分布から）`}
@@ -800,7 +822,7 @@ export function ChisqQ({
             "cq-got-2",
             `${fmt(c, 2)} 以上の標本`,
             `${fmt((over / Math.max(1, xs.length)) * 100, 1)}%`,
-            "約 5%（χ² 分布の近似）",
+            `約 ${AT}（χ² 分布の近似）`,
           ),
         ];
         extra = <section className={s.card}>{hist(xs, "cq-hist", { df, scale: 1 })}</section>;
@@ -810,7 +832,7 @@ export function ChisqQ({
         notes.push(
           skipped
             ? `ある答えを誰も選ばず列の合計が 0 になった標本は、期待度数が 0 で計算できないので数えない：${skipped} 個`
-            : "列の合計が 0 になった標本（期待度数が 0 で計算できない）はなかった。この場面ではどの表の大きさでも 0.1% 未満",
+            : `列の合計が 0 になった標本（期待度数が 0 で計算できない）はなかった。この場面ではどの表の大きさでも ${fmt(SKIP_MAX * 100, 1)}% 未満`,
         );
         if (size === 1)
           notes.push(
@@ -820,12 +842,12 @@ export function ChisqQ({
           <p className={s.muted} data-testid="cq-band">
             理論どおりでも、取るたびに揺れる。ふつうはこの範囲。2
             行は同じ標本から出しているので、どれかが外に出るのは最大で約{" "}
-            {(anyOut([0.05, 1 - countBand(Math.max(1, xs.length), 0.05).prob], true) * 100).toFixed(1)}%：
+            {(anyOut([ALPHA, 1 - countBand(Math.max(1, xs.length), ALPHA).prob], true) * 100).toFixed(1)}%：
             <span className={s.bandLine}>{meanBand(`${z.name} の平均`, df, 2 * df, Math.max(1, xs.length))}</span>
             <span className={s.bandLine}>
               {(() => {
-                const b = countBand(Math.max(1, xs.length), 0.05);
-                return `${fmt(c, 2)} 以上：${b.lo}〜${b.hi} 個（入る確率 ${pctIn(b.prob)}。割合を 5% として二項分布から）`;
+                const b = countBand(Math.max(1, xs.length), ALPHA);
+                return `${fmt(c, 2)} 以上：${b.lo}〜${b.hi} 個（入る確率 ${pctIn(b.prob)}。割合を ${AT} として二項分布から）`;
               })()}
             </span>
           </p>
@@ -940,7 +962,7 @@ export function ChisqQ({
           bf = countBand(xf.length, pF);
         const rows = [
           { text: `1人ずつ：${C5} 以上 ${bi.lo}〜${bi.hi} 個（入る確率 ${pctIn(bi.prob)}）`, out: 1 - bi.prob },
-          { text: meanBand("1人ずつの平均", 5, gofVar(ROLLS, Array<number>(6).fill(1 / 6)), xi.length), out: 0.05 },
+          { text: meanBand("1人ずつの平均", 5, gofVar(ROLLS, Array<number>(6).fill(1 / 6)), xi.length), out: ALPHA },
           {
             text: meanBand(
               `家族の大きさ ${fam} の平均`,
@@ -948,7 +970,7 @@ export function ChisqQ({
               gofVar(ROLLS, Array<number>(6).fill(1 / 6), fam),
               xf.length,
             ),
-            out: 0.05,
+            out: ALPHA,
           },
           {
             text: `家族の大きさ ${fam}：${C5} 以上 ${bf.lo}〜${bf.hi} 個（入る確率 ${pctIn(bf.prob)}）`,
@@ -973,7 +995,7 @@ export function ChisqQ({
         );
         if (fam === m0 && m0 === 2)
           notes.push(
-            `理論どおりでも、家族の側の平均が選び肢のあいだ 8.5 より小さく（「約 7」の側に）見えるのは、いまの ${xf.length.toLocaleString()} 個で ${about(missMean(10, gofVar(ROLLS, Array<number>(6).fill(1 / 6), 2), xf.length, 8.5, Infinity))}（平均の分布を正規分布で近似）`,
+            `理論どおりでも、家族の側の平均が選び肢のあいだ ${FAM_CUT} より小さく（「約 7」の側に）見えるのは、いまの ${xf.length.toLocaleString()} 個で ${about(missMean(10, gofVar(ROLLS, Array<number>(6).fill(1 / 6), 2), xf.length, FAM_CUT, Infinity))}（平均の分布を正規分布で近似）`,
           );
         notes.push(
           fam === 1
@@ -1020,22 +1042,22 @@ export function ChisqQ({
             "(O−E)² の平均は O の分散 25/3 なので、(O−E)²÷E の平均は (25/3)÷10＝5/6（＝1−1/6）。面ごとに 0 にはならない",
             "6 面を足すと 6×5/6＝5＝面の数−1。面の数が k なら k×(1−1/k)＝k−1 で、振る回数によらない",
             "割合が等しくない区分でも、区分ごとの平均は 1−pᵢ（割合の小さい区分ほど大きい）で、足すと Σ(1−pᵢ)＝k−1",
-            `取った標本の分布はカイ二乗分布 χ²(k−1) の形に近く、上側 5% の点（6 面なら ${C5}）を超えるのは H₀ が正しくても約 5%`,
+            `取った標本の分布はカイ二乗分布 χ²(k−1) の形に近く、上側 ${AT} の点（6 面なら ${C5}）を超えるのは H₀ が正しくても約 ${AT}`,
             `題の問いへの答え：${ch.answer}`,
           ];
         case "dof":
           return [
             "期待度数を 行の合計×列の合計÷総数 にすると、列の割合をデータの合計から決めている。期待度数が観測に寄るので、ずれは小さめになる",
             "行の合計と列の合計を決めると、2×3 の表で自由に決められる欄は (2−1)(3−1)＝2 つ。残りの欄は合計から決まる",
-            "Σ(O−E)²÷E の平均は自由度の 2 で、分布は χ²(2) に近い。上側 5% の点は 5.99",
-            `欄の数−1＝5 と数えて ${C5} で判定すると、H₀ が正しくても棄却するのは約 ${fmt(chi2Sf(chi2Crit(5), 2) * 100, 1)}% で、有意水準 5% にならない（自由度の数え違い）`,
+            `Σ(O−E)²÷E の平均は自由度の 2 で、分布は χ²(2) に近い。上側 ${AT} の点は ${f2(chi2Crit(2))}`,
+            `欄の数−1＝5 と数えて ${C5} で判定すると、H₀ が正しくても棄却するのは約 ${fmt(chi2Sf(chi2Crit(5), 2) * 100, 1)}% で、有意水準 ${AT} にならない（自由度の数え違い）`,
             `題の問いへの答え：${ch.answer}`,
           ];
         case "square":
           return [
             `表の期待度数は、どの欄も O−E の大きさが同じ（この表では ${fmt(Math.abs(SQ_A1 - (SQ_A1 + SQ_A2) / 2), 1)}）。符号だけが欄で違う`,
             `Σ(O−E)²÷E をまとめると、合わせた割合 ${fmt((SQ_A1 + SQ_A2) / (2 * SQ_N), 3)} で標準化した割合の差 z の2乗になる：${f2(sqX)}＝(${f2(sqZ)})²`,
-            `χ²(1) の上側 5% の点 ${C1} は ${Z}² なので、2×2 の表のカイ二乗検定と、割合の差の両側の z 検定は同じ判定になる`,
+            `χ²(1) の上側 ${AT} の点 ${C1} は ${Z}² なので、2×2 の表のカイ二乗検定と、割合の差の両側の z 検定は同じ判定になる`,
             "z は向き（どちらの割合が大きいか）を持つが、2乗の Σ(O−E)²÷E では消える。向きを言いたいときは割合の差を見る",
             `題の問いへの答え：${ch.answer}`,
           ];
@@ -1044,7 +1066,7 @@ export function ChisqQ({
             "どの度数も2倍にすると、行と列の合計も2倍になり、期待度数も2倍になる",
             "(2O−2E)²÷(2E)＝2×(O−E)²÷E なので、欄ごとに2倍、合計も2倍。人数を c 倍すると c 倍",
             `割合の差（${pr(SC_BASE[0])} と ${pr(SC_BASE[1])}）は同じなのに、${f2(scX)} が 2 倍で ${f2(2 * scX)}、3 倍で ${f2(3 * scX)}（${C1} を超える）。有意かどうかは差の大きさだけでなく人数で変わる`,
-            "人数が多いと、ごく小さな差でも有意になる。たとえば 1 群 1,000 万人ずつなら 0.300 と 0.301 の差でも z は約 4.9。有意から言えるのは「差は 0 ではないらしい」までで、差の大きさは割合の差で別に見る",
+            `人数が多いと、ごく小さな差でも有意になる。たとえば 1 群 ${(BIG_N / 10_000).toLocaleString()} 万人ずつなら ${fmt(BIG_P[0], 3)} と ${fmt(BIG_P[1], 3)} の差でも z は約 ${fmt(BIG_Z, 1)}。有意から言えるのは「差は 0 ではないらしい」までで、差の大きさは割合の差で別に見る`,
             `題の問いへの答え：${ch.answer}`,
           ];
         case "size":
