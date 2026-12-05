@@ -106,3 +106,9 @@
 | 19 | 2026-11-28 | 概念に任意の `curve_workspace`（連続の分布の作業台＝パターン3：formula・family・vary・lo・hi・dir・mean・initial）を足した（stats2-course の issue 608）。任意 |
 | 20 | 2026-12-04 | 概念に任意の `data_workspace`（データの作業台・パターン4：主役の式の番号と、データの場面 sets〔id・name・unit・values 1〜20 個・lo・hi・step〕）（stats2-course の issue 673）。任意 |
 | 21 | 2026-12-05 | 概念の `chart` の kind に分類ごとの量と割合の図 `bars`（棒グラフ）・`bands`（帯グラフ）・`pie`（円グラフ）を足し、`bars`・`parts`・`cats`・`total`・`mark_extremes`・`decimals` を足した。`rows` は箱ひげ図の行に加えて帯グラフの行（[全体の名前, [度数, …]]）も書ける（stats2-course の issue 696：図表を目的で分ける）。任意の値を足すだけ。画面を先に公開する |
+
+## 教科書の型 kn-book（芯とは別の改訂番号）
+
+| 改訂 | 日付 | 変更 |
+| --- | --- | --- |
+| 1 | 2026-12-05 | kn-book-v1 を作った（stats2-course の issue 717）：章（id・題・状態・版・ゴール・教える概念・練習の単元）と節（id・題・出どころ・部品）。部品は md・note・box・fig・lab・problem |

@@ -30,6 +30,7 @@ export default function Route({
   onOpen,
   onGroups,
   onUnit,
+  onBook,
 }: {
   net: Network;
   onOpen: (id: string) => void;
@@ -37,6 +38,8 @@ export default function Route({
   onUnit?: (id: string) => void;
   /** 分類で見る（ライブラリ） */
   onGroups: () => void;
+  /** 教科書（読む入口。教材が出していなければなし。stats2-course の issue 717） */
+  onBook?: () => void;
 }) {
   const { legs, order } = useMemo(() => routeOf(net), [net]);
   const here = useMemo(() => {
@@ -59,9 +62,16 @@ export default function Route({
     <section className={s.route} data-testid="route">
       <div className={s.head}>
         <h2 className={s.title}>路線図</h2>
-        <button type="button" className={s.quiet} onClick={onGroups} data-testid="route-groups">
-          分類で見る
-        </button>
+        <span>
+          {onBook && (
+            <button type="button" className={s.quiet} onClick={onBook} data-testid="route-book">
+              教科書で読む
+            </button>
+          )}
+          <button type="button" className={s.quiet} onClick={onGroups} data-testid="route-groups">
+            分類で見る
+          </button>
+        </span>
       </div>
       <Muted as="p" className={s.lead}>
         学ぶ順に並べた概念。押すとその概念のページ。

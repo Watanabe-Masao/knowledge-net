@@ -1,6 +1,6 @@
 // URL に持つ状態（stats2-course #142：保存と復元を同じ状態の定義から作る）。
 // 書き込み（toUrl）と、最初の読み込み・ブラウザの「戻る」（fromUrl）は、どちらもこの1つの定義を使う。項目を足すときはここだけを直す。
-// ?c=選んだ概念 &view=around|path|all &x=実験室 &q=実験室の問い（テーマ体系の id。概念から問いを直接開く） &cards=記録カード &g=分類 &lv=分類のページの並べ方（list|map。正方形は付けない） &t=タブ（探索は付けない） &u=単元のページ（issue 596） &m=関係図で選んだ語（issue 599）
+// ?b=教科書の章（toc＝目次） &bs=章の節 ?c=選んだ概念 &view=around|path|all &x=実験室 &q=実験室の問い（テーマ体系の id。概念から問いを直接開く） &cards=記録カード &g=分類 &lv=分類のページの並べ方（list|map。正方形は付けない） &t=タブ（探索は付けない） &u=単元のページ（issue 596） &m=関係図で選んだ語（issue 599）
 export type View = "around" | "path" | "all"; // フォーカス（まわり）・経路（前提をさかのぼる）・俯瞰（全体）
 export type Tab = "explore" | "learn" | "lab" | "problems";
 /** 分類のページの並べ方（stats2-course #228）：正方形（ふだん）・一覧・地図 */
@@ -20,6 +20,9 @@ export type UrlState = {
   unit: string | null;
   /** 関係図のページで選んでいる語（?m=。押すとひと目。概念のページは開かない。issue 599） */
   pick: string | null;
+  /** 教科書の章（?b=CH-08。toc＝目次）と節（?bs=s-2）。読む入口（stats2-course の issue 717） */
+  book: string | null;
+  bsec: string | null;
 };
 
 export const readView = (p: URLSearchParams): View =>
@@ -46,6 +49,8 @@ export function fromUrl(p: URLSearchParams): UrlState {
     tab: readTab(p),
     unit: p.get("u"),
     pick: p.get("m"),
+    book: p.get("b"),
+    bsec: p.get("b") ? p.get("bs") : null,
   };
 }
 
@@ -65,5 +70,7 @@ export function toUrl(s: UrlState, base: URLSearchParams): URLSearchParams {
   set("t", s.tab === "explore" || s.exp ? null : s.tab);
   set("u", s.unit);
   set("m", s.pick);
+  set("b", s.book);
+  set("bs", s.book ? s.bsec : null);
   return p;
 }

@@ -18,6 +18,8 @@ const state: fc.Arbitrary<UrlState> = fc.record({
   tab: fc.constantFrom(...TAB_IDS),
   unit: fc.option(fc.constantFrom("stats2:U14", "stats2:U22"), { nil: null }),
   pick: fc.option(fc.constantFrom("stats2:TERM-binom", "stats2:TERM-std"), { nil: null }),
+  book: fc.option(fc.constantFrom("toc", "CH-08"), { nil: null }),
+  bsec: fc.option(fc.constantFrom("s-1", "s-4"), { nil: null }),
 }) as fc.Arbitrary<UrlState>;
 /** 意味のある状態（URL に書かない組み合わせを落とした形） */
 const normal = (s: UrlState): UrlState => ({
@@ -27,6 +29,7 @@ const normal = (s: UrlState): UrlState => ({
   q: s.exp ? s.q : null,
   cards: s.exp ? s.cards : null,
   tab: s.exp ? "lab" : s.tab,
+  bsec: s.book ? s.bsec : null, // 節は章を開いているとき（stats2-course の issue 717）
 });
 
 describe("URL の状態：保存と復元は同じ定義で往復する", () => {
@@ -51,6 +54,8 @@ describe("URL の状態：保存と復元は同じ定義で往復する", () => 
         tab: "explore",
         unit: null,
         pick: null,
+        book: null,
+        bsec: null,
       }),
       new URLSearchParams("src=sample/x.json&embed=1&trace=1"),
     );
