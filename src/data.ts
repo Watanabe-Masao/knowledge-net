@@ -784,7 +784,7 @@ export type BookBlock =
   | { t: "fig"; id: string; src: string; dark?: string; caption?: string }
   | { t: "lab"; id: string; name?: string; url: string; task?: string }
   | { t: "problem"; id: string };
-export type BookSection = { id: string; title: string; from?: string; blocks: BookBlock[] };
+export type BookSection = { id: string; title: string; no?: string; lead?: string; from?: string; blocks: BookBlock[] };
 export type BookChapter = {
   id: string;
   title: string;
@@ -793,6 +793,8 @@ export type BookChapter = {
   goal?: string;
   teaches?: string[];
   practice?: string;
+  /** 前に公開した節の印 → 今の節の印（URL の bs を送る。kn-book 改訂2） */
+  moved?: Record<string, string>;
   sections?: BookSection[];
 };
 export type Book = { schema: "kn-book-v1"; course: string; id: string; title: string; chapters: BookChapter[] };
@@ -815,7 +817,9 @@ export async function loadBook(): Promise<Book | null> {
 }
 /** 単元の原稿の節を出す章（単元のページから「教科書で読む」。原稿は1つで、章と単元の両方から読む） */
 export const chapterOfUnit = (book: Book | null, unit: string): BookChapter | undefined =>
-  book?.chapters.find((c) => c.sections?.some((s) => s.from?.split("/")[0] === unit));
+  book?.chapters.find(
+    (c) => c.status !== "planned" && (c.practice === unit || c.sections?.some((s) => s.from?.split("/")[0] === unit)),
+  );
 
 /** 柱と色（画面が順に柱の色を当てる。教材に柱がなければ、全部の分類を1つの柱に）。stats2-course #220 */
 /** 意味のまとまり（stats2-course #228） */

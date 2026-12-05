@@ -69,7 +69,9 @@ function Toc({ book, onChapter }: Props) {
 function Chapter({ ch, net, section, onSection, onConcept, onUnit }: Props & { ch: BookChapter }) {
   // 節の印から開いたら、その節を上に出す（画面の原則 3：共有・戻るで同じ所）。描く前に送る
   useLayoutEffect(() => {
-    if (section) document.getElementById(`book-${section}`)?.scrollIntoView({ block: "start" });
+    // 前に公開した節の印は、章の moved で今の節へ送る（stats2-course の issue 719 の R-01）
+    const to = section ? (ch.moved?.[section] ?? section) : null;
+    if (to) document.getElementById(`book-${to}`)?.scrollIntoView({ block: "start" });
   }, [ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const concepts = (ch.teaches ?? []).flatMap((id) => {
     const c = net?.concepts.get(id);
@@ -97,7 +99,7 @@ function Chapter({ ch, net, section, onSection, onConcept, onUnit }: Props & { c
                   document.getElementById(`book-${s.id}`)?.scrollIntoView({ block: "start" });
                 }}
               >
-                {i + 1}. {s.title}
+                {s.no ?? i + 1} {s.title}
               </a>
             </li>
           ))}
@@ -106,10 +108,25 @@ function Chapter({ ch, net, section, onSection, onConcept, onUnit }: Props & { c
       {ch.sections?.map((s, i) => (
         <section key={s.id} id={`book-${s.id}`} className={st.section} data-testid={`book-${s.id}`}>
           <h2 className={st.h2}>
-            <span className={st.secNo}>{i + 1}</span>
+            <span className={st.secNo}>{s.no ?? i + 1}</span>
             {s.title}
           </h2>
+          {s.lead && <p className={st.lead}>{s.lead}</p>}
           <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+          {ch.sections![i + 1] && (
+            <button
+              type="button"
+              className={st.next}
+              onClick={() => {
+                const n = ch.sections![i + 1]!;
+                onSection(n.id);
+                document.getElementById(`book-${n.id}`)?.scrollIntoView({ block: "start" });
+              }}
+              data-testid={`book-next-${s.id}`}
+            >
+              次：{ch.sections![i + 1]!.no ?? i + 2} {ch.sections![i + 1]!.title} ›
+            </button>
+          )}
         </section>
       ))}
       {concepts.length > 0 && (
@@ -170,7 +187,21 @@ function Blocks({
   return <>{out}</>;
 }
 
-const BOX: Record<string, string> = { task: "問い", key: "要点", summary: "まとめ", ask: "目的" };
+// 箱の種類の呼び名（教科書の表現の型。stats2-course の issue 719）。ask は題そのものを見出しにする
+const BOX: Record<string, string> = {
+  task: "問い",
+  key: "要点",
+  summary: "まとめ",
+  ask: "目的",
+  def: "定義",
+  read: "式を読む",
+  words: "統計の言葉",
+  deep: "考え方を深める",
+  compare: "比べて理解する",
+  caution: "適用上の注意",
+  example: "例題",
+  check: "理解の確認",
+};
 
 function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUnit: (id: string) => void }) {
   if (b.t === "md") return <Md text={b.md} />;
@@ -193,7 +224,16 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
   return (
     <div className={`${st.box} ${st[`box_${b.kind}`] ?? ""}`} data-testid={`book-box-${b.kind}`}>
       {(BOX[b.kind] || b.title) && (
-        <p className={st.boxHead}>{b.kind === "ask" ? <Inline text={b.title ?? ""} /> : (BOX[b.kind] ?? b.title)}</p>
+        <p className={st.boxHead}>
+          {b.kind === "ask" ? (
+            <Inline text={b.title ?? ""} />
+          ) : (
+            <>
+              {BOX[b.kind] ?? b.title}
+              {BOX[b.kind] && b.title && <span className={st.boxTitle}>{b.title}</span>}
+            </>
+          )}
+        </p>
       )}
       <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
     </div>
