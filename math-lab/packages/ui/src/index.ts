@@ -49,6 +49,7 @@ export {
   five,
   DATA_TYPES,
   wrap as wrapText,
+  hexOf as colorOf,
   type DistSpec,
   type BarSpec,
   type CurveSpec,

@@ -397,6 +397,63 @@ test("教科書：本文の章の参照は、押すとその章（準備中は�
   await expect(page.getByTestId("book-toc")).toBeVisible();
 });
 
+// 確かめる対象：式の長押し（stats2-course の issue 724）。「TeX をコピー」は表示に使っている TeX をそのまま写し、
+//   「画像で保存」は白い地の PNG を書き出す（パソコンではダウンロード、iPhone では共有の画面）。
+// 想定する故障：写した TeX が表示と違う・画像が空・MathJax の読み込みに失敗して保存が押せないまま・式を押しただけでカードが出る。
+// 見つけ方：クリップボードの中身・ダウンロードしたファイルの頭（PNG の印）と、白い地に黒い字の画素があるか。
+// 検出の確かめ（2026-12-06）：絵の板に式を描かないようにすると（透明の PNG）、黒い字の画素の数で落ちた
+test("教科書：式を長押しすると TeX をコピー・画像で保存", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-mean`);
+  const f = page.getByTestId("book-s-mean").getByTestId("formula").first();
+  await f.click(); // 押しただけでは出ない
+  await expect(page.getByTestId("peek-formula")).toHaveCount(0);
+  await f.hover({ position: { x: 20, y: 10 } });
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const peek = page.getByTestId("peek-formula");
+  await expect(peek).toBeVisible();
+  await peek.getByTestId("formula-copy").click();
+  const tex = await page.evaluate(() => navigator.clipboard.readText());
+  expect(tex).toContain("\\bar{x}");
+  // もう一度開いて画像で保存
+  await f.hover({ position: { x: 20, y: 10 } });
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const save = page.getByTestId("formula-save");
+  await expect(save).toBeEnabled({ timeout: 15000 }); // MathJax を読み込んで画像を作り終える
+  const [dl] = await Promise.all([page.waitForEvent("download"), save.click()]);
+  const buf = await (await dl.createReadStream()).toArray();
+  const png = Buffer.concat(buf);
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  // 白い地に黒い字が描かれている（空の画像・透明の画像でない）
+  const ink = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const cv = document.createElement("canvas");
+    cv.width = img.width;
+    cv.height = img.height;
+    const g = cv.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, cv.width, cv.height).data;
+    let dark = 0,
+      light = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3]! < 200) continue;
+      if (d[i]! < 80) dark++;
+      else if (d[i]! > 200) light++;
+    }
+    return { dark, light };
+  }, png.toString("base64"));
+  expect(ink.dark).toBeGreaterThan(500);
+  expect(ink.light).toBeGreaterThan(ink.dark);
+});
+
 // 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。
 // 想定する故障：教科書を読めないと路線図まで出ない。
 test("教科書を読めないときは入口だけ出ず、路線図はそのまま", async ({ page }) => {

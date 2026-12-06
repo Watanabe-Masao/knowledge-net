@@ -46,6 +46,39 @@ const markHintSeen = (now = false) => {
   if (now) dispatchEvent(new Event("kn:peek-hint"));
 };
 
+/** 長押し（HOLD_MS・指が MOVE_PX 動いたらやめる）。式の長押し（FormulaPress）と語で同じ（画面の原則 10） */
+export function useHold(onLong: () => void) {
+  const h = useRef<{ t: number; x: number; y: number; done: boolean } | null>(null);
+  const cancel = () => {
+    if (h.current && !h.current.done) clearTimeout(h.current.t);
+  };
+  return {
+    handlers: {
+      onPointerDown: (e: React.PointerEvent) => {
+        const v = { t: 0, x: e.clientX, y: e.clientY, done: false };
+        v.t = window.setTimeout(() => {
+          v.done = true;
+          onLong();
+        }, HOLD_MS);
+        h.current = v;
+      },
+      onPointerMove: (e: React.PointerEvent) => {
+        const v = h.current;
+        if (v && !v.done && Math.hypot(e.clientX - v.x, e.clientY - v.y) > MOVE_PX) cancel();
+      },
+      onPointerUp: cancel,
+      onPointerCancel: cancel,
+      onContextMenu: (e: React.MouseEvent) => e.preventDefault(), // 長押しのメニュー（Android・パソコンの右押し）を出さない
+    },
+    /** 直前の押し上げが長押しのあとか（1回だけ答える） */
+    wasLong: () => {
+      const long = !!h.current?.done;
+      h.current = null;
+      return long;
+    },
+  };
+}
+
 /** 波線の語の部品：長押しでちょっと見る（peek）、押すと tap。本文の語（概念）と章の参照で同じ働き（画面の原則 10） */
 function Wavy({
   text,
@@ -62,19 +95,10 @@ function Wavy({
 }) {
   const [at, setAt] = useState<DOMRect | null>(null);
   const el = useRef<HTMLSpanElement>(null);
-  const hold = useRef<{ t: number; x: number; y: number; done: boolean } | null>(null);
-  const start = (x: number, y: number) => {
-    const h = { t: 0, x, y, done: false };
-    h.t = window.setTimeout(() => {
-      h.done = true;
-      setAt(el.current!.getBoundingClientRect());
-      markHintSeen();
-    }, HOLD_MS);
-    hold.current = h;
-  };
-  const cancel = () => {
-    if (hold.current && !hold.current.done) clearTimeout(hold.current.t);
-  };
+  const hold = useHold(() => {
+    setAt(el.current!.getBoundingClientRect());
+    markHintSeen();
+  });
   const close = () => setAt(null);
   return (
     <>
@@ -85,22 +109,12 @@ function Wavy({
         tabIndex={0}
         data-testid={testid}
         aria-label={`${text}（${label}）`}
-        onPointerDown={(e) => start(e.clientX, e.clientY)}
-        onPointerMove={(e) => {
-          const h = hold.current;
-          if (h && !h.done && Math.hypot(e.clientX - h.x, e.clientY - h.y) > MOVE_PX) cancel();
-        }}
-        onPointerUp={cancel}
-        onPointerCancel={cancel}
-        onContextMenu={(e) => e.preventDefault()} // 長押しのメニュー（Android・パソコンの右押し）を出さない
+        {...hold.handlers}
         onClick={(e) => {
-          if (hold.current?.done) {
-            // 長押しのあとの押し上げは、押したことにしない
-            hold.current = null;
-            e.preventDefault();
+          if (hold.wasLong()) {
+            e.preventDefault(); // 長押しのあとの押し上げは、押したことにしない
             return;
           }
-          hold.current = null;
           onTap();
         }}
         onKeyDown={(e) => {
@@ -225,7 +239,7 @@ export const BookNav = createContext<{
   onUnit: (id: string) => void;
 } | null>(null);
 
-function Peek({
+export function Peek({
   testid,
   label,
   at,
@@ -303,7 +317,8 @@ export function PeekHint() {
   if (seen) return null;
   return (
     <p className={st.hint} data-testid="peek-hint">
-      <span className={st.hintWord}>波線の語</span>は、長押しでちょっと見られる（押すとくわしく）。
+      <span className={st.hintWord}>波線の語</span>は、長押しでちょっと見られる（押すとくわしく）。式は長押しで TeX
+      のコピーと画像の保存。
       <button type="button" className={st.hintX} aria-label="案内を閉じる" onClick={() => markHintSeen(true)}>
         ×
       </button>
