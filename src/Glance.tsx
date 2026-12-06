@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import katex from "katex";
 import { Button, Muted, Sheet, subText } from "@math-lab/ui";
 import { lead, termsIn, type Network } from "./data";
+import { useLayerHistory } from "./useLayerHistory";
 import { Terms } from "./Conditions";
 import st from "./Glance.module.css";
 
@@ -23,19 +24,31 @@ export function GlanceRoot({
   net: Network;
   /** いま開いている概念のページ（同じ語なら「ページを開く」を出さない） */
   current?: string;
-  onOpen: (id: string) => void;
+  /** replace：ひと目の履歴の項目を、そのページで置き換える */
+  onOpen: (id: string, replace?: boolean) => void;
   children: ReactNode;
 }) {
   const [trail, setTrail] = useState<string[]>([]);
-  const open = (id: string) => setTrail((t) => (t.length && t.at(-1) === id ? t : [...t, id]));
+  // 押して開いたひと目だけ履歴の層にする（関係図の選びに合わせて出す・替える show は、地図の操作の一部なので層にしない）
+  const [layered, setLayered] = useState(false);
+  const open = (id: string) => {
+    setLayered(true);
+    setTrail((t) => (t.length && t.at(-1) === id ? t : [...t, id]));
+  };
   // 来た道を作らずに出す・閉じる（関係図のページで語を押し直したとき。issue 599）
-  const show = (id: string | null) => setTrail(id ? [id] : []);
+  const show = (id: string | null) => {
+    setLayered(false);
+    setTrail(id ? [id] : []);
+  };
   // ページが替わったら閉じる（戻る・進むでほかのページへ移ったのに、前のひと目が残っていた。issue 599）
   useEffect(() => {
     const close = () => setTrail([]);
     addEventListener("popstate", close);
     return () => removeEventListener("popstate", close);
   }, []);
+  // ひと目も「いま開いた物」：開いている間は履歴を1つ積み、ブラウザの戻る・Esc・閉じるはひと目だけを閉じる
+  // （教科書の上で戻ると章まで戻った・Esc で教科書まで閉じた。レビュー v0.5 の V05-04）
+  const dismiss = useLayerHistory(trail.length > 0 && layered, () => setTrail([]));
   const id = trail.at(-1);
   const c = id ? net.concepts.get(id) : undefined;
   const f = c ? (c.workspace ? c.formulas?.[c.workspace.formula] : c.formulas?.[0]) : undefined;
@@ -48,7 +61,7 @@ export function GlanceRoot({
       {c &&
         createPortal(
           <div className={st.layer}>
-            <Sheet label={`${c.name} のひと目`} title={c.name} onClose={() => setTrail([])} data-testid="glance">
+            <Sheet label={`${c.name} のひと目`} title={c.name} onClose={dismiss} data-testid="glance">
               {trail.length > 1 && (
                 <nav className={st.trail} aria-label="たどった語" data-testid="glance-trail">
                   <button
@@ -91,8 +104,9 @@ export function GlanceRoot({
                 <Button
                   className={st.go}
                   onClick={() => {
+                    const replace = dismiss.release(); // ひと目の項目を、開くページで置き換える（戻るとひと目の前の所）
                     setTrail([]);
-                    onOpen(c.id);
+                    onOpen(c.id, replace);
                   }}
                   data-testid="glance-open"
                 >

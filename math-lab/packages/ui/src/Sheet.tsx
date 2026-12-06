@@ -4,7 +4,8 @@
 // - 半分のときは後ろ（図）も触れる。閉じるは左上の丸い × か、下へ払う
 // - 引いている間は、後ろの暗さを引いた量に合わせる。離すとばね（--ease-spring）で段に止まる
 // - 動きを減らす設定では、すっと動かず段に切り替わるだけ（base.css）
-import { useEffect, useRef, useState, type HTMLAttributes, type PointerEvent as RPE, type ReactNode } from "react";
+import { useRef, useState, type HTMLAttributes, type PointerEvent as RPE, type ReactNode } from "react";
+import { useEscapeLayer } from "./layers";
 import s from "./Sheet.module.css";
 
 type Props = { label: string; title: ReactNode; onClose: () => void; children: ReactNode } & Omit<
@@ -25,13 +26,7 @@ export function Sheet({ label, title, onClose, children, ...rest }: Props) {
     null,
   );
 
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    addEventListener("keydown", k);
-    return () => removeEventListener("keydown", k);
-  });
+  useEscapeLayer(() => close()); // Esc はいちばん上の面だけ（layers.ts。下の面まで閉じない）
 
   function close() {
     if (closing) return;

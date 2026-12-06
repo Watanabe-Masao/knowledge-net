@@ -1,7 +1,8 @@
 // 全面で開く（ラボを広く使う・別の画面に出さない）。押した所から少し拡大して現れ、← か Esc で元の画面に戻る。
 // 左上は ←（ページを積む形で、どの全画面のページも戻るは ← 1つ。stats2-course の issue 599。前は ✕）。
 // 新しいタブに出すと iPhone では戻り方が分からなくなるので、同じ画面の上に重ねる。動きを減らす設定では、その場で出る。
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useEscapeLayer } from "./layers";
 import { createPortal } from "react-dom";
 import { reduced, tokenMs } from "./motion";
 import s from "./FullView.module.css";
@@ -19,19 +20,9 @@ type Props = {
   still?: boolean;
 };
 
-/** 重ねて開いた全面のページ（上が最後）。Esc で閉じるのはいちばん上の1枚だけ（教科書の上にラボを開いて Esc で、教科書まで閉じた。
- *  stats2-course の issue 717。2026-12-05） */
-const open: object[] = [];
-
 export function FullView({ title, label, onClose, children, aside, onBack, still }: Props) {
   const [closing, setClosing] = useState(false);
-  const me = useRef({});
-  useEffect(() => {
-    open.push(me.current);
-    return () => {
-      open.splice(open.indexOf(me.current), 1);
-    };
-  }, []);
+  useEscapeLayer(() => close()); // Esc はいちばん上の面だけ（layers.ts）
   const close = () => {
     if (closing) return;
     if (onBack) {
@@ -54,15 +45,10 @@ export function FullView({ title, label, onClose, children, aside, onBack, still
     );
   };
   useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open[open.length - 1] === me.current) close();
-    };
-    addEventListener("keydown", k);
     const html = document.documentElement,
       before = html.style.overflow;
     html.style.overflow = "hidden"; // 後ろの画面は動かさない
     return () => {
-      removeEventListener("keydown", k);
       html.style.overflow = before;
     };
   });

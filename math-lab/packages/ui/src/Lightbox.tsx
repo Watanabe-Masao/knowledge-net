@@ -1,6 +1,7 @@
 // 図を大きく見る（拡大）：押した小さな図の位置から、画面いっぱいへ広がる。どこを押しても元の位置へ縮んで閉じる。
 // 動きを減らす設定では、広がらずにその場で出る・消える。
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useEscapeLayer } from "./layers";
 import { createPortal } from "react-dom";
 import { reduced, tokenMs } from "./motion";
 import { FigImage } from "./FigImage";
@@ -42,13 +43,7 @@ export function Lightbox({ src, srcDark, alt, caption, href, from, onClose }: Pr
     if (a) a.finished.then(onClose, onClose);
     else onClose();
   };
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    addEventListener("keydown", k);
-    return () => removeEventListener("keydown", k);
-  });
+  useEscapeLayer(() => close()); // Esc はいちばん上の面だけ（layers.ts。下の面まで閉じない）
   return createPortal(
     // シートの中（transform のある面）からでも画面全体に出す
     <div
