@@ -1319,4 +1319,4 @@ const DATA_TYPES = [
 	"bands",
 	"pie"
 ];
-export { CAT_COLORS, DATA_TYPES, canDrawDist, densityOf, distPoints, drawBands, drawBars, drawBoxplot, drawCenters, drawData, drawDist, drawHist, drawLine, drawPie, drawScatter, five, wrap };
+export { CAT_COLORS, DATA_TYPES, canDrawDist, densityOf, distPoints, drawBands, drawBars, drawBoxplot, drawCenters, drawData, drawDist, drawHist, drawLine, drawPie, drawScatter, five, hexOf, wrap };
