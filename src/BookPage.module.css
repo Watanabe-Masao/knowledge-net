@@ -330,3 +330,17 @@
   box-shadow: 0 0 0 1px var(--line-strong);
   font-size: var(--fs-tag);
 }
+/* 節の目次を開く印（上の帯の右。探す・分類は上：画面の原則 17）。押せる所は 44px */
+.tocBtn {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.tocBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

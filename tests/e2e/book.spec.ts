@@ -233,6 +233,77 @@ test("教科書：練習・ラボ・図の拡大は、← でもブラウザの�
   await expect(page.getByTestId("book-toc")).toBeVisible();
 });
 
+// 確かめる対象：節の目次（横から開く試作。QD-04 の UX-T06・07・11・12）。読んでいる所から開き、選ばずに閉じると本文はそのまま、選べばその節へ。
+// 想定する故障：閉じると本文が描き直されて位置を失う・目次を送ると後ろの本文も動く・閉じても履歴に目次が残る（戻るが空振り）・
+//   ブラウザの戻るで章ごと閉じる・320px で目次が読めない・閉じたあとに焦点が迷子になる。
+// 見つけ方：本文の要素に印を付けて描き直しを見る。scrollTop・history.length・焦点・320px の幅と押す所の高さ。
+test("教科書：節の目次は読んでいる所から開き、選ばずに閉じると本文はそのまま、選べばその節へ", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  await page.getByTestId("book-ch-CH-08").click();
+  const ch = page.getByTestId("book-chapter-CH-08");
+  await ch.getByTestId("book-s-loss").evaluate((e) => e.scrollIntoView({ block: "start" }));
+  await ch.getByTestId("book-s-loss").evaluate((e) => e.scrollIntoView({ block: "center" })); // 8.8 の途中
+  await expect(page.getByTestId("book-head-sec")).toContainText("8.8");
+  await ch.evaluate((e) => ((e as HTMLElement & { mark?: number }).mark = 1)); // 描き直されたら消える印
+  const scroll = () => ch.evaluate((e) => e.parentElement!.scrollTop);
+  const y0 = await scroll();
+  const len = await page.evaluate(() => history.length);
+  const open = page.getByTestId("book-toc-open");
+  expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const panel = page.getByTestId("book-toc-panel");
+  // 選ばずに閉じる：×・Esc・ブラウザの戻る
+  for (const how of ["x", "esc", "back"] as const) {
+    await open.click();
+    await expect(panel.getByTestId("book-toc-s-loss")).toHaveAttribute("aria-current", "true"); // 今の節から
+    await expect(panel.getByTestId("book-toc-s-loss")).toBeFocused();
+    if (how === "x") await panel.getByRole("button", { name: "目次を閉じる" }).last().click();
+    if (how === "esc") await page.keyboard.press("Escape");
+    if (how === "back") await page.goBack();
+    await expect(panel).toHaveCount(0);
+    await expect(ch).toBeVisible(); // 戻るで章ごと閉じない
+    expect(Math.abs((await scroll()) - y0)).toBeLessThan(2);
+    await expect(open).toBeFocused();
+  }
+  expect(await ch.evaluate((e) => (e as HTMLElement & { mark?: number }).mark)).toBe(1);
+  expect(await page.evaluate(() => history.length)).toBe(len + 1); // 目次の層は1つ積んで戻した分だけ（増え続けない）
+  // 目次を送っても後ろの本文は動かない。節を選べばその節へ（明示の移動なので URL に節）
+  await open.click();
+  await panel
+    .locator("nav > div")
+    .last()
+    .evaluate((e) => e.scrollBy(0, 400));
+  expect(Math.abs((await scroll()) - y0)).toBeLessThan(2);
+  await panel.getByTestId("book-toc-s-median").click();
+  await expect(panel).toHaveCount(0);
+  await expect(ch.getByTestId("book-s-median")).toBeInViewport();
+  await expect(page.getByTestId("book-head-sec")).toContainText("8.3");
+  await expect(page).toHaveURL(/bs=s-median/);
+  // 戻る1回で目次の層ではなく章の一覧へ（層が残っていない）
+  await page.goBack();
+  await expect(page.getByTestId("book-toc")).toBeVisible();
+  // 章の一覧へ（目次の中から）
+  await page.getByTestId("book-ch-CH-08").click();
+  await open.click();
+  await panel.getByTestId("book-toc-chapters").click();
+  await expect(page.getByTestId("book-toc")).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  // 320px・動きを減らす設定でも、目次が読めて押せる
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByTestId("book-ch-CH-08").click();
+  await open.click();
+  const item = panel.getByTestId("book-toc-s-kinds");
+  const box = (await item.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.mouse.click(310, 320); // 本文の残り（背景）を押すと閉じる
+  await expect(panel).toHaveCount(0);
+});
+
 // 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。
 // 想定する故障：教科書を読めないと路線図まで出ない。
 test("教科書を読めないときは入口だけ出ず、路線図はそのまま", async ({ page }) => {
