@@ -4,11 +4,13 @@
   position: fixed;
   inset: 0;
   z-index: 48;
+  overscroll-behavior: contain; /* 目次の外へ送りを渡さない */
 }
 .scrim {
   all: unset;
   position: absolute;
   inset: 0;
+  touch-action: none; /* 背景をなぞっても、後ろの本文を送らない（押すと閉じる） */
   background: var(--scrim);
   animation: fade var(--dur-sheet) var(--ease-sheet);
 }

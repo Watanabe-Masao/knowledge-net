@@ -423,7 +423,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
         <Inline text={b.md} />
       </p>
     );
-  if (b.t === "fig") return <Figure src={b.src} dark={b.dark} caption={b.caption} id={b.id} />;
+  if (b.t === "fig") return <Figure src={b.src} dark={b.dark} caption={b.caption} id={b.id} w={b.w} h={b.h} />;
   if (b.t === "lab") return <Lab name={b.name} url={b.url} task={b.task} />;
   if (b.t === "problem") return null;
   if (b.kind === "toggle")
@@ -452,7 +452,21 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
   );
 }
 
-function Figure({ src, dark, caption, id }: { src: string; dark?: string; caption?: string; id: string }) {
+function Figure({
+  src,
+  dark,
+  caption,
+  id,
+  w,
+  h,
+}: {
+  src: string;
+  dark?: string;
+  caption?: string;
+  id: string;
+  w?: number;
+  h?: number;
+}) {
   const [zoom, setZoom] = useState<DOMRect | null>(null);
   const unzoom = useLayerHistory(!!zoom, () => setZoom(null)); // 戻るで図の拡大だけを閉じる（issue 721）
   return (
@@ -463,7 +477,17 @@ function Figure({ src, dark, caption, id }: { src: string; dark?: string; captio
         aria-label={`図を大きく見る：${caption ?? id}`}
         onClick={(e) => setZoom(e.currentTarget.querySelector("img")!.getBoundingClientRect())}
       >
-        <FigImage src={src} srcDark={dark} alt={caption ?? id} loading="lazy" />
+        <FigImage
+          src={src}
+          srcDark={dark}
+          alt={caption ?? id}
+          loading="lazy"
+          // 大きさが分かる図は、届く前から場所をとる（遅れて届く図で本文がずれ、戻った所・長押しのカードがずれた。
+          // Safari には送りの位置の補正がない。stats2-course の issue 723・724）
+          width={w}
+          height={h}
+          style={w && h ? { aspectRatio: `${w} / ${h}` } : undefined}
+        />
       </button>
       {caption && (
         <figcaption>
@@ -510,6 +534,28 @@ function Lab({ name, url, task }: { name?: string; url: string; task?: string })
 }
 
 // ---- 小さな markdown（段落・**太字**・箇条書き・表・$…$・$$…$$）。HTML として差し込まず、部品で描く（数式だけ KaTeX） ----
+/** 表の1行を列に分ける。[[概念の id|語]] と $…$ の中の | は列の区切りにしない
+ *  （本文の語をつないだら 8.9 の表が3列から5列に崩れた。渡辺さん 2026-12-06。stats2-course の issue 723） */
+export function tableCells(line: string): string[] {
+  const body = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const out: string[] = [];
+  let cur = "",
+    link = 0,
+    tex = false;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]!;
+    if (body.startsWith("[[", i)) link++;
+    else if (body.startsWith("]]", i) && link) link--;
+    else if (c === "$") tex = !tex;
+    if (c === "|" && !link && !tex) {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += c;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
 function Md({ text }: { text: string }) {
   const lines = text.split("\n");
   const out: ReactNode[] = [];
@@ -530,10 +576,7 @@ function Md({ text }: { text: string }) {
     if (l.startsWith("|")) {
       const rows: string[][] = [];
       while (i < lines.length && lines[i]!.startsWith("|")) {
-        const cells = lines[i]!.trim()
-          .replace(/^\||\|$/g, "")
-          .split("|")
-          .map((c) => c.trim());
+        const cells = tableCells(lines[i]!);
         if (!cells.every((c) => /^:?-+:?$/.test(c))) rows.push(cells);
         i++;
       }

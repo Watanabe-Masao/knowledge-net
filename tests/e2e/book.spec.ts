@@ -13,12 +13,15 @@ async function serve(page: Page, book: unknown = BOOK) {
     book ? r.fulfill({ json: book }) : r.fulfill({ status: 404, body: "" }),
   );
   await page.route("**/stats2-labs/center/**", (r) => r.fulfill({ contentType: "text/html", body: LAB }));
-  await page.route("**/stats2-labs/fig/**", (r) =>
-    r.fulfill({
+  // 図は少し遅れて届く（実機と同じく、本文を送ったあとに図が読み込まれる。図の大きさ w・h で場所をとっていれば、本文はずれない）。
+  // 返す図の大きさは書き出しの w・h と違ってよい（場所は w・h で決まる）
+  await page.route("**/stats2-labs/fig/**", async (r) => {
+    await new Promise((ok) => setTimeout(ok, 250));
+    return r.fulfill({
       contentType: "image/svg+xml",
       body: "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'/>",
-    }),
-  );
+    });
+  });
 }
 
 // 確かめる対象：路線図 → 教科書の目次 → 第8章。ゴール・節・図が、ラボを開かずに読める。ラボは押したときだけ読み込み、閉じると同じ節に戻る。
@@ -48,6 +51,13 @@ test("教科書：路線図から目次 → 第8章。ラボなしで読め、�
   expect(await page.locator("iframe").count()).toBe(0); // ラボは押すまで読み込まない
   const w = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(w).toBeLessThanOrEqual(390);
+  // 表は原稿の列の数のまま（本文の語をつないでも、語の中の | で列が増えない。stats2-course の issue 723）
+  for (const t of await ch.locator("table").all()) {
+    const head = await t.locator("thead th").count();
+    for (const n of await t.locator("tbody tr").evaluateAll((rs) => rs.map((r) => r.children.length)))
+      expect(n).toBe(head);
+    expect(head).toBeLessThanOrEqual(3); // スマホ前提：表は3列まで
+  }
   // 中央値の節へ進み、ラボ（任意）を開いて閉じる
   const s4 = ch.getByTestId("book-s-median");
   await s4.scrollIntoViewIfNeeded();
@@ -300,6 +310,15 @@ test("教科書：節の目次は読んでいる所から開き、選ばずに�
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.x + box.width).toBeLessThanOrEqual(320);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // 背景をなぞっても後ろの本文が動かないこと（iPhone の指の送り）は、chromium のホイールでは起こせない（目次を本文の面の中に置いても通った）。
+  // 実機で確かめる。ここは左へ払うと閉じることだけを見る
+  // 左へ払うと閉じる（指の払い）
+  const t0 = { identifier: 1, clientX: 250, clientY: 300 },
+    t1 = { identifier: 1, clientX: 120, clientY: 310 };
+  await panel.dispatchEvent("touchstart", { touches: [t0], changedTouches: [t0] });
+  await panel.dispatchEvent("touchend", { touches: [], changedTouches: [t1] });
+  await expect(panel).toHaveCount(0);
+  await open.click();
   await page.mouse.click(310, 320); // 本文の残り（背景）を押すと閉じる
   await expect(panel).toHaveCount(0);
 });

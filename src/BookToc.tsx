@@ -4,6 +4,7 @@
 // - 選ばずに閉じる（背景を押す・× ・Esc・ブラウザの戻る）と、本文はそのまま。節を選べばその節へ（明示の節移動）
 // - 開閉の動きは位置のつながりのためだけ（左の縁から出入りする。動きを減らす設定では止める。画面の原則 10・16）
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { BookChapter } from "./data";
 import { useLayerHistory } from "./useLayerHistory";
 import st from "./BookToc.module.css";
@@ -57,9 +58,24 @@ export default function BookToc({ ch, name, active, open, onClose, onChapters }:
     addEventListener("keydown", k, true); // 教科書の面の Esc より先に（目次だけを閉じる）
     return () => removeEventListener("keydown", k, true);
   }, [open, dismiss]);
+  // 左へ払うと閉じる（開いた目次の中の操作。縁の横払い＝戻るとはぶつからない）。縦の動きが大きいときは目次を送る操作
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   if (!open) return null;
-  return (
-    <div className={st.wrap} data-testid="book-toc-panel">
+  // 本文の面（FullView の送る面）の外へ出す。中に置くと、目次や背景をなぞった指が後ろの本文を送った（渡辺さん 2026-12-06 の録画）
+  return createPortal(
+    <div
+      className={st.wrap}
+      data-testid="book-toc-panel"
+      onTouchStart={(e) => (swipe.current = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY })}
+      onTouchEnd={(e) => {
+        const s = swipe.current;
+        swipe.current = null;
+        if (!s) return;
+        const dx = e.changedTouches[0]!.clientX - s.x,
+          dy = e.changedTouches[0]!.clientY - s.y;
+        if (dx < -50 && Math.abs(dx) > Math.abs(dy) * 1.5) dismiss();
+      }}
+    >
       <button type="button" className={st.scrim} aria-label="目次を閉じる" onClick={dismiss} tabIndex={-1} />
       <nav className={st.panel} aria-label="この章の節">
         <div className={st.head}>
@@ -102,6 +118,7 @@ export default function BookToc({ ch, name, active, open, onClose, onChapters }:
           </button>
         </div>
       </nav>
-    </div>
+    </div>,
+    document.body,
   );
 }

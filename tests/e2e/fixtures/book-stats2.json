@@ -53,7 +53,9 @@
        "id": "FIG-CH08-shops",
        "src": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-shops.svg?v=f9f59cb5c6",
        "caption": "2つの店の7日間の販売数。点1つが1日、縦の線が平均。平均は同じでも、店Bは大きく散らばる",
-       "dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-shops.dark.svg?v=0e48e9c193"
+       "dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-shops.dark.svg?v=0e48e9c193",
+       "w": 360,
+       "h": 347
       },
       {
        "t": "box",
@@ -117,7 +119,9 @@
        "id": "FIG-CH08-balance",
        "src": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-balance.svg?v=8ce549d920",
        "caption": "3つの値を同じ重さのおもりとして数直線に置いた。縦の線が平均。点線（偏差）の長さは、左の合計と右の合計がちょうど等しく、平均の位置でつり合う",
-       "dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-balance.dark.svg?v=198db5c056"
+       "dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-balance.dark.svg?v=198db5c056",
+       "w": 360,
+       "h": 165
       },
       {
        "t": "md",
@@ -203,7 +207,9 @@
        "id": "FIG-U06-concept",
        "src": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg?v=4f0048e8bc",
        "caption": "10人の購入額（千円）を数直線に積み、平均・中央値・最頻値の位置に線を引いた。17千円の1人が平均を右へ引っ張る",
-       "dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.dark.svg?v=f0809c7cdf"
+       "dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.dark.svg?v=f0809c7cdf",
+       "w": 360,
+       "h": 253
       },
       {
        "t": "box",
@@ -323,9 +329,11 @@
         {
          "t": "fig",
          "id": "FIG-CH08-quartile",
-         "src": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-quartile.svg?v=e644ad908f",
+         "src": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-quartile.svg?v=b4bbdf3c2b",
          "caption": "10人の購入額の箱ひげ図。箱の左端が Q₁、右端が Q₃、箱の中の線が中央値、▲が平均、右の○はひげの外にある17千円（ひげと外れ値の目安は第9章）。箱の範囲に入る人数は、ちょうど半分とは限らない",
-         "dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-quartile.dark.svg?v=5f20686325"
+         "dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-CH08-quartile.dark.svg?v=96cc7a3f58",
+         "w": 360,
+         "h": 162
         }
        ]
       },
