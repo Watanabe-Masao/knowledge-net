@@ -259,6 +259,9 @@ test("教科書：節の目次は読んでいる所から開き、選ばずに�
   await expect(page.getByTestId("book-head-sec")).toContainText("8.8");
   await ch.evaluate((e) => ((e as HTMLElement & { mark?: number }).mark = 1)); // 描き直されたら消える印
   const scroll = () => ch.evaluate((e) => e.parentElement!.scrollTop);
+  // 字体（KaTeX）が届いて式の高さが変わり終えてから測る（届く前に測ると、CI で 151px ずれて落ちた。2026-12-06）
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForLoadState("networkidle");
   const y0 = await scroll();
   const len = await page.evaluate(() => history.length);
   const open = page.getByTestId("book-toc-open");
