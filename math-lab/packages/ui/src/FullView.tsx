@@ -15,13 +15,15 @@ type Props = {
   /** ← で同じ面の前の段へ戻る（教科書の章 → 目次）。あれば閉じる動きを出さずにこれを呼ぶ。閉じる動きで後ろの画面が一瞬見えてから
    *  前の段が出ると、来た道が追えない（画面の原則 11。stats2-course の issue 721） */
   onBack?: () => void;
+  /** 開く動きを出さない（寄り道から戻って同じ面を出し直すとき。開き直したように見せない。原則 11） */
+  still?: boolean;
 };
 
 /** 重ねて開いた全面のページ（上が最後）。Esc で閉じるのはいちばん上の1枚だけ（教科書の上にラボを開いて Esc で、教科書まで閉じた。
  *  stats2-course の issue 717。2026-12-05） */
 const open: object[] = [];
 
-export function FullView({ title, label, onClose, children, aside, onBack }: Props) {
+export function FullView({ title, label, onClose, children, aside, onBack, still }: Props) {
   const [closing, setClosing] = useState(false);
   const me = useRef({});
   useEffect(() => {
@@ -66,7 +68,7 @@ export function FullView({ title, label, onClose, children, aside, onBack }: Pro
   });
   return createPortal(
     <div
-      className={`${s.root}${closing ? ` ${s.closing}` : ""}`}
+      className={`${s.root}${still ? ` ${s.still}` : ""}${closing ? ` ${s.closing}` : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={label}

@@ -28,6 +28,8 @@ export default function BookPage(p: Props) {
   const ch = p.book.chapters.find((c) => c.id === p.chapter && c.status !== "planned");
   // 今読んでいる節（スクロールから受け身で決める表示だけの状態。URL・履歴には書かない。stats2-course の issue 721 の QD-02）
   const [active, setActive] = useState<string | null>(null);
+  // 練習・概念へ寄り道して戻ったとき（読んでいた所を残してある）は、開く動きを出さない（録画 2026-12-06 で、戻るたびに後ろの路線図が透けた）
+  const [returning] = useState(() => loadPos()?.ch === p.chapter);
   const sec = ch?.sections?.find((s) => s.id === active);
   const title = ch ? (
     <span className={st.head} data-testid="book-head">
@@ -46,6 +48,7 @@ export default function BookPage(p: Props) {
   );
   return (
     <FullView
+      still={returning}
       label="教科書"
       title={title}
       onClose={p.onClose}
@@ -144,6 +147,7 @@ function Chapter({
     const box = art.current?.parentElement;
     if (!box) return;
     let frame = 0;
+    let first = true;
     const measure = () => {
       frame = 0;
       const top = box.getBoundingClientRect().top + 24; // 節の見出しが帯のすぐ下（scroll-margin 8px）に来たら、その節
@@ -154,7 +158,9 @@ function Chapter({
       }
       if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2 && ch.sections?.length)
         id = ch.sections[ch.sections.length - 1]!.id;
-      if (id !== activeRef.current) {
+      // 開いた最初は必ず知らせる（前に読んだ章の節が帯に残らない。録画 2026-12-06：8.11 から目次へ戻り、章を開き直すと頭なのに帯が 8.11 のままだった）
+      if (first || id !== activeRef.current) {
+        first = false;
         activeRef.current = id;
         onActive(id);
       }

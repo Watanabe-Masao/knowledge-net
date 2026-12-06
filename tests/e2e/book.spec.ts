@@ -108,6 +108,18 @@ test("教科書：上の帯に今の節が出てスクロールについてく�
   await expect(page.getByTestId("book-head-sec")).toContainText("8.11"); // 最後まで送れば最後の節
   expect(await page.evaluate(() => history.length)).toBe(len);
   expect(page.url()).toBe(url);
+  // 目次から開いて最後の節まで読み、← で目次へ戻って開き直すと、頭から読むので帯に前の節を残さない（録画 2026-12-06）
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  await page.getByTestId("book-ch-CH-08").click();
+  await page
+    .getByTestId("book-chapter-CH-08")
+    .evaluate((e) => e.parentElement!.scrollTo(0, e.parentElement!.scrollHeight));
+  await expect(page.getByTestId("book-head-sec")).toContainText("8.11");
+  await page.getByTestId("fullview").getByRole("button").first().click();
+  await page.getByTestId("book-ch-CH-08").click();
+  await expect(page.getByTestId("book-goal")).toBeInViewport();
+  await expect(page.getByTestId("book-head")).not.toContainText("8.11");
 });
 
 // 確かめる対象：章の終わりの概念へ寄り道して ← で戻ると、離れた所から読める（QD-03）。
@@ -147,6 +159,7 @@ test("教科書：章の ← で目次、目次の ← で路線図。もう一�
   await page.getByTestId("book-ch-CH-08").click();
   await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
   const back = page.getByTestId("fullview").getByRole("button").first();
+  await expect(page.getByTestId("fullview")).toHaveCSS("opacity", "1"); // 開く動きが済んでから
   await back.click();
   // 章の ← は面を閉じずに目次へ（閉じる動きで後ろの路線図が一瞬見えない。原則 11）
   expect(await page.getByTestId("fullview").evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
@@ -184,6 +197,8 @@ test("教科書：練習・ラボ・図の拡大は、← でもブラウザの�
   await expect(page.getByTestId("unit-page")).toBeVisible();
   await back.click();
   await expect(practice).toBeVisible();
+  // 戻ったときは開く動きを出さない（後ろの路線図が透けて開き直したように見えない。録画 2026-12-06）
+  expect(await page.getByTestId("fullview").evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
   expect(Math.abs((await practice.evaluate((e) => e.getBoundingClientRect().top)) - top)).toBeLessThan(4);
   // 練習：ブラウザの戻るで閉じる
   await practice.click();
