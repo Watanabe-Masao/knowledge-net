@@ -4,7 +4,7 @@
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
 import { useLayerHistory } from "./useLayerHistory";
 import BookToc from "./BookToc";
-import FormulaPress from "./FormulaPress";
+import FormulaPress, { FormulaName } from "./FormulaPress";
 import TermWord, { BookNav, ChapterRef, PeekHint, TermNet } from "./TermWord";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import katex from "katex";
@@ -97,7 +97,8 @@ export default function BookPage(p: Props) {
               setTocOpen(false);
               if (!to) tocBtn.current?.focus({ preventScroll: true });
             }}
-            onChapters={() => (inApp ? history.back() : p.onChapter("toc"))}
+            // 「章の一覧へ」は前の画面へ戻るのではなく、章の一覧を開く（単元 U06 から入ると U06 へ戻った。レビュー v0.5 の V05-07）
+            onChapters={() => p.onChapter("toc")}
           />
         ) : (
           <Toc {...p} />
@@ -109,14 +110,17 @@ export default function BookPage(p: Props) {
 
 /** 本文の位置（概念・単元へ寄り道して戻ったとき、同じ所から読む。端末のこの画面の間だけ。保存できなくても読める。QD-03） */
 const POS = "kn:book-pos";
-const savePos = (v: { ch: string; sec: string; off: number }) => {
+type Pos = { ch: string; sec: string; off: number; k?: string };
+/** 今の履歴の項目の印（App が積むときに付ける。共有の URL で直接開いた項目には、章を開いたときに付ける） */
+const entryKey = (): string | undefined => (history.state as { k?: string } | null)?.k;
+const savePos = (v: Pos) => {
   try {
     sessionStorage.setItem(POS, JSON.stringify(v));
   } catch {
     /* 残せない端末では節の頭から */
   }
 };
-const loadPos = (): { ch: string; sec: string; off: number } | null => {
+const loadPos = (): Pos | null => {
   try {
     return JSON.parse(sessionStorage.getItem(POS) ?? "null");
   } catch {
@@ -189,18 +193,22 @@ function Chapter({
 }) {
   const art = useRef<HTMLElement>(null);
   const activeRef = useRef<string | null>(null);
+  const here = useRef<{ sec: string; off: number } | null>(null);
   // 明示の節移動（共有の URL・目次・次の節・同じ章の中の戻る／進む）だけ、その節を上に出す（画面の原則 3）。描く前に送る。
   // 受け身のスクロールは section を書き換えないので、ここは動かない（T-02：前は章が替わったときだけで、同じ章の戻る／進むを取りこぼした）
   useLayoutEffect(() => {
     // 前に公開した節の印は、章の moved で今の節へ送る（stats2-course の issue 719 の R-01）
-    const to = section ? (ch.moved?.[section] ?? section) : null;
+    const pos = loadPos(); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
+    // 残した位置は、すぐ戻ったときの1回だけ使う（後で目次から同じ節へ移ったときに、昔の位置へ送らない）
+    if (pos?.ch) savePos({ ch: "", sec: "", off: 0 });
+    // 戻ってきたのが、離れたときと同じ履歴の項目なら、URL の節によらず離れた所へ（本文の語のひと目から離れたときは、
+    // 履歴の項目の URL の節が古いことがある。レビュー v0.5 の V05-03）
+    const back = !!pos && pos.ch === ch.id && (pos.k ? pos.k === entryKey() : pos.sec === section);
+    const to = back ? pos!.sec : section ? (ch.moved?.[section] ?? section) : null;
     const el = to ? document.getElementById(`book-${to}`) : null;
     const box = art.current?.parentElement;
     if (!el || !box) return;
-    const pos = loadPos(); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
-    const back = pos && pos.ch === ch.id && pos.sec === to;
     toSection(box, el, back ? pos!.off : -GAP);
-    if (back) savePos({ ch: "", sec: "", off: 0 });
   }, [ch.id, section]); // eslint-disable-line react-hooks/exhaustive-deps
   // 今読んでいる節：スクロールの面の上端の少し下の線を最後に越えた節。最後まで送ったら最後の節（QD-02）
   useEffect(() => {
@@ -218,6 +226,10 @@ function Chapter({
       }
       if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2 && ch.sections?.length)
         id = ch.sections[ch.sections.length - 1]!.id;
+      // 読んでいる所（今の節の見出しから何 px 下か）を覚えておく。本文を離れるときに残す（下の、離れるときの共通の入口）
+      const el = id ? document.getElementById(`book-${id}`) : null;
+      here.current =
+        id && el ? { sec: id, off: box.getBoundingClientRect().top - el.getBoundingClientRect().top } : null;
       // 開いた最初は必ず知らせる（前に読んだ章の節が帯に残らない。録画 2026-12-06：8.11 から目次へ戻り、章を開き直すと頭なのに帯が 8.11 のままだった）
       if (first || id !== activeRef.current) {
         first = false;
@@ -236,23 +248,34 @@ function Chapter({
     };
   }, [ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // 概念・単元へ寄り道するときは、今の節と節の中の位置を残してから行く（戻る ← で同じ所に戻る。QD-03）
+  // 本文を離れるときの共通の入口（レビュー v0.5 の V05-03）：どの経路で離れても（章末の概念・練習・章の参照・
+  // 本文の語のひと目から「ページを開く」・目次へ）、章が外れる前に、読んでいた節と節の中の位置を残す。
+  // 今の履歴の項目がまだこの章なら、URL の節（bs）も今の節に書き換える（戻ると同じ所。受け身のスクロールでは書かない：QD-02）
+  const keep = () => {
+    const h = here.current;
+    if (!h) return;
+    savePos({ ch: ch.id, sec: h.sec, off: h.off, k: myKey.current });
+    const u = new URL(location.href);
+    if (u.searchParams.get("b") !== ch.id) return; // もう別の項目へ移ったあと（戻る）は書かない
+    u.searchParams.set("bs", h.sec);
+    history.replaceState(history.state, "", u);
+  };
+  // この章の履歴の項目の印。App が履歴に積むのは子の効果のあとなので、少し待ってから覚える
+  // （離れたときに今の項目の印を使うと、戻るで先に目次の項目へ移ったあとの印になり、目次から章を開き直すと昔の位置へ送った）
+  const myKey = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!entryKey())
+        history.replaceState({ ...(history.state as object | null), k: Math.random().toString(36).slice(2, 10) }, "");
+      myKey.current = entryKey();
+    });
+    return () => clearTimeout(t);
+  }, [ch.id]);
+  const keepRef = useRef(keep);
+  keepRef.current = keep;
+  useEffect(() => () => keepRef.current(), []); // 章が外れるとき（URL を替える前。App の書き込みは子の外れのあと）
   const leave = (go: () => void) => {
-    const a = activeRef.current;
-    const box = art.current?.parentElement;
-    const el = a ? document.getElementById(`book-${a}`) : null;
-    if (a && box && el) {
-      savePos({
-        ch: ch.id,
-        sec: a,
-        off:
-          el.getBoundingClientRect().top < box.getBoundingClientRect().top
-            ? box.getBoundingClientRect().top - el.getBoundingClientRect().top
-            : 0,
-      });
-      const u = new URL(location.href);
-      u.searchParams.set("bs", a);
-      history.replaceState(history.state, "", u); // 今の履歴の項目を、今の節に書き換えてから進む
-    }
+    keep();
     go();
   };
   const jump = (id: string) => {
@@ -309,7 +332,10 @@ function Chapter({
               {s.title}
             </h2>
             {s.lead && <p className={st.lead}>{s.lead}</p>}
-            <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+            {/* 保存する式の名前の手掛かり（代表値_8.2_式1.png。レビュー v0.5 の小さな気配り 1） */}
+            <FormulaName.Provider value={{ base: `${ch.title}_${s.no ?? i + 1}`, n: { count: 0 } }}>
+              <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+            </FormulaName.Provider>
             {ch.sections![i + 1] && (
               <button
                 type="button"
@@ -359,6 +385,12 @@ function Chapter({
             if (to) {
               onSection(to); // 明示の節移動（URL の bs。受け身のスクロールではない）
               jump(to);
+              // 読む焦点も移した節の見出しへ（キーボード・読み上げでもその節から読める。レビュー v0.5 の小さな気配り 3）
+              const h = document.getElementById(`book-${to}`)?.querySelector<HTMLElement>("h2");
+              if (h) {
+                h.tabIndex = -1;
+                h.focus({ preventScroll: true });
+              }
             }
           }}
           onChapters={onChapters}

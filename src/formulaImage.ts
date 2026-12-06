@@ -77,7 +77,9 @@ export async function saveImage(blob: Blob, name: string): Promise<"shared" | "d
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;
+  document.body.append(a); // 文書の外の a では、名前（download）を使わない形がある
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   return "downloaded";
 }

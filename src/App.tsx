@@ -94,7 +94,8 @@ function useUrlState() {
     if (url === `${location.pathname}${location.search}`) return;
     // 概念のページとして開いた所は、履歴に印（page）を残す（戻る・進むで、また全画面のページで開く。issue 596）
     // アプリが積んだ履歴には印（app）を付ける。← は、印があれば履歴を1つ戻し、なければ（共有の URL で直接開いた）路線図へ（issue 599）
-    if (push.current) history.pushState({ app: true }, "", url);
+    // k：履歴の項目の印（戻ってきたのが、離れたときの同じ項目かを教科書が見分ける。レビュー v0.5 の V05-03）
+    if (push.current) history.pushState({ app: true, k: Math.random().toString(36).slice(2, 10) }, "", url);
     else history.replaceState(history.state, "", url);
     push.current = false;
   }, [sel, view, exp, q, cards, group, layout, tab, unit, pick, book, bsec]);
@@ -343,7 +344,7 @@ export default function App() {
     // 実験の中の用語はひと目で開く（実験を閉じない。段・予測・条件・結果が残る。stats2-course の issue 595）。
     // ひと目の「ページを開く」で、初めて概念のページへ移る
     return (
-      <GlanceRoot net={net} onOpen={(id) => setSel(id)}>
+      <GlanceRoot net={net} onOpen={(id, replace) => setSel(id, replace)}>
         <main className={st.app}>
           <WithGlance>
             {(glance) => (
@@ -385,9 +386,9 @@ export default function App() {
     <GlanceRoot
       net={net}
       current={concept?.id}
-      onOpen={(id) => {
+      onOpen={(id, replace) => {
         setView("around");
-        setSel(id);
+        setSel(id, replace);
       }}
     >
       <main className={`${st.app}${edgeSel || modal ? ` ${st.withSheet} has-panel` : ""}`}>

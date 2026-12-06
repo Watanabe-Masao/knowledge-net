@@ -472,6 +472,121 @@ test("教科書：式を長押しすると TeX をコピー・画像で保存", 
   expect(ink.light).toBeGreaterThan(ink.dark);
 });
 
+// 確かめる対象：本文の語のひと目は「いま開いた物」として閉じ、ひと目から詳細へ寄り道して戻ると読んでいた所（レビュー v0.5 の V05-03・V05-04）。
+// 想定する故障：ひと目を Esc で閉じると教科書まで閉じる・戻るでひと目と一緒に章も戻る・ひと目から詳細へ行って戻ると章の頭（位置を残す入口を通らない）。
+// 見つけ方：語の位置・ひと目と章の有無・次の戻る1回の行き先
+test("教科書：本文の語のひと目は、Esc・戻るでひと目だけ閉じる。ひと目から詳細へ行って戻ると読んでいた所", async ({
+  page,
+}) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  await page.getByTestId("book-ch-CH-08").click();
+  const ch = page.getByTestId("book-chapter-CH-08");
+  const word = ch.getByTestId("book-s-quantile").getByTestId("term-stats2:TERM-quartile").first();
+  await word.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForLoadState("networkidle");
+  const top = await word.evaluate((e) => e.getBoundingClientRect().top);
+  const glance = page.getByTestId("glance");
+  // Esc：ひと目だけ
+  await word.click();
+  await expect(glance).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(glance).toHaveCount(0);
+  await expect(ch).toBeVisible();
+  // ブラウザの戻る：ひと目だけ
+  await word.click();
+  await expect(glance).toBeVisible();
+  await page.goBack();
+  await expect(glance).toHaveCount(0);
+  await expect(ch).toBeVisible();
+  expect(Math.abs((await word.evaluate((e) => e.getBoundingClientRect().top)) - top)).toBeLessThan(4);
+  // ひと目から詳細へ寄り道して戻る：読んでいた所
+  await word.click();
+  await page.getByTestId("glance-open").click();
+  await expect(ch).toHaveCount(0);
+  await page.goBack();
+  await expect(ch).toBeVisible();
+  await expect(glance).toHaveCount(0);
+  expect(Math.abs((await word.evaluate((e) => e.getBoundingClientRect().top)) - top)).toBeLessThan(4);
+  // 次の戻る1回で目次（ひと目の項目が残っていない）
+  await page.goBack();
+  await expect(page.getByTestId("book-toc")).toBeVisible();
+});
+
+// 確かめる対象：目次・式の操作の仕上げ（レビュー v0.5 の V05-07・08・09・14 と小さな気配り 1〜3）。
+// 想定する故障：単元から入ると「章の一覧へ」で単元へ戻る・開いた目次から Tab で背景の検索へ抜ける・節を選んでも焦点が目次のボタンのまま・
+//   式の操作がキーボードで開けない・閉じても焦点が迷子・コピーできないと止まる・保存名がどれも「式.png」。
+test("教科書：章の一覧へ・目次の焦点・式のキーボードと保存名・コピーできないときの TeX", async ({ page }) => {
+  await serve(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("拒否")) },
+    }); // 写せない端末
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  // V05-07：単元 U06 から章へ入り、目次の「章の一覧へ」で章の一覧
+  await page.goto(`./?${SRC}&u=stats2:U06`);
+  await page.getByTestId("unit-book").click();
+  const open = page.getByTestId("book-toc-open");
+  await open.click();
+  const panel = page.getByTestId("book-toc-panel");
+  await panel.getByTestId("book-toc-chapters").click();
+  await expect(page.getByTestId("book-toc")).toBeVisible();
+  // V05-08：目次を開いている間、Tab は目次の外へ抜けない
+  await page.getByTestId("book-ch-CH-08").click();
+  await open.click();
+  for (let i = 0; i < 20; i++) {
+    await page.keyboard.press("Tab");
+    expect(await panel.evaluate((p) => p.contains(document.activeElement))).toBe(true);
+  }
+  // 小さな気配り 3：節を選ぶと、焦点はその節の見出しへ
+  await panel.getByTestId("book-toc-s-mean").click();
+  await expect(page.getByTestId("book-s-mean").locator("h2")).toBeFocused();
+  // V05-09：式をキーボードで開き、Esc で閉じると式へ焦点が戻る
+  const f = page.getByTestId("book-s-mean").getByTestId("formula").first();
+  await f.focus();
+  await page.keyboard.press("Enter");
+  const peek = page.getByTestId("peek-formula");
+  await expect(peek.getByTestId("formula-copy")).toBeFocused();
+  // 小さな気配り 2：写せないときは、選んで写せる TeX
+  await page.keyboard.press("Enter");
+  await expect(peek.getByTestId("formula-tex")).toHaveValue(/\\bar\{x\}/);
+  // 小さな気配り 1：保存名は章名_節番号_式の番号
+  const save = peek.getByTestId("formula-save");
+  await expect(save).toBeEnabled({ timeout: 15000 });
+  // この環境の chromium は日本語のファイル名を「download」に替えるので、ページが付けた名前（a の download）を見る
+  await page.evaluate(() => {
+    const w = window as unknown as { names: string[] };
+    w.names = [];
+    const c = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      w.names.push(this.download);
+      c.call(this);
+    };
+  });
+  await Promise.all([page.waitForEvent("download"), save.click()]);
+  expect(await page.evaluate(() => (window as unknown as { names: string[] }).names)).toEqual(["代表値_8.2_式1.png"]);
+  await f.focus();
+  await page.keyboard.press("Enter");
+  await expect(peek).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(peek).toHaveCount(0);
+  await expect(f).toBeFocused();
+});
+
+// 確かめる対象：型に合わない教科書は読まず、路線図などほかの画面は出る（レビュー v0.5 の V05-13）
+test("教科書：型に合わない教科書は入口だけ出ず、路線図はそのまま", async ({ page }) => {
+  const bad = JSON.parse(JSON.stringify(BOOK));
+  delete bad.chapters[0].title; // 章の題がない
+  await serve(page, bad);
+  await page.goto(`./?${SRC}`);
+  await expect(page.getByTestId("route")).toBeVisible();
+  await expect(page.getByTestId("route-book")).toHaveCount(0);
+});
+
 // 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。
 // 想定する故障：教科書を読めないと路線図まで出ない。
 test("教科書を読めないときは入口だけ出ず、路線図はそのまま", async ({ page }) => {

@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import katex from "katex";
 import { Button, Muted, Sheet, subText } from "@math-lab/ui";
 import { lead, termsIn, type Network } from "./data";
+import { useLayerHistory } from "./useLayerHistory";
 import { Terms } from "./Conditions";
 import st from "./Glance.module.css";
 
@@ -23,7 +24,8 @@ export function GlanceRoot({
   net: Network;
   /** いま開いている概念のページ（同じ語なら「ページを開く」を出さない） */
   current?: string;
-  onOpen: (id: string) => void;
+  /** replace：ひと目の履歴の項目を、そのページで置き換える */
+  onOpen: (id: string, replace?: boolean) => void;
   children: ReactNode;
 }) {
   const [trail, setTrail] = useState<string[]>([]);
@@ -36,6 +38,9 @@ export function GlanceRoot({
     addEventListener("popstate", close);
     return () => removeEventListener("popstate", close);
   }, []);
+  // ひと目も「いま開いた物」：開いている間は履歴を1つ積み、ブラウザの戻る・Esc・閉じるはひと目だけを閉じる
+  // （教科書の上で戻ると章まで戻った・Esc で教科書まで閉じた。レビュー v0.5 の V05-04）
+  const dismiss = useLayerHistory(trail.length > 0, () => setTrail([]));
   const id = trail.at(-1);
   const c = id ? net.concepts.get(id) : undefined;
   const f = c ? (c.workspace ? c.formulas?.[c.workspace.formula] : c.formulas?.[0]) : undefined;
@@ -48,7 +53,7 @@ export function GlanceRoot({
       {c &&
         createPortal(
           <div className={st.layer}>
-            <Sheet label={`${c.name} のひと目`} title={c.name} onClose={() => setTrail([])} data-testid="glance">
+            <Sheet label={`${c.name} のひと目`} title={c.name} onClose={dismiss} data-testid="glance">
               {trail.length > 1 && (
                 <nav className={st.trail} aria-label="たどった語" data-testid="glance-trail">
                   <button
@@ -91,8 +96,9 @@ export function GlanceRoot({
                 <Button
                   className={st.go}
                   onClick={() => {
+                    const replace = dismiss.release(); // ひと目の項目を、開くページで置き換える（戻るとひと目の前の所）
                     setTrail([]);
-                    onOpen(c.id);
+                    onOpen(c.id, replace);
                   }}
                   data-testid="glance-open"
                 >

@@ -5,6 +5,7 @@ import Ajv2020 from "ajv/dist/2020";
 import screenKinds from "./screen-kinds.json";
 import schemaV2 from "../schema/kn-schema-v2.json";
 import experimentSchema from "../schema/kn-experiment-v1.json";
+import bookSchema from "../schema/kn-book-v1.json";
 import kinds from "./generated/relation-types.json";
 
 export type Symbol = {
@@ -385,6 +386,7 @@ const readAjv = new Ajv2020({ allErrors: true, validateFormats: false, strictSch
   relaxSchema(experimentSchema) as object,
 );
 const validateReadV2 = readAjv.compile(relaxSchema(schemaV2) as object);
+const validateReadBook = readAjv.compile(relaxSchema(bookSchema) as object);
 
 /** 型に合わなければ、どこが合わないかの一覧を返す（空なら合っている）。 */
 export function schemaErrors(data: unknown): string[] {
@@ -810,7 +812,13 @@ export async function loadBook(): Promise<Book | null> {
     const r = await fetch(url, { cache: "no-cache" });
     if (!r.ok) return null;
     const b = (await r.json()) as Book;
-    return b.schema === "kn-book-v1" && Array.isArray(b.chapters) ? b : null;
+    // 型（知らない項目を拒む指定だけを外した写し）に合わない教科書は読まない。路線図などほかの画面は巻き込まない
+    // （前は schema の名前と chapters が配列かだけを見ていた。レビュー v0.5 の V05-13）
+    if (!validateReadBook(b)) {
+      console.warn("教科書の形が型に合わないので読まない", validateReadBook.errors?.slice(0, 3));
+      return null;
+    }
+    return b;
   } catch {
     return null;
   }

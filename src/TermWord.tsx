@@ -295,7 +295,7 @@ export function Peek({
     <div
       ref={card}
       className={st.peek}
-      style={pos ? { top: pos.top, left: pos.left } : { visibility: "hidden", top: 0, left: 0 }}
+      style={pos ? { top: pos.top, left: pos.left } : { opacity: 0, top: 0, left: 0 }} // 測る前も焦点は置ける（visibility: hidden では置けない）
       role="dialog"
       aria-label={`${label}をちょっと見る`}
       data-testid={testid}

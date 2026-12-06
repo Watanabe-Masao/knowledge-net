@@ -28,7 +28,13 @@ export default function BookToc({ ch, name, active, open, onClose, onChapters }:
   const list = useRef<HTMLDivElement>(null);
   // ブラウザの戻るでも目次だけを閉じる（いま開いたものだけを閉じる。issue 721）
   // 目次の層を外してから次へ進む（層の履歴を戻すのと章の一覧へ戻るのを、続けて2回戻さない）
+  const inerted = useRef<HTMLElement[]>([]);
+  const uninert = () => {
+    for (const e of inerted.current) e.inert = false;
+    inerted.current = [];
+  };
   const dismiss = useLayerHistory(open, () => {
+    uninert(); // 閉じた先（節の見出し・目次のボタン）へ焦点を移せるよう、先に外を戻す
     const to = picked.current;
     picked.current = null;
     if (to === CHAPTERS) {
@@ -47,6 +53,31 @@ export default function BookToc({ ch, name, active, open, onClose, onChapters }:
         cur.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2 + cur.clientHeight / 2;
     (cur as HTMLElement | null)?.focus({ preventScroll: true });
   }, [open]);
+  // 開いている間は、目次の外（教科書・路線図・検索）を操作できなくする。Tab が目次の外へ抜けない（レビュー v0.5 の V05-08）
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const others = [...document.body.children].filter(
+      (e) => e !== wrap.current && !(e as HTMLElement).inert,
+    ) as HTMLElement[];
+    for (const e of others) e.inert = true;
+    inerted.current = others;
+    // Tab は目次の中を回る（最後の次は最初、最初の前は最後）
+    const tab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !wrap.current) return;
+      const items = [...wrap.current.querySelectorAll<HTMLElement>("a, button:not([tabindex='-1'])")];
+      if (!items.length) return;
+      const i = items.indexOf(document.activeElement as HTMLElement);
+      const next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : i < 0 || i === items.length - 1 ? 0 : i + 1;
+      e.preventDefault();
+      items[next]!.focus();
+    };
+    addEventListener("keydown", tab, true);
+    return () => {
+      removeEventListener("keydown", tab, true);
+      uninert();
+    };
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => {
@@ -64,6 +95,7 @@ export default function BookToc({ ch, name, active, open, onClose, onChapters }:
   // 本文の面（FullView の送る面）の外へ出す。中に置くと、目次や背景をなぞった指が後ろの本文を送った（渡辺さん 2026-12-06 の録画）
   return createPortal(
     <div
+      ref={wrap}
       className={st.wrap}
       data-testid="book-toc-panel"
       onTouchStart={(e) => (swipe.current = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY })}
