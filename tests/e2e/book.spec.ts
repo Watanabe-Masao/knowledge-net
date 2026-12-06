@@ -310,6 +310,15 @@ test("教科書：節の目次は読んでいる所から開き、選ばずに�
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.x + box.width).toBeLessThanOrEqual(320);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // 背景をなぞっても後ろの本文が動かないこと（iPhone の指の送り）は、chromium のホイールでは起こせない（目次を本文の面の中に置いても通った）。
+  // 実機で確かめる。ここは左へ払うと閉じることだけを見る
+  // 左へ払うと閉じる（指の払い）
+  const t0 = { identifier: 1, clientX: 250, clientY: 300 },
+    t1 = { identifier: 1, clientX: 120, clientY: 310 };
+  await panel.dispatchEvent("touchstart", { touches: [t0], changedTouches: [t0] });
+  await panel.dispatchEvent("touchend", { touches: [], changedTouches: [t1] });
+  await expect(panel).toHaveCount(0);
+  await open.click();
   await page.mouse.click(310, 320); // 本文の残り（背景）を押すと閉じる
   await expect(panel).toHaveCount(0);
 });
