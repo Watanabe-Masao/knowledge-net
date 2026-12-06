@@ -116,6 +116,8 @@
 }
 /* 式の長押し（stats2-course の issue 724）：文字の選択と長押しのメニューを出さない（式の中だけ） */
 .press {
+  min-width: 0; /* 本文の段（grid）の中で、式の幅で段を広げない。広げると本文全体が画面より広くなった（2026-12-07 の録画） */
+  max-width: 100%;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
