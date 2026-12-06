@@ -51,6 +51,8 @@ test("教科書：路線図から目次 → 第8章。ラボなしで読め、�
   expect(await page.locator("iframe").count()).toBe(0); // ラボは押すまで読み込まない
   const w = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(w).toBeLessThanOrEqual(390);
+  // 読む面（FullView の本文）も横にはみ出さない。式を長押しの部品で包んだら、式の幅で本文の段が 522px に広がった（2026-12-07。ページ全体の幅だけ見ていて見逃した）
+  expect(await ch.evaluate((e) => e.parentElement!.scrollWidth - e.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
   // 表は原稿の列の数のまま（本文の語をつないでも、語の中の | で列が増えない。stats2-course の issue 723）
   for (const t of await ch.locator("table").all()) {
     const head = await t.locator("thead th").count();
