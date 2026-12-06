@@ -4,6 +4,7 @@
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
 import { useLayerHistory } from "./useLayerHistory";
 import BookToc from "./BookToc";
+import FormulaPress from "./FormulaPress";
 import TermWord, { BookNav, ChapterRef, PeekHint, TermNet } from "./TermWord";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import katex from "katex";
@@ -635,7 +636,9 @@ function words(text: string): ReactNode {
 function Tex({ tex, display = false }: { tex: string; display?: boolean }) {
   const html = useMemo(() => katex.renderToString(tex, { throwOnError: false, displayMode: display }), [tex, display]);
   return display ? (
-    <div className={st.tex} dangerouslySetInnerHTML={{ __html: html }} />
+    <FormulaPress tex={tex}>
+      <div className={st.tex} dangerouslySetInnerHTML={{ __html: html }} />
+    </FormulaPress>
   ) : (
     <span dangerouslySetInnerHTML={{ __html: html }} />
   );

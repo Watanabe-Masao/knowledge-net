@@ -114,3 +114,13 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* 式の長押し（stats2-course の issue 724）：文字の選択と長押しのメニューを出さない（式の中だけ） */
+.press {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.unit:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
