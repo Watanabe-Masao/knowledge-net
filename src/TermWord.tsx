@@ -5,9 +5,18 @@
 // - 押す＝ひと目（ほかの画面の語の札と同じ。画面の原則 4・10）
 // - 結んだ語だけ、文字の選択と写すメニューを止める（長押しとぶつかるため。ほかの本文はこれまでどおり選べる）
 // - 見えない操作なので、初めての1回だけ案内を出す（原則 13。BookPage の PeekHint）
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
-import type { Network } from "./data";
+import type { BookChapter, Network } from "./data";
 import { useGlance } from "./Glance";
 import { chartSvg } from "./conceptChart";
 import st from "./TermWord.module.css";
@@ -26,28 +35,39 @@ export const peekHintSeen = () => {
     return true; // 保存できない端末では案内を毎回出さない
   }
 };
-const markHintSeen = () => {
+// 長押しを使ったら、次に章を開いたときから案内を出さない。今の案内はその場では消さない
+// （消すと本文が上にずれ、浮かべたカードと語が離れる。Safari には送りの位置の補正がない）
+const markHintSeen = (now = false) => {
   try {
     localStorage.setItem(HINT, "1");
   } catch {
     /* 保存できなくても使える */
   }
-  dispatchEvent(new Event("kn:peek-hint"));
+  if (now) dispatchEvent(new Event("kn:peek-hint"));
 };
 
-export default function TermWord({ id, text }: { id: string; text: string }) {
-  const net = useContext(TermNet);
-  const glance = useGlance();
-  const c = net?.concepts.get(id);
-  const [peek, setPeek] = useState<DOMRect | null>(null);
+/** 波線の語の部品：長押しでちょっと見る（peek）、押すと tap。本文の語（概念）と章の参照で同じ働き（画面の原則 10） */
+function Wavy({
+  text,
+  testid,
+  label,
+  peek,
+  onTap,
+}: {
+  text: string;
+  testid: string;
+  label: string;
+  peek: (close: () => void) => ReactNode;
+  onTap: () => void;
+}) {
+  const [at, setAt] = useState<DOMRect | null>(null);
   const el = useRef<HTMLSpanElement>(null);
   const hold = useRef<{ t: number; x: number; y: number; done: boolean } | null>(null);
-  if (!c) return <>{text}</>; // 知識ネットワークにない語（未接続）は普通の文字
   const start = (x: number, y: number) => {
     const h = { t: 0, x, y, done: false };
     h.t = window.setTimeout(() => {
       h.done = true;
-      setPeek(el.current!.getBoundingClientRect());
+      setAt(el.current!.getBoundingClientRect());
       markHintSeen();
     }, HOLD_MS);
     hold.current = h;
@@ -55,6 +75,7 @@ export default function TermWord({ id, text }: { id: string; text: string }) {
   const cancel = () => {
     if (hold.current && !hold.current.done) clearTimeout(hold.current.t);
   };
+  const close = () => setAt(null);
   return (
     <>
       <span
@@ -62,8 +83,8 @@ export default function TermWord({ id, text }: { id: string; text: string }) {
         className={st.word}
         role="button"
         tabIndex={0}
-        data-testid={`term-${id}`}
-        aria-label={`${text}（押すとひと目、長押しでちょっと見る）`}
+        data-testid={testid}
+        aria-label={`${text}（${label}）`}
         onPointerDown={(e) => start(e.clientX, e.clientY)}
         onPointerMove={(e) => {
           const h = hold.current;
@@ -74,61 +95,152 @@ export default function TermWord({ id, text }: { id: string; text: string }) {
         onContextMenu={(e) => e.preventDefault()} // 長押しのメニュー（Android・パソコンの右押し）を出さない
         onClick={(e) => {
           if (hold.current?.done) {
-            // 長押しのあとの押し上げは、ひと目を開かない
+            // 長押しのあとの押し上げは、押したことにしない
             hold.current = null;
             e.preventDefault();
             return;
           }
           hold.current = null;
-          glance?.(id);
+          onTap();
         }}
         onKeyDown={(e) => {
-          if (e.key === "Enter") glance?.(id);
+          if (e.key === "Enter") onTap();
           if (e.key === " ") {
             e.preventDefault();
-            setPeek(el.current!.getBoundingClientRect());
+            setAt(el.current!.getBoundingClientRect());
           }
         }}
       >
         {text}
       </span>
-      {peek && (
+      {at && (
         <Peek
-          id={id}
-          name={c.name}
-          short={c.short}
-          chart={c.chart}
-          at={peek}
-          onClose={() => setPeek(null)}
-          onOpen={() => {
-            setPeek(null);
-            glance?.(id);
-          }}
-        />
+          testid={`peek-${testid.replace(/^(term|ref)-/, "")}`}
+          label={text}
+          at={at}
+          anchor={el.current!}
+          onClose={close}
+        >
+          {peek(close)}
+        </Peek>
       )}
     </>
   );
 }
 
+export default function TermWord({ id, text }: { id: string; text: string }) {
+  const net = useContext(TermNet);
+  const glance = useGlance();
+  const c = net?.concepts.get(id);
+  const svg = useMemo(() => (c?.chart ? chartSvg(c.chart)?.svg : null), [c?.chart]);
+  if (!c) return <>{text}</>; // 知識ネットワークにない語（未接続）は普通の文字
+  return (
+    <Wavy
+      text={text}
+      testid={`term-${id}`}
+      label="押すとひと目、長押しでちょっと見る"
+      onTap={() => glance?.(id)}
+      peek={(close) => (
+        <button
+          type="button"
+          className={st.peekBody}
+          onClick={() => {
+            close();
+            glance?.(id);
+          }}
+        >
+          {svg && <span className={st.fig} dangerouslySetInnerHTML={{ __html: svg }} />}
+          <span className={st.name}>{c.name}</span>
+          {c.short && <span className={st.short}>{c.short}</span>}
+          <span className={st.more}>押すとくわしく</span>
+        </button>
+      )}
+    />
+  );
+}
+
+/** 章の参照（「第7章」。stats2-course の issue 723）。押すとその章へ（まだ書いていない章は目次へ）。
+ *  長押しは章の名前と、準備中なら今どの単元で学べるか */
+export function ChapterRef({ id, text }: { id: string; text: string }) {
+  const nav = useContext(BookNav);
+  const net = useContext(TermNet);
+  const ch = nav?.chapters.find((c) => c.id === id);
+  if (!nav || !ch) return <>{text}</>;
+  const planned = ch.status === "planned";
+  const go = () => nav.onChapter(planned ? "toc" : id);
+  // 準備中の章：教える概念の最初の単元（同じ内容を今学べる所）
+  const units = planned
+    ? [...new Set((ch.teaches ?? []).flatMap((t) => net?.concepts.get(t)?.units?.slice(0, 1) ?? []))]
+    : [];
+  return (
+    <Wavy
+      text={text}
+      testid={`ref-${id}`}
+      label={planned ? "準備中。押すと目次、長押しでちょっと見る" : "押すとその章、長押しでちょっと見る"}
+      onTap={go}
+      peek={(close) => (
+        <div className={st.peekBody}>
+          <span className={st.name}>
+            {text} {ch.title}
+          </span>
+          {planned ? (
+            <>
+              <span className={st.short}>準備中。{units.length ? "いまは単元のページで同じ内容を学べる。" : ""}</span>
+              {units.map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  className={st.unit}
+                  onClick={() => {
+                    close();
+                    nav.onUnit(u);
+                  }}
+                >
+                  {net?.units.get(u)?.title ? `${u.replace(/^[^:]+:/, "")} ${net.units.get(u)!.title}` : u}
+                </button>
+              ))}
+            </>
+          ) : (
+            <button
+              type="button"
+              className={st.unit}
+              onClick={() => {
+                close();
+                go();
+              }}
+            >
+              この章を開く
+            </button>
+          )}
+        </div>
+      )}
+    />
+  );
+}
+
+/** 章の参照のための教科書の並びと行き先（BookPage の章が渡す。寄り道は読んでいた所を残してから） */
+export const BookNav = createContext<{
+  chapters: BookChapter[];
+  onChapter: (id: string) => void;
+  onUnit: (id: string) => void;
+} | null>(null);
+
 function Peek({
-  id,
-  name,
-  short,
-  chart,
+  testid,
+  label,
   at,
+  anchor,
   onClose,
-  onOpen,
+  children,
 }: {
-  id: string;
-  name: string;
-  short?: string;
-  chart?: Parameters<typeof chartSvg>[0];
+  testid: string;
+  label: string;
   at: DOMRect;
+  anchor: HTMLElement;
   onClose: () => void;
-  onOpen: () => void;
+  children: ReactNode;
 }) {
   const card = useRef<HTMLDivElement>(null);
-  const svg = useMemo(() => (chart ? chartSvg(chart)?.svg : null), [chart]);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   // 語の下に出す。下に入らなければ上。横は画面の中に収める（16px の余白）
   useLayoutEffect(() => {
@@ -149,39 +261,38 @@ function Peek({
         onClose();
       }
     };
+    // 本文を送ったら消す。ただし図の読み込みなどで語が数 px ずれただけでは消さない（語が 12px 以上動いたら送ったとみなす）
+    const scroll = () => {
+      if (Math.abs(anchor.getBoundingClientRect().top - at.top) > 12) onClose();
+    };
     const t = setTimeout(() => {
       addEventListener("pointerdown", down, true);
-      addEventListener("scroll", onClose, true);
+      addEventListener("scroll", scroll, true);
     }); // 長押しを放した指で、すぐに消さない
     addEventListener("keydown", key, true);
     return () => {
       clearTimeout(t);
       removeEventListener("pointerdown", down, true);
-      removeEventListener("scroll", onClose, true);
+      removeEventListener("scroll", scroll, true);
       removeEventListener("keydown", key, true);
     };
-  }, [onClose]);
+  }, [onClose, anchor, at]);
   return createPortal(
     <div
       ref={card}
       className={st.peek}
       style={pos ? { top: pos.top, left: pos.left } : { visibility: "hidden", top: 0, left: 0 }}
       role="dialog"
-      aria-label={`${name}をちょっと見る`}
-      data-testid={`peek-${id}`}
+      aria-label={`${label}をちょっと見る`}
+      data-testid={testid}
     >
-      <button type="button" className={st.peekBody} onClick={onOpen}>
-        {svg && <span className={st.fig} dangerouslySetInnerHTML={{ __html: svg }} />}
-        <span className={st.name}>{name}</span>
-        {short && <span className={st.short}>{short}</span>}
-        <span className={st.more}>押すとくわしく</span>
-      </button>
+      {children}
     </div>,
     document.body,
   );
 }
 
-/** 初めての1回だけの案内（原則 13）。長押しを一度使うと消える */
+/** 初めての1回だけの案内（原則 13）。× で消える。長押しを一度使うと、次に開いたときから出さない */
 export function PeekHint() {
   const [seen, setSeen] = useState(peekHintSeen);
   useEffect(() => {
@@ -193,7 +304,7 @@ export function PeekHint() {
   return (
     <p className={st.hint} data-testid="peek-hint">
       <span className={st.hintWord}>波線の語</span>は、長押しでちょっと見られる（押すとくわしく）。
-      <button type="button" className={st.hintX} aria-label="案内を閉じる" onClick={markHintSeen}>
+      <button type="button" className={st.hintX} aria-label="案内を閉じる" onClick={() => markHintSeen(true)}>
         ×
       </button>
     </p>
