@@ -29,9 +29,17 @@ export function GlanceRoot({
   children: ReactNode;
 }) {
   const [trail, setTrail] = useState<string[]>([]);
-  const open = (id: string) => setTrail((t) => (t.length && t.at(-1) === id ? t : [...t, id]));
+  // 押して開いたひと目だけ履歴の層にする（関係図の選びに合わせて出す・替える show は、地図の操作の一部なので層にしない）
+  const [layered, setLayered] = useState(false);
+  const open = (id: string) => {
+    setLayered(true);
+    setTrail((t) => (t.length && t.at(-1) === id ? t : [...t, id]));
+  };
   // 来た道を作らずに出す・閉じる（関係図のページで語を押し直したとき。issue 599）
-  const show = (id: string | null) => setTrail(id ? [id] : []);
+  const show = (id: string | null) => {
+    setLayered(false);
+    setTrail(id ? [id] : []);
+  };
   // ページが替わったら閉じる（戻る・進むでほかのページへ移ったのに、前のひと目が残っていた。issue 599）
   useEffect(() => {
     const close = () => setTrail([]);
@@ -40,7 +48,7 @@ export function GlanceRoot({
   }, []);
   // ひと目も「いま開いた物」：開いている間は履歴を1つ積み、ブラウザの戻る・Esc・閉じるはひと目だけを閉じる
   // （教科書の上で戻ると章まで戻った・Esc で教科書まで閉じた。レビュー v0.5 の V05-04）
-  const dismiss = useLayerHistory(trail.length > 0, () => setTrail([]));
+  const dismiss = useLayerHistory(trail.length > 0 && layered, () => setTrail([]));
   const id = trail.at(-1);
   const c = id ? net.concepts.get(id) : undefined;
   const f = c ? (c.workspace ? c.formulas?.[c.workspace.formula] : c.formulas?.[0]) : undefined;
