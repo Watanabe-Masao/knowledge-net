@@ -101,3 +101,16 @@
   cursor: pointer;
   color: var(--ink-3);
 }
+.unit {
+  all: unset;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--accent);
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.unit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -4,7 +4,7 @@
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
 import { useLayerHistory } from "./useLayerHistory";
 import BookToc from "./BookToc";
-import TermWord, { PeekHint, TermNet } from "./TermWord";
+import TermWord, { BookNav, ChapterRef, PeekHint, TermNet } from "./TermWord";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import katex from "katex";
 import { FigImage, FullView, Lightbox, Muted } from "@math-lab/ui";
@@ -167,6 +167,8 @@ function toSection(box: HTMLElement, el: HTMLElement, off: number) {
 function Chapter({
   ch,
   net,
+  book,
+  onChapter: goChapter,
   section,
   onSection,
   onConcept: goConcept,
@@ -259,101 +261,109 @@ function Chapter({
   };
   const onConcept = (id: string) => leave(() => goConcept(id));
   const onUnit = (id: string) => leave(() => goUnit(id));
+  // 本文の章の参照（第7章）から行くときも、読んでいた所を残してから（戻ると同じ所。stats2-course の issue 723）
+  const nav = useMemo(
+    () => ({ chapters: book.chapters, onChapter: (id: string) => leave(() => goChapter(id)), onUnit }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [book.chapters, ch.id],
+  );
   const concepts = (ch.teaches ?? []).flatMap((id) => {
     const c = net?.concepts.get(id);
     return c ? [c] : [];
   });
   return (
-    <article ref={art} className={st.page} data-testid={`book-chapter-${ch.id}`}>
-      {p_net(net) && <PeekHint />}
-      {ch.goal && (
-        <section className={st.goal} data-testid="book-goal">
-          <span className={st.lab}>読み終えたら言えること</span>
-          <p>
-            <Inline text={ch.goal} />
-          </p>
-        </section>
-      )}
-      <nav className={st.nav} aria-label="この章の節">
-        <ol>
-          {ch.sections?.map((s, i) => (
-            <li key={s.id}>
-              <a
-                href={`#book-${s.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onSection(s.id);
-                  jump(s.id);
-                }}
-              >
-                {s.no ?? i + 1} {s.title}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-      {ch.sections?.map((s, i) => (
-        <section key={s.id} id={`book-${s.id}`} className={st.section} data-testid={`book-${s.id}`}>
-          <h2 className={st.h2}>
-            <span className={st.secNo}>{s.no ?? i + 1}</span>
-            {s.title}
-          </h2>
-          {s.lead && <p className={st.lead}>{s.lead}</p>}
-          <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
-          {ch.sections![i + 1] && (
-            <button
-              type="button"
-              className={st.next}
-              onClick={() => {
-                const n = ch.sections![i + 1]!;
-                onSection(n.id);
-                jump(n.id);
-              }}
-              data-testid={`book-next-${s.id}`}
-            >
-              次：{ch.sections![i + 1]!.no ?? i + 2} {ch.sections![i + 1]!.title} ›
-            </button>
-          )}
-        </section>
-      ))}
-      {concepts.length > 0 && (
-        <section className={st.section} data-testid="book-concepts">
-          <span className={st.lab}>この章の概念（関係図で、つながりと条件を見る）</span>
-          <ul className={st.chips}>
-            {concepts.map((c) => (
-              <li key={c.id}>
-                <button type="button" className={st.chip} onClick={() => onConcept(c.id)}>
-                  {c.name}
-                </button>
+    <BookNav.Provider value={nav}>
+      <article ref={art} className={st.page} data-testid={`book-chapter-${ch.id}`}>
+        {p_net(net) && <PeekHint />}
+        {ch.goal && (
+          <section className={st.goal} data-testid="book-goal">
+            <span className={st.lab}>読み終えたら言えること</span>
+            <p>
+              <Inline text={ch.goal} />
+            </p>
+          </section>
+        )}
+        <nav className={st.nav} aria-label="この章の節">
+          <ol>
+            {ch.sections?.map((s, i) => (
+              <li key={s.id}>
+                <a
+                  href={`#book-${s.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onSection(s.id);
+                    jump(s.id);
+                  }}
+                >
+                  {s.no ?? i + 1} {s.title}
+                </a>
               </li>
             ))}
-          </ul>
-        </section>
-      )}
-      {ch.practice && (
-        <button type="button" className={st.row} onClick={() => onUnit(ch.practice!)} data-testid="book-practice">
-          <span className={st.rowName}>練習する（単元 {ch.practice.replace(/^U/, "U")}）</span>
-          <span className={st.rowLead}>計算練習・応用・発展・創造の問題とラボ</span>
-          <span className={st.chev} aria-hidden="true">
-            ›
-          </span>
-        </button>
-      )}
-      <BookToc
-        ch={ch}
-        name={`${chapterNo(ch.id)} ${ch.title}`}
-        active={active}
-        open={tocOpen}
-        onClose={(to) => {
-          onTocClose(to);
-          if (to) {
-            onSection(to); // 明示の節移動（URL の bs。受け身のスクロールではない）
-            jump(to);
-          }
-        }}
-        onChapters={onChapters}
-      />
-    </article>
+          </ol>
+        </nav>
+        {ch.sections?.map((s, i) => (
+          <section key={s.id} id={`book-${s.id}`} className={st.section} data-testid={`book-${s.id}`}>
+            <h2 className={st.h2}>
+              <span className={st.secNo}>{s.no ?? i + 1}</span>
+              {s.title}
+            </h2>
+            {s.lead && <p className={st.lead}>{s.lead}</p>}
+            <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+            {ch.sections![i + 1] && (
+              <button
+                type="button"
+                className={st.next}
+                onClick={() => {
+                  const n = ch.sections![i + 1]!;
+                  onSection(n.id);
+                  jump(n.id);
+                }}
+                data-testid={`book-next-${s.id}`}
+              >
+                次：{ch.sections![i + 1]!.no ?? i + 2} {ch.sections![i + 1]!.title} ›
+              </button>
+            )}
+          </section>
+        ))}
+        {concepts.length > 0 && (
+          <section className={st.section} data-testid="book-concepts">
+            <span className={st.lab}>この章の概念（関係図で、つながりと条件を見る）</span>
+            <ul className={st.chips}>
+              {concepts.map((c) => (
+                <li key={c.id}>
+                  <button type="button" className={st.chip} onClick={() => onConcept(c.id)}>
+                    {c.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {ch.practice && (
+          <button type="button" className={st.row} onClick={() => onUnit(ch.practice!)} data-testid="book-practice">
+            <span className={st.rowName}>練習する（単元 {ch.practice.replace(/^U/, "U")}）</span>
+            <span className={st.rowLead}>計算練習・応用・発展・創造の問題とラボ</span>
+            <span className={st.chev} aria-hidden="true">
+              ›
+            </span>
+          </button>
+        )}
+        <BookToc
+          ch={ch}
+          name={`${chapterNo(ch.id)} ${ch.title}`}
+          active={active}
+          open={tocOpen}
+          onClose={(to) => {
+            onTocClose(to);
+            if (to) {
+              onSection(to); // 明示の節移動（URL の bs。受け身のスクロールではない）
+              jump(to);
+            }
+          }}
+          onChapters={onChapters}
+        />
+      </article>
+    </BookNav.Provider>
   );
 }
 
@@ -609,7 +619,17 @@ const p_net = (net: Network | null) => !!net; // 語を引ける（知識ネッ�
 function words(text: string): ReactNode {
   const p = text.split(/\[\[([^|\]]+)\|([^\]]+)\]\]/g);
   if (p.length === 1) return text;
-  return p.map((x, i) => (i % 3 === 1 ? <TermWord key={i} id={x} text={p[i + 1]!} /> : i % 3 === 2 ? null : x));
+  return p.map((x, i) =>
+    i % 3 === 1 ? (
+      x.startsWith("book:") ? (
+        <ChapterRef key={i} id={x.slice(5)} text={p[i + 1]!} />
+      ) : (
+        <TermWord key={i} id={x} text={p[i + 1]!} />
+      )
+    ) : i % 3 === 2 ? null : (
+      x
+    ),
+  );
 }
 
 function Tex({ tex, display = false }: { tex: string; display?: boolean }) {

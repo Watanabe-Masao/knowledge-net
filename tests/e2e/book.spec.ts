@@ -329,7 +329,7 @@ test("教科書：本文の語は、長押しでちょっと見る・押すと�
   await expect(peek).toBeVisible();
   await expect(peek).toContainText("平均");
   await expect(page.getByTestId("glance")).toHaveCount(0);
-  await expect(page.getByTestId("peek-hint")).toHaveCount(0); // 一度使えば案内は消える
+  expect(await page.evaluate(() => localStorage.getItem("kn:peek-hint"))).toBe("1"); // 一度使えば次から案内を出さない（今はずらさない）
   const pb = (await peek.boundingBox())!;
   expect(pb.x).toBeGreaterThanOrEqual(16);
   expect(pb.x + pb.width).toBeLessThanOrEqual(390 - 16 + 1);
@@ -349,6 +349,33 @@ test("教科書：本文の語は、長押しでちょっと見る・押すと�
   await page.waitForTimeout(700);
   await page.mouse.up();
   await expect(page.getByTestId("peek-stats2:TERM-mean")).toHaveCount(0);
+});
+
+// 確かめる対象：本文の章の参照（「第7章」。stats2-course の issue 723）。準備中の章は、押すと目次、長押しで「準備中」と今学べる単元。
+//   単元へ行って戻ると、読んでいた所に戻る。
+// 想定する故障：準備中の章を押すと空の章が開く・長押しで単元の案内が出ない・寄り道から戻ると章の頭に戻る。
+test("教科書：本文の章の参照は、押すとその章（準備中は目次）、長押しで今学べる単元", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  await page.getByTestId("book-ch-CH-08").click();
+  const ref = page.getByTestId("ref-CH-07").first();
+  await ref.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const top = await ref.evaluate((e) => e.getBoundingClientRect().top);
+  await ref.hover({ position: { x: 4, y: 4 } }); // 位置が落ち着くのを待ってから押さえる（図の読み込みで本文がずれる）
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const peek = page.getByTestId("peek-CH-07");
+  await expect(peek).toContainText("準備中");
+  await peek.getByRole("button").first().click(); // 今学べる単元へ
+  await expect(page.getByTestId("unit-page")).toBeVisible();
+  await page.goBack();
+  await expect(ref).toBeVisible();
+  expect(Math.abs((await ref.evaluate((e) => e.getBoundingClientRect().top)) - top)).toBeLessThan(4);
+  await ref.click(); // 準備中の章は目次へ
+  await expect(page.getByTestId("book-toc")).toBeVisible();
 });
 
 // 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。
