@@ -33,7 +33,6 @@
 @keyframes pop {
   from {
     opacity: 0;
-    transform: scale(0.96);
   }
 }
 @media (prefers-reduced-motion: reduce) {
