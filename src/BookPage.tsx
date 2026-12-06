@@ -4,6 +4,7 @@
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
 import { useLayerHistory } from "./useLayerHistory";
 import BookToc from "./BookToc";
+import TermWord, { PeekHint, TermNet } from "./TermWord";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import katex from "katex";
 import { FigImage, FullView, Lightbox, Muted } from "@math-lab/ui";
@@ -83,22 +84,24 @@ export default function BookPage(p: Props) {
         ) : undefined
       }
     >
-      {ch ? (
-        <Chapter
-          {...p}
-          ch={ch}
-          onActive={setActive}
-          active={active}
-          tocOpen={tocOpen}
-          onTocClose={(to) => {
-            setTocOpen(false);
-            if (!to) tocBtn.current?.focus({ preventScroll: true });
-          }}
-          onChapters={() => (inApp ? history.back() : p.onChapter("toc"))}
-        />
-      ) : (
-        <Toc {...p} />
-      )}
+      <TermNet.Provider value={p.net}>
+        {ch ? (
+          <Chapter
+            {...p}
+            ch={ch}
+            onActive={setActive}
+            active={active}
+            tocOpen={tocOpen}
+            onTocClose={(to) => {
+              setTocOpen(false);
+              if (!to) tocBtn.current?.focus({ preventScroll: true });
+            }}
+            onChapters={() => (inApp ? history.back() : p.onChapter("toc"))}
+          />
+        ) : (
+          <Toc {...p} />
+        )}
+      </TermNet.Provider>
     </FullView>
   );
 }
@@ -262,6 +265,7 @@ function Chapter({
   });
   return (
     <article ref={art} className={st.page} data-testid={`book-chapter-${ch.id}`}>
+      {p_net(net) && <PeekHint />}
       {ch.goal && (
         <section className={st.goal} data-testid="book-goal">
           <span className={st.lab}>読み終えたら言えること</span>
@@ -581,7 +585,7 @@ function Md({ text }: { text: string }) {
 }
 
 function Inline({ text }: { text: string }) {
-  // $…$ を先に分け、残りの **…** を太字にする
+  // $…$ を先に分け、残りの **…** を太字にし、[[概念の id|語]] を本文の語にする（stats2-course の issue 723）
   const parts = text.split(/(\$[^$]+\$)/g);
   return (
     <>
@@ -589,11 +593,23 @@ function Inline({ text }: { text: string }) {
         x.startsWith("$") && x.endsWith("$") && x.length > 2 ? (
           <Tex key={i} tex={x.slice(1, -1)} />
         ) : (
-          <Fragment key={i}>{x.split(/\*\*(.+?)\*\*/g).map((y, k) => (k % 2 ? <b key={k}>{y}</b> : y))}</Fragment>
+          <Fragment key={i}>
+            {x
+              .split(/\*\*(.+?)\*\*/g)
+              .map((y, k) => (k % 2 ? <b key={k}>{words(y)}</b> : <Fragment key={k}>{words(y)}</Fragment>))}
+          </Fragment>
         ),
       )}
     </>
   );
+}
+
+const p_net = (net: Network | null) => !!net; // 語を引ける（知識ネットワークを読めた）ときだけ案内を出す
+
+function words(text: string): ReactNode {
+  const p = text.split(/\[\[([^|\]]+)\|([^\]]+)\]\]/g);
+  if (p.length === 1) return text;
+  return p.map((x, i) => (i % 3 === 1 ? <TermWord key={i} id={x} text={p[i + 1]!} /> : i % 3 === 2 ? null : x));
 }
 
 function Tex({ tex, display = false }: { tex: string; display?: boolean }) {

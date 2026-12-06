@@ -304,6 +304,53 @@ test("教科書：節の目次は読んでいる所から開き、選ばずに�
   await expect(panel).toHaveCount(0);
 });
 
+// 確かめる対象：本文の語（stats2-course の issue 723）。長押しでちょっと見る（図・名前・定義1文）、押すとひと目。
+//   その語を定める定義の箱の中では結ばない。初めての案内は長押しを一度使うと消える。
+// 想定する故障：長押しのあとの指を放した押し上げでひと目も開く（2つ同時に出る）・送る指の動きで長押しになる・
+//   カードが本文を覆ったまま消えない・カードが画面の外にはみ出す・定義の箱の中で自分自身に結ぶ。
+// 見つけ方：390px で、マウスの押したまま 700ms を長押しとして使い、カード・ひと目の数・位置・案内を見る
+test("教科書：本文の語は、長押しでちょっと見る・押すとひと目。定める箱の中では結ばない", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08`);
+  await expect(page.getByTestId("peek-hint")).toBeVisible();
+  const sec = page.getByTestId("book-s-median");
+  await sec.evaluate((e) => e.scrollIntoView({ block: "start" }));
+  const defBox = sec.locator("section, div").filter({ hasText: "（メディアン）という" }).last();
+  await expect(defBox.getByTestId("term-stats2:TERM-median")).toHaveCount(0); // 定める箱の中では自分に結ばない
+  const word = sec.getByTestId("term-stats2:TERM-mean").first();
+  const b = (await word.boundingBox())!;
+  // 長押し：ちょっと見るだけ（ひと目は開かない）
+  await page.mouse.move(b.x + 4, b.y + 4);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const peek = page.getByTestId("peek-stats2:TERM-mean");
+  await expect(peek).toBeVisible();
+  await expect(peek).toContainText("平均");
+  await expect(page.getByTestId("glance")).toHaveCount(0);
+  await expect(page.getByTestId("peek-hint")).toHaveCount(0); // 一度使えば案内は消える
+  const pb = (await peek.boundingBox())!;
+  expect(pb.x).toBeGreaterThanOrEqual(16);
+  expect(pb.x + pb.width).toBeLessThanOrEqual(390 - 16 + 1);
+  // 外を押すと消える
+  await page.mouse.click(195, 800);
+  await expect(peek).toHaveCount(0);
+  // 押す：ひと目
+  await word.click();
+  await expect(page.getByTestId("glance")).toBeVisible();
+  await expect(page.getByTestId("glance")).toContainText("平均");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("glance")).toHaveCount(0);
+  // 指を動かしながら押さえても長押しにしない（送る操作）
+  await page.mouse.move(b.x + 4, b.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 4, b.y + 40, { steps: 4 });
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await expect(page.getByTestId("peek-stats2:TERM-mean")).toHaveCount(0);
+});
+
 // 確かめる対象：教材が教科書を出していない・読めないときも、ほかの画面はそのまま（入口だけ出ない）。
 // 想定する故障：教科書を読めないと路線図まで出ない。
 test("教科書を読めないときは入口だけ出ず、路線図はそのまま", async ({ page }) => {
