@@ -781,7 +781,7 @@ export type BookBlock =
   | { t: "md"; md: string }
   | { t: "note"; md: string }
   | { t: "box"; kind: string; title?: string; blocks: BookBlock[] }
-  | { t: "fig"; id: string; src: string; dark?: string; caption?: string }
+  | { t: "fig"; id: string; src: string; dark?: string; caption?: string; w?: number; h?: number }
   | { t: "lab"; id: string; name?: string; url: string; task?: string }
   | { t: "problem"; id: string };
 export type BookSection = { id: string; title: string; no?: string; lead?: string; from?: string; blocks: BookBlock[] };

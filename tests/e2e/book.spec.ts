@@ -13,12 +13,15 @@ async function serve(page: Page, book: unknown = BOOK) {
     book ? r.fulfill({ json: book }) : r.fulfill({ status: 404, body: "" }),
   );
   await page.route("**/stats2-labs/center/**", (r) => r.fulfill({ contentType: "text/html", body: LAB }));
-  await page.route("**/stats2-labs/fig/**", (r) =>
-    r.fulfill({
+  // 図は少し遅れて届く（実機と同じく、本文を送ったあとに図が読み込まれる。図の大きさ w・h で場所をとっていれば、本文はずれない）。
+  // 返す図の大きさは書き出しの w・h と違ってよい（場所は w・h で決まる）
+  await page.route("**/stats2-labs/fig/**", async (r) => {
+    await new Promise((ok) => setTimeout(ok, 250));
+    return r.fulfill({
       contentType: "image/svg+xml",
       body: "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'/>",
-    }),
-  );
+    });
+  });
 }
 
 // 確かめる対象：路線図 → 教科書の目次 → 第8章。ゴール・節・図が、ラボを開かずに読める。ラボは押したときだけ読み込み、閉じると同じ節に戻る。
