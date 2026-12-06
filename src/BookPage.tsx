@@ -3,6 +3,7 @@
 // ラボは「値を動かして確かめる」ときだけ、押したときに読み込む（本文の読み込みを待たせない。ラボが読めなくても本文は読める）。
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
 import { useLayerHistory } from "./useLayerHistory";
+import BookToc from "./BookToc";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import katex from "katex";
 import { FigImage, FullView, Lightbox, Muted } from "@math-lab/ui";
@@ -31,6 +32,11 @@ export default function BookPage(p: Props) {
   // 練習・概念へ寄り道して戻ったとき（読んでいた所を残してある）は、開く動きを出さない（録画 2026-12-06 で、戻るたびに後ろの路線図が透けた）
   const [returning] = useState(() => loadPos()?.ch === p.chapter);
   const sec = ch?.sections?.find((s) => s.id === active);
+  // 節の目次（横から開く試作。QD-04）
+  const [tocOpen, setTocOpen] = useState(false);
+  const tocBtn = useRef<HTMLButtonElement>(null);
+  // 章の ← は、アプリの中で来た所（目次・単元のページ）へ履歴を戻る。面は閉じずに中身だけ替わる。共有の URL で直接開いた章は閉じる
+  const inApp = !!(history.state as { app?: boolean } | null)?.app;
   const title = ch ? (
     <span className={st.head} data-testid="book-head">
       <span className={st.headCh}>
@@ -52,10 +58,47 @@ export default function BookPage(p: Props) {
       label="教科書"
       title={title}
       onClose={p.onClose}
-      // 章の ← は、アプリの中で来た所（目次・単元のページ）へ履歴を戻る。面は閉じずに中身だけ替わる。共有の URL で直接開いた章は閉じる
-      onBack={ch && (history.state as { app?: boolean } | null)?.app ? () => history.back() : undefined}
+      onBack={ch && inApp ? () => history.back() : undefined}
+      aside={
+        ch?.sections?.length ? (
+          <button
+            ref={tocBtn}
+            type="button"
+            className={st.tocBtn}
+            aria-label="この章の節の目次"
+            aria-expanded={tocOpen}
+            onClick={() => setTocOpen(true)}
+            data-testid="book-toc-open"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path
+                d="M5 7h14M5 12h14M5 17h14"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </svg>
+          </button>
+        ) : undefined
+      }
     >
-      {ch ? <Chapter {...p} ch={ch} onActive={setActive} /> : <Toc {...p} />}
+      {ch ? (
+        <Chapter
+          {...p}
+          ch={ch}
+          onActive={setActive}
+          active={active}
+          tocOpen={tocOpen}
+          onTocClose={(to) => {
+            setTocOpen(false);
+            if (!to) tocBtn.current?.focus({ preventScroll: true });
+          }}
+          onChapters={() => (inApp ? history.back() : p.onChapter("toc"))}
+        />
+      ) : (
+        <Toc {...p} />
+      )}
     </FullView>
   );
 }
@@ -126,7 +169,18 @@ function Chapter({
   onConcept: goConcept,
   onUnit: goUnit,
   onActive,
-}: Props & { ch: BookChapter; onActive: (id: string | null) => void }) {
+  active,
+  tocOpen,
+  onTocClose,
+  onChapters,
+}: Props & {
+  ch: BookChapter;
+  onActive: (id: string | null) => void;
+  active: string | null;
+  tocOpen: boolean;
+  onTocClose: (to: string | null) => void;
+  onChapters: () => void;
+}) {
   const art = useRef<HTMLElement>(null);
   const activeRef = useRef<string | null>(null);
   // 明示の節移動（共有の URL・目次・次の節・同じ章の中の戻る／進む）だけ、その節を上に出す（画面の原則 3）。描く前に送る。
@@ -281,6 +335,20 @@ function Chapter({
           </span>
         </button>
       )}
+      <BookToc
+        ch={ch}
+        name={`${chapterNo(ch.id)} ${ch.title}`}
+        active={active}
+        open={tocOpen}
+        onClose={(to) => {
+          onTocClose(to);
+          if (to) {
+            onSection(to); // 明示の節移動（URL の bs。受け身のスクロールではない）
+            jump(to);
+          }
+        }}
+        onChapters={onChapters}
+      />
     </article>
   );
 }
