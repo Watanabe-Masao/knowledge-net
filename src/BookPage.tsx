@@ -533,6 +533,28 @@ function Lab({ name, url, task }: { name?: string; url: string; task?: string })
 }
 
 // ---- 小さな markdown（段落・**太字**・箇条書き・表・$…$・$$…$$）。HTML として差し込まず、部品で描く（数式だけ KaTeX） ----
+/** 表の1行を列に分ける。[[概念の id|語]] と $…$ の中の | は列の区切りにしない
+ *  （本文の語をつないだら 8.9 の表が3列から5列に崩れた。渡辺さん 2026-12-06。stats2-course の issue 723） */
+export function tableCells(line: string): string[] {
+  const body = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const out: string[] = [];
+  let cur = "",
+    link = 0,
+    tex = false;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]!;
+    if (body.startsWith("[[", i)) link++;
+    else if (body.startsWith("]]", i) && link) link--;
+    else if (c === "$") tex = !tex;
+    if (c === "|" && !link && !tex) {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += c;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
 function Md({ text }: { text: string }) {
   const lines = text.split("\n");
   const out: ReactNode[] = [];
@@ -553,10 +575,7 @@ function Md({ text }: { text: string }) {
     if (l.startsWith("|")) {
       const rows: string[][] = [];
       while (i < lines.length && lines[i]!.startsWith("|")) {
-        const cells = lines[i]!.trim()
-          .replace(/^\||\|$/g, "")
-          .split("|")
-          .map((c) => c.trim());
+        const cells = tableCells(lines[i]!);
         if (!cells.every((c) => /^:?-+:?$/.test(c))) rows.push(cells);
         i++;
       }

@@ -51,6 +51,13 @@ test("教科書：路線図から目次 → 第8章。ラボなしで読め、�
   expect(await page.locator("iframe").count()).toBe(0); // ラボは押すまで読み込まない
   const w = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(w).toBeLessThanOrEqual(390);
+  // 表は原稿の列の数のまま（本文の語をつないでも、語の中の | で列が増えない。stats2-course の issue 723）
+  for (const t of await ch.locator("table").all()) {
+    const head = await t.locator("thead th").count();
+    for (const n of await t.locator("tbody tr").evaluateAll((rs) => rs.map((r) => r.children.length)))
+      expect(n).toBe(head);
+    expect(head).toBeLessThanOrEqual(3); // スマホ前提：表は3列まで
+  }
   // 中央値の節へ進み、ラボ（任意）を開いて閉じる
   const s4 = ch.getByTestId("book-s-median");
   await s4.scrollIntoViewIfNeeded();
