@@ -1,0 +1,103 @@
+/* 本文の語（stats2-course の issue 723）。色は変えず、薄い波線だけ（画面の原則 12・18）。
+   辞書が揃ったら波線を消して長押しだけにするかを決める（stats2-course の issue 723） */
+.word {
+  text-decoration: underline wavy var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none;
+  cursor: pointer;
+  -webkit-user-select: none; /* 長押しを文字の選択にしない（この語だけ） */
+  user-select: none;
+  -webkit-touch-callout: none; /* iOS の長押しのメニューを出さない */
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 3px;
+}
+.word:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.word:active {
+  background: var(--accent-soft);
+}
+/* ちょっと見る：語のそばの小さいカード。教科書の面（47）・節の目次（48）・図を大きく見る面（50）の上、下から開く面（55）より下 */
+.peek {
+  position: fixed;
+  z-index: 53;
+  width: min(300px, calc(100vw - 32px));
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  box-shadow: var(--shadow-raised);
+  animation: pop var(--dur) var(--ease);
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peek {
+    animation: none;
+  }
+}
+.peekBody {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: var(--sp-3);
+  cursor: pointer;
+}
+.peekBody:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--r-l);
+}
+.fig {
+  display: block;
+  max-height: 120px;
+  overflow: hidden;
+}
+.fig :global(svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 120px;
+}
+.name {
+  font-weight: 700;
+}
+.short {
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.more {
+  font-size: var(--fs-tag);
+  color: var(--accent);
+}
+.hint {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+.hintWord {
+  text-decoration: underline wavy var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.hintX {
+  all: unset;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  cursor: pointer;
+  color: var(--ink-3);
+}
