@@ -363,7 +363,6 @@ test("教科書：本文の章の参照は、押すとその章（準備中は�
   const ref = page.getByTestId("ref-CH-07").first();
   await ref.evaluate((e) => e.scrollIntoView({ block: "center" }));
   const top = await ref.evaluate((e) => e.getBoundingClientRect().top);
-  const b = (await ref.boundingBox())!;
   await ref.hover({ position: { x: 4, y: 4 } }); // 位置が落ち着くのを待ってから押さえる（図の読み込みで本文がずれる）
   await page.mouse.down();
   await page.waitForTimeout(700);
