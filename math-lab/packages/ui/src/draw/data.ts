@@ -150,6 +150,8 @@ export type BoxSpec = {
   fence?: boolean;
   /** 平均の▲ */
   mean?: boolean;
+  /** 下の数の行に IQR を出すか（既定は出す。四分位範囲を教える前の章では false。stats2-course の読書の観察 2026-12-07） */
+  iqr?: boolean;
   step?: number;
   lo?: number;
   hi?: number;
@@ -183,7 +185,7 @@ export function drawBoxplot(sp: BoxSpec, theme: Theme = "file"): string {
     y = c.para(
       8,
       y + 4,
-      `${head}Q₁ ${num(F.q1)}・中央値 ${num(F.q2)}・Q₃ ${num(F.q3)}・IQR ${num(F.iqr)}`,
+      `${head}Q₁ ${num(F.q1)}・中央値 ${num(F.q2)}・Q₃ ${num(F.q3)}` + (sp.iqr === false ? "" : `・IQR ${num(F.iqr)}`),
       344,
       12.5,
       "ink",
