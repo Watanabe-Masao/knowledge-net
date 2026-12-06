@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { BookChapter } from "./data";
+import { useEscapeLayer } from "@math-lab/ui";
 import { useLayerHistory } from "./useLayerHistory";
 import st from "./BookToc.module.css";
 
@@ -78,17 +79,6 @@ export default function BookToc({ ch, name, active, open, onClose, onChapters }:
       uninert();
     };
   }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        dismiss();
-      }
-    };
-    addEventListener("keydown", k, true); // 教科書の面の Esc より先に（目次だけを閉じる）
-    return () => removeEventListener("keydown", k, true);
-  }, [open, dismiss]);
   // 左へ払うと閉じる（開いた目次の中の操作。縁の横払い＝戻るとはぶつからない）。縦の動きが大きいときは目次を送る操作
   const swipe = useRef<{ x: number; y: number } | null>(null);
   if (!open) return null;
@@ -108,6 +98,7 @@ export default function BookToc({ ch, name, active, open, onClose, onChapters }:
         if (dx < -50 && Math.abs(dx) > Math.abs(dy) * 1.5) dismiss();
       }}
     >
+      <EscLayer onEscape={dismiss} />
       <button type="button" className={st.scrim} aria-label="目次を閉じる" onClick={dismiss} tabIndex={-1} />
       <nav className={st.panel} aria-label="この章の節">
         <div className={st.head}>
@@ -153,4 +144,11 @@ export default function BookToc({ ch, name, active, open, onClose, onChapters }:
     </div>,
     document.body,
   );
+}
+
+/** Esc の重なりの並び（math-lab の layers.ts）に、目次を開いている間だけ入る。いちばん上のときだけ閉じる
+ * （ひと目の上に開いた目次を Esc で閉じても、ひと目は残る。レビュー v0.6） */
+function EscLayer({ onEscape }: { onEscape: () => void }) {
+  useEscapeLayer(onEscape);
+  return null;
 }

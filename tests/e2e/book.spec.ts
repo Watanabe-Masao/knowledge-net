@@ -503,6 +503,23 @@ test("教科書：本文の語のひと目は、Esc・戻るでひと目だけ�
   await expect(glance).toHaveCount(0);
   await expect(ch).toBeVisible();
   expect(Math.abs((await word.evaluate((e) => e.getBoundingClientRect().top)) - top)).toBeLessThan(4);
+  // 重ねて開く：ひと目の上に目次。Esc・戻るで閉じるのは目次だけ、次の1回でひと目（レビュー v0.6：両方が一度に閉じた）
+  const panel = page.getByTestId("book-toc-panel");
+  await word.click();
+  await expect(glance).toBeVisible();
+  await page.getByTestId("book-toc-open").click();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(glance).toBeVisible();
+  await page.getByTestId("book-toc-open").click();
+  await expect(panel).toBeVisible();
+  await page.goBack();
+  await expect(panel).toHaveCount(0);
+  await expect(glance).toBeVisible();
+  await page.goBack();
+  await expect(glance).toHaveCount(0);
+  await expect(ch).toBeVisible();
   // ひと目から詳細へ寄り道して戻る：読んでいた所
   await word.click();
   await page.getByTestId("glance-open").click();
@@ -575,6 +592,23 @@ test("教科書：章の一覧へ・目次の焦点・式のキーボードと�
   await page.keyboard.press("Escape");
   await expect(peek).toHaveCount(0);
   await expect(f).toBeFocused();
+  // レビュー v0.6：文の中にだけある式（8.7 の一般化平均）にも、キーボードから同じ操作へ入れる。入口はふだん見えない
+  const kinds = page.getByTestId("book-s-kinds");
+  const entry = kinds.getByTestId("section-formulas");
+  expect((await entry.boundingBox())!.width).toBeLessThan(2); // 見えない（本文をにぎやかにしない）
+  await entry.focus();
+  expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44); // 焦点が来たら出て、押せる大きさ
+  await page.keyboard.press("Enter");
+  const list = page.getByTestId("peek-section-formulas");
+  await expect(list.getByTestId("section-formula-item")).toHaveCount(1);
+  await expect(list.getByTestId("section-formula-item")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(list.getByTestId("formula-copy")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(list.getByTestId("formula-tex")).toHaveValue(/\\sum x_i\^\{\\,r\}/);
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(entry).toBeFocused();
 });
 
 // 確かめる対象：型に合わない教科書は読まず、路線図などほかの画面は出る（レビュー v0.5 の V05-13）

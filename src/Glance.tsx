@@ -42,7 +42,11 @@ export function GlanceRoot({
   };
   // ページが替わったら閉じる（戻る・進むでほかのページへ移ったのに、前のひと目が残っていた。issue 599）
   useEffect(() => {
-    const close = () => setTrail([]);
+    // 重ねた層（ひと目の上の目次）を戻るで閉じただけなら、ページは替わっていない（戻った先の項目にまだ層の印がある。レビュー v0.6）
+    const close = (e: PopStateEvent) => {
+      if ((e.state as { layers?: string[] } | null)?.layers?.length) return;
+      setTrail([]);
+    };
     addEventListener("popstate", close);
     return () => removeEventListener("popstate", close);
   }, []);
