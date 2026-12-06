@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import type { BookChapter, Network } from "./data";
+import { lead, type BookChapter, type Network } from "./data";
 import { useGlance } from "./Glance";
 import { chartSvg } from "./conceptChart";
 import st from "./TermWord.module.css";
@@ -147,6 +147,8 @@ export default function TermWord({ id, text }: { id: string; text: string }) {
   const glance = useGlance();
   const c = net?.concepts.get(id);
   const svg = useMemo(() => (c?.chart ? chartSvg(c.chart)?.svg : null), [c?.chart]);
+  // 定義1文（short）のない語は定義の文で（説明を書いた語の一部は short を持たない。読書の観察 2026-12-07：空のカードが出た）
+  const line = c ? lead(c) : undefined;
   if (!c) return <>{text}</>; // 知識ネットワークにない語（未接続）は普通の文字
   return (
     <Wavy
@@ -165,7 +167,7 @@ export default function TermWord({ id, text }: { id: string; text: string }) {
         >
           {svg && <span className={st.fig} dangerouslySetInnerHTML={{ __html: svg }} />}
           <span className={st.name}>{c.name}</span>
-          {c.short && <span className={st.short}>{c.short}</span>}
+          {line && <span className={st.short}>{line}</span>}
           <span className={st.more}>押すとくわしく</span>
         </button>
       )}
