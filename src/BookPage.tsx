@@ -4,7 +4,7 @@
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
 import { useLayerHistory } from "./useLayerHistory";
 import BookToc from "./BookToc";
-import FormulaPress, { FormulaName } from "./FormulaPress";
+import FormulaPress, { FormulaName, SectionFormulas, inlineTexOf } from "./FormulaPress";
 import TermWord, { BookNav, ChapterRef, PeekHint, TermNet } from "./TermWord";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import katex from "katex";
@@ -336,6 +336,11 @@ function Chapter({
             <FormulaName.Provider value={{ base: `${ch.title}_${s.no ?? i + 1}`, n: { count: 0 } }}>
               <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
             </FormulaName.Provider>
+            <SectionFormulas
+              items={inlineTexOf(mdsOf(s.blocks))}
+              base={`${ch.title}_${s.no ?? i + 1}`}
+              render={(t) => <InlineTex tex={t} />}
+            />
             {ch.sections![i + 1] && (
               <button
                 type="button"
@@ -706,6 +711,17 @@ function words(text: string): ReactNode {
       x
     ),
   );
+}
+
+/** 節の中の文（md・note）を集める（箱の中も） */
+function mdsOf(blocks: BookBlock[]): string[] {
+  return blocks.flatMap((b) => (b.t === "md" || b.t === "note" ? [b.md] : b.t === "box" ? mdsOf(b.blocks) : []));
+}
+
+/** 式を描くだけ（押す・長押しの部品なし。節の文中の式の一覧で使う） */
+function InlineTex({ tex }: { tex: string }) {
+  const html = useMemo(() => katex.renderToString(tex, { throwOnError: false }), [tex]);
+  return <span dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 function Tex({ tex, display = false }: { tex: string; display?: boolean }) {

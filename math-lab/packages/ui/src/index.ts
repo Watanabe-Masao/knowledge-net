@@ -22,6 +22,7 @@ export {
 export { Lightbox } from "./Lightbox";
 export { FigImage } from "./FigImage";
 export { FullView } from "./FullView";
+export { useEscapeLayer } from "./layers";
 export { Experiment, type ExperimentDef, type ExperimentTheme, type BinomDef } from "./Experiment";
 export { type TableDef, type TableTheme } from "./ExperimentTable";
 export { walkProblems, type ApplyTexts, type ApplyWalkSpec, type WalkTexts } from "./ApplyWalk";

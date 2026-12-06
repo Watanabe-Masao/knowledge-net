@@ -66,7 +66,7 @@ export default function FormulaPress({
   );
 }
 
-function FormulaMenu({ tex, file, focus, onDone }: { tex: string; file: string; focus: boolean; onDone: () => void }) {
+export function FormulaMenu({ tex, file, focus, onDone }: { tex: string; file: string; focus: boolean; onDone: () => void }) {
   const [png, setPng] = useState<Blob | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
@@ -139,5 +139,71 @@ function FormulaMenu({ tex, file, focus, onDone }: { tex: string; file: string; 
         />
       )}
     </div>
+  );
+}
+
+/** 文の中の式（$…$）だけを集める（$$…$$ の別行の式は除く）。節の「文中の式」の入口が使う */
+export function inlineTexOf(mds: string[]): string[] {
+  const seen = new Set<string>();
+  for (const md of mds) {
+    const body = md.replace(/\$\$[\s\S]*?\$\$/g, "");
+    for (const m of body.matchAll(/\$([^$]+)\$/g)) seen.add(m[1]!);
+  }
+  return [...seen];
+}
+
+/** 節の中の文中の式へ、キーボードから入る入口（レビュー v0.6：8.7 の一般化平均の式は文の中にだけあり、Enter で開ける別行の式がない）。
+ *  文中の式ごとに Tab の止まり所を増やさず、節の終わりに1つだけ置く。ふだんは見えず、Tab で焦点が来たときだけ出る（本文をにぎやかにしない）。
+ *  開くと文中の式の一覧、選ぶと長押しと同じ「TeX をコピー・画像で保存」 */
+export function SectionFormulas({ items, base, render }: { items: string[]; base: string; render: (tex: string) => ReactNode }) {
+  const el = useRef<HTMLButtonElement>(null);
+  const [at, setAt] = useState<DOMRect | null>(null);
+  const [pick, setPick] = useState<number | null>(null);
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (at && pick === null) first.current?.focus({ preventScroll: true });
+  }, [at, pick]);
+  if (!items.length) return null;
+  const close = () => {
+    setAt(null);
+    setPick(null);
+    el.current?.focus({ preventScroll: true });
+  };
+  return (
+    <>
+      <button
+        ref={el}
+        type="button"
+        className={st.formulaEntry}
+        data-testid="section-formulas"
+        aria-haspopup="dialog"
+        onClick={() => setAt(el.current!.getBoundingClientRect())}
+      >
+        この節の文中の式（{items.length}）：TeX のコピー・画像の保存
+      </button>
+      {at && (
+        <Peek testid="peek-section-formulas" label="この節の文中の式" at={at} anchor={el.current!} onClose={close}>
+          {pick === null ? (
+            <div className={st.peekBody}>
+              {items.map((t, i) => (
+                <button
+                  key={t}
+                  ref={i === 0 ? first : undefined}
+                  type="button"
+                  className={st.unit}
+                  data-testid="section-formula-item"
+                  aria-label={`式 ${t}`}
+                  onClick={() => setPick(i)}
+                >
+                  {render(t)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <FormulaMenu tex={items[pick]!} file={`${safeName(base)}_文中の式${pick + 1}.png`} focus onDone={close} />
+          )}
+        </Peek>
+      )}
+    </>
   );
 }
