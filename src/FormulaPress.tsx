@@ -5,15 +5,30 @@ import { Peek, useHold } from "./TermWord";
 import { saveImage, texToPng } from "./formulaImage";
 import st from "./TermWord.module.css";
 
-export default function FormulaPress({ tex, children }: { tex: string; children: ReactNode }) {
-  const el = useRef<HTMLDivElement>(null);
+export default function FormulaPress({
+  tex,
+  inline = false,
+  children,
+}: {
+  tex: string;
+  /** 文の中の式（$…$）。行を分けずに包む（渡辺さん 2026-12-07：本文の中の式も。知識ネットワークの式は今はしない） */
+  inline?: boolean;
+  children: ReactNode;
+}) {
+  const el = useRef<HTMLElement>(null);
+  const Tag = inline ? "span" : "div";
   const [at, setAt] = useState<DOMRect | null>(null);
   const hold = useHold(() => setAt(el.current!.getBoundingClientRect()));
   return (
     <>
-      <div ref={el} className={st.press} data-testid="formula" {...hold.handlers}>
+      <Tag
+        ref={el as never}
+        className={inline ? st.pressInline : st.press}
+        data-testid={inline ? "formula-inline" : "formula"}
+        {...hold.handlers}
+      >
         {children}
-      </div>
+      </Tag>
       {at && (
         <Peek testid="peek-formula" label="式" at={at} anchor={el.current!} onClose={() => setAt(null)}>
           <FormulaMenu tex={tex} onDone={() => setAt(null)} />

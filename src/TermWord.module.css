@@ -122,6 +122,11 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+.pressInline {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 .unit:disabled {
   color: var(--ink-3);
   cursor: default;

@@ -424,6 +424,19 @@ test("教科書：式を長押しすると TeX をコピー・画像で保存", 
   await peek.getByTestId("formula-copy").click();
   const tex = await page.evaluate(() => navigator.clipboard.readText());
   expect(tex).toContain("\\bar{x}");
+  // 文の中の式（$…$）も同じ（渡辺さん 2026-12-07）
+  const fi = page.getByTestId("book-s-mean").getByTestId("formula-inline").first();
+  await fi.scrollIntoViewIfNeeded();
+  await fi.hover({ position: { x: 4, y: 4 } });
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await expect(peek).toBeVisible();
+  await peek.getByTestId("formula-copy").click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("\\sum");
+  await page.mouse.click(195, 820);
+  await expect(peek).toHaveCount(0);
+  await f.scrollIntoViewIfNeeded();
   // もう一度開いて画像で保存
   await f.hover({ position: { x: 20, y: 10 } });
   await page.mouse.down();

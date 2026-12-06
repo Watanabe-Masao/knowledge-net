@@ -683,6 +683,8 @@ function Tex({ tex, display = false }: { tex: string; display?: boolean }) {
       <div className={st.tex} dangerouslySetInnerHTML={{ __html: html }} />
     </FormulaPress>
   ) : (
-    <span dangerouslySetInnerHTML={{ __html: html }} />
+    <FormulaPress tex={tex} inline>
+      <span dangerouslySetInnerHTML={{ __html: html }} />
+    </FormulaPress>
   );
 }
