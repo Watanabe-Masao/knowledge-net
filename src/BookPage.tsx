@@ -422,7 +422,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
         <Inline text={b.md} />
       </p>
     );
-  if (b.t === "fig") return <Figure src={b.src} dark={b.dark} caption={b.caption} id={b.id} />;
+  if (b.t === "fig") return <Figure src={b.src} dark={b.dark} caption={b.caption} id={b.id} w={b.w} h={b.h} />;
   if (b.t === "lab") return <Lab name={b.name} url={b.url} task={b.task} />;
   if (b.t === "problem") return null;
   if (b.kind === "toggle")
@@ -451,7 +451,21 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
   );
 }
 
-function Figure({ src, dark, caption, id }: { src: string; dark?: string; caption?: string; id: string }) {
+function Figure({
+  src,
+  dark,
+  caption,
+  id,
+  w,
+  h,
+}: {
+  src: string;
+  dark?: string;
+  caption?: string;
+  id: string;
+  w?: number;
+  h?: number;
+}) {
   const [zoom, setZoom] = useState<DOMRect | null>(null);
   const unzoom = useLayerHistory(!!zoom, () => setZoom(null)); // 戻るで図の拡大だけを閉じる（issue 721）
   return (
@@ -462,7 +476,17 @@ function Figure({ src, dark, caption, id }: { src: string; dark?: string; captio
         aria-label={`図を大きく見る：${caption ?? id}`}
         onClick={(e) => setZoom(e.currentTarget.querySelector("img")!.getBoundingClientRect())}
       >
-        <FigImage src={src} srcDark={dark} alt={caption ?? id} loading="lazy" />
+        <FigImage
+          src={src}
+          srcDark={dark}
+          alt={caption ?? id}
+          loading="lazy"
+          // 大きさが分かる図は、届く前から場所をとる（遅れて届く図で本文がずれ、戻った所・長押しのカードがずれた。
+          // Safari には送りの位置の補正がない。stats2-course の issue 723・724）
+          width={w}
+          height={h}
+          style={w && h ? { aspectRatio: `${w} / ${h}` } : undefined}
+        />
       </button>
       {caption && (
         <figcaption>
