@@ -38,8 +38,8 @@ export default function FormulaPress({
         ref={el as never}
         className={inline ? st.pressInline : st.press}
         data-testid={inline ? "formula-inline" : "formula"}
-        // 別行の式はキーボードからも同じ操作へ（Enter・Space で開く）。文の中の式は Tab の止まり所を増やさない
-        // （同じ TeX は別行の式・長押しで写せる。決定は docs/decisions.md）
+        // 別行の式はキーボードからも同じ操作へ（Enter・Space で開く）。文の中の式は1つずつ Tab の止まり所にせず、
+        // 節の終わりの入口（SectionFormulas）から同じ操作へ（決定は docs/decisions.md）
         {...(inline
           ? {}
           : {
