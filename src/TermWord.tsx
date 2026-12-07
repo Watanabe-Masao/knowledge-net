@@ -258,13 +258,20 @@ export function Peek({
 }) {
   const card = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  // 語の下に出す。下に入らなければ上。横は画面の中に収める（16px の余白）
+  // 語の下に出す。下に入らなければ上。横は画面の中に収める（16px の余白）。
+  // 中身があとで伸びたとき（コピーを断られて TeX の欄が出た）も置き直す（制作システム v1.0 の 09 R-03：伸びた分が画面の下へはみ出した）
   useLayoutEffect(() => {
-    const r = card.current!.getBoundingClientRect();
-    const below = at.bottom + 8;
-    const top = below + r.height <= innerHeight - 8 ? below : Math.max(8, at.top - 8 - r.height);
-    const left = Math.min(Math.max(16, at.left + at.width / 2 - r.width / 2), innerWidth - 16 - r.width);
-    setPos({ top, left });
+    const place = () => {
+      const r = card.current!.getBoundingClientRect();
+      const below = at.bottom + 8;
+      const top = below + r.height <= innerHeight - 8 ? below : Math.max(8, at.top - 8 - r.height);
+      const left = Math.min(Math.max(16, at.left + at.width / 2 - r.width / 2), innerWidth - 16 - r.width);
+      setPos((p) => (p && p.top === top && p.left === left ? p : { top, left }));
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(card.current!);
+    return () => ro.disconnect();
   }, [at]);
   // 外を押す・本文を送る・Esc で消える（触ったときだけ画面が変わる。原則 1）
   useEffect(() => {

@@ -596,7 +596,16 @@ test("教科書：章の一覧へ・目次の焦点・式のキーボードと�
   const kinds = page.getByTestId("book-s-kinds");
   const entry = kinds.getByTestId("section-formulas");
   expect((await entry.boundingBox())!.width).toBeLessThan(2); // 見えない（本文をにぎやかにしない）
-  await entry.focus();
+  // 09 の R-04：入口へは実際の Tab の順で着く（直接 focus しない）。節の中で入口の1つ前に Tab で止まる所から1回
+  await kinds.evaluate((sec) => {
+    const all = [...sec.querySelectorAll<HTMLElement>("a[href], button, [tabindex='0']")].filter(
+      (e) => !e.matches("[disabled]") && e.tabIndex >= 0,
+    );
+    const i = all.findIndex((e) => e.dataset.testid === "section-formulas");
+    all[i - 1]!.focus();
+  });
+  await page.keyboard.press("Tab");
+  await expect(entry).toBeFocused();
   expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44); // 焦点が来たら出て、押せる大きさ
   await page.keyboard.press("Enter");
   const list = page.getByTestId("peek-section-formulas");
@@ -608,6 +617,17 @@ test("教科書：章の一覧へ・目次の焦点・式のキーボードと�
   await expect(list.getByTestId("formula-tex")).toHaveValue(/\\sum x_i\^\{\\,r\}/);
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
+  await expect(entry).toBeFocused();
+  // 同じ入口から画像の保存（R-04）。名前は章名_節番号_文中の式の番号
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  const save2 = list.getByTestId("formula-save");
+  await expect(save2).toBeEnabled({ timeout: 15000 });
+  await Promise.all([page.waitForEvent("download"), save2.click()]);
+  expect(await page.evaluate(() => (window as unknown as { names: string[] }).names.at(-1))).toBe(
+    "代表値_8.7_文中の式1.png",
+  );
+  await expect(list).toHaveCount(0); // 保存したら閉じ、焦点は入口へ（キーボードで来た人が迷子にならない）
   await expect(entry).toBeFocused();
 });
 
@@ -628,4 +648,48 @@ test("教科書を読めないときは入口だけ出ず、路線図はその�
   await page.goto(`./?${SRC}`);
   await expect(page.getByTestId("route")).toBeVisible();
   await expect(page.getByTestId("route-book")).toHaveCount(0);
+});
+
+// 確かめる対象：コピーを断られて TeX の欄が出て、カードが高くなったときも画面の中に収まる（09 の R-03。制作システム v1.0）。
+// 想定する故障：カードの位置を開いたときの高さでだけ決め、あとで伸びた分が画面の下へはみ出す（Peek の位置の計算が at にだけ依存）。
+// 見つけ方：式の下にカードがちょうど入る所まで送ってから、写せない端末でコピーを押し、カードの下端を測る。既存の試験は欄の中身だけを見ていた。
+test("教科書：コピーできずに TeX の欄が出ても、カードは画面の中", async ({ page }) => {
+  await serve(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("拒否")) },
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  await page.getByTestId("book-ch-CH-08").click();
+  const f = page.getByTestId("book-s-mean").getByTestId("formula").first();
+  await f.scrollIntoViewIfNeeded();
+  await f.focus();
+  await page.keyboard.press("Enter");
+  const peek = page.getByTestId("peek-formula");
+  await expect(peek.getByTestId("formula-copy")).toBeFocused();
+  const h0 = (await peek.boundingBox())!.height;
+  await page.keyboard.press("Escape");
+  // 式の下にカードがちょうど入る位置（下の余白が開いたときの高さ＋少し）まで送る
+  const fb = (await f.boundingBox())!;
+  await f.evaluate(
+    (el, dy) => {
+      let box: HTMLElement | null = el.parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY)))
+        box = box.parentElement;
+      (box ?? document.scrollingElement!).scrollBy(0, dy);
+    },
+    fb.y + fb.height + 8 + h0 + 12 - 844,
+  );
+  await f.focus();
+  await page.keyboard.press("Enter");
+  await expect(peek.getByTestId("formula-copy")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(peek.getByTestId("formula-tex")).toBeVisible();
+  const b = (await peek.boundingBox())!;
+  expect(b.height).toBeGreaterThan(h0); // 欄が出て高くなった
+  expect(b.y).toBeGreaterThanOrEqual(0);
+  expect(b.y + b.height).toBeLessThanOrEqual(844);
 });
