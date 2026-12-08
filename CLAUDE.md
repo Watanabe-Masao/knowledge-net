@@ -58,6 +58,7 @@
 `npm run check`（math-lab の確認 → 見本の写し → デザインの決まり → vitest の単体テスト → build → Playwright の画面のテスト）。
 
 - **コメントに issue の番号を書くときは「issue 588」の形**（`#` と3〜8桁の数は、デザインの決まりの検査が色の値と読んで止める。2026-11-24 に2回止まった）。
+- **式を出す新しい画面を作ったら、tests/e2e/formula-hold.spec.ts の「どの画面の式も…」に、その画面を開く手順を足す**（式の長押しは画面の一番外側の見張り1つ（src/FormulaHold.tsx）が受けるので、画面ごとに書くことはない。ただ、元の TeX を持たない描き方の取りこぼしは、開いた画面でしか見つからない。stats2-course の issue 751。2026-12-08）
 - **push の前は `npm run check:local`**：`npm run check` と同じ段を、手元にない webkit だけ外して走らせる（段の一部だけを走らせない。2026-11-24、デザインの決まりを見落として CI で止まった。stats2-course の issue 594）。
 - **CI**：速い段（`npm run check:fast`）を先に走らせ、その build で画面のテストを chromium と webkit に分けて並べて走らせる。画面のテストは Playwright の公式の実行環境（依存入り）で走らせ、版は @playwright/test と同じにする（.github/workflows/check.yml の container。Playwright の版を上げたら一緒に上げる）。
 

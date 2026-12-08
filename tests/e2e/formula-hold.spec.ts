@@ -86,7 +86,7 @@ test("どの画面の式も、長押しで写す元の TeX を持っている", 
 // 想定する故障：見張りが式の上の長押しを拾わない・写した TeX に記号の印（\htmlData）が残る・長押しのあとの click でかたまりが選ばれて帯が替わる。
 // 見つけ方：二項分布のページで長押しし、クリップボードの中身（印が無いこと）と、帯（ws-strip）の文が長押しの前後で同じか。
 // 既存との違い：book.spec は本の式、glance.spec はひと目の式。押して使う式（作業台）と、印の付いた TeX は見ていなかった
-// 検出の確かめ（2026-12-08）：見張りの click を止める所を外したとき、印を外す所（stripMarks）を外したとき、どちらもこのテストが落ちた
+// 検出の確かめ（2026-12-08）：見張りの click を止める所を外したとき、作業台の data-tex（式の木から作る印のない TeX）を外したとき、どちらもこのテストが落ちた
 test("概念のページ：定義の式と作業台の式を長押しして TeX をコピー、長押しではかたまりを選ばない", async ({
   page,
   context,
@@ -116,6 +116,7 @@ test("概念のページ：定義の式と作業台の式を長押しして TeX 
   const t = await copied();
   expect(t).toContain("\\mathrm{C}_{k}");
   expect(t, "記号・かたまりの印が残った").not.toContain("htmlData");
+  expect(t, "式の木から作った印のない TeX でない（印を外した括弧が残った）").not.toContain("{{");
   await page.keyboard.press("Escape");
   await expect(peek).toHaveCount(0);
   expect(await strip.innerText(), "長押しでかたまりが選ばれた").toBe(before);

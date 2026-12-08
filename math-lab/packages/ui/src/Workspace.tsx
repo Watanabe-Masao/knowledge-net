@@ -348,6 +348,8 @@ function Frame({
       ),
     [tree, symbols, opened, partNodes, transformed],
   ); // eslint-disable-line react-hooks/exhaustive-deps
+  // 写す TeX（記号・かたまりの印のない形）を式の木から作る（stats2-course の issue 751）。表示の要素に data-tex で持たせる
+  const plainTex = useMemo(() => toTex(display(tree), { symbols }), [tree, symbols, opened, transformed]); // eslint-disable-line react-hooks/exhaustive-deps
   const stg = useFormulaStage(html, sel, setSel);
 
   // 変換で式が Y に替わったら、開いた所と選びを戻す（記号が替わるので）
@@ -887,6 +889,7 @@ function Frame({
           className={s.stage}
           onClick={stg.onStage}
           dangerouslySetInnerHTML={{ __html: html }}
+          data-tex={plainTex}
           data-testid="ws-formula"
         />
         {/* 開ける：選んだかたまりの右上の角を、開けるときだけ小さく折り返す（中にもう1枚ある、の見立て。渡辺さん 2026-11-24 の案 A）。押すとその場で開く（形が2つ以上なら帯で選ぶ）。押せる所は 44px で、角を中心に上へ出し、隣のかたまりにかけない（画面の原則 6・8） */}

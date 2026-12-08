@@ -107,6 +107,9 @@ export function Formula({ formula: original, values, editable = false, onConcept
       ),
     [f.tree, f.tex, symbols, opened],
   );
+  // 写す TeX（印のない形）は式の木から作る（表示の TeX から印を外さない。stats2-course の issue 751、独立レビュー 2026-12-08）。
+  // 表示の要素に data-tex で持たせ、knowledge-net の式の長押しが読む
+  const plainTex = useMemo(() => (f.tree ? toTex(f.tree, { symbols }) : (f.tex ?? "")), [f.tree, f.tex, symbols]);
   // 記号の札：式に出てくる順。木がなければ symbols の順
   const order = useMemo(() => {
     if (!f.tree) return symbols;
@@ -225,6 +228,7 @@ export function Formula({ formula: original, values, editable = false, onConcept
       <div
         ref={box}
         className={`${s.tex}${f.tree ? ` ${s.live}` : ""}`}
+        data-tex={plainTex || undefined}
         onClick={(e) => {
           const el = (e.target as HTMLElement).closest<HTMLElement>("[data-sym]");
           if (el?.dataset.sym) pick(el.dataset.sym);
