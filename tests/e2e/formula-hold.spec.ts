@@ -213,3 +213,52 @@ test("2本の指では長押しにしない・長押しのあとの2本目で、
   await expect(peek, "知らせが欠けたあと、長押しが二度と始まらなくなった").toBeVisible();
   await send("part", "pointerup", 10, true);
 });
+
+// 確かめる対象：カードのコピー・画像の保存の結果や、コピーのあとに閉じる待ちが、そのカードが生きている間だけ効く。
+// 想定する故障（独立レビュー 2026-12-08 の A-03）：コピーの完了より先にカードを閉じると、完了のあとに閉じる待ちが入って次のカードを閉じる。
+//   続けて2回コピーを押すと、1回目の待ちが捨てられずに残り、2回目の押しから 0.9 秒たつ前にカードが閉じる。
+//   画像の保存（共有の画面）が終わる前にカードを閉じると、保存のあとの「閉じる」が次のカードを閉じる。
+// 見つけ方：クリップボードと共有を、遅れて終わる仮の関数に替え、閉じたあとに同じ式を長押しして開いた次のカードが開いたままか。
+// 既存との違い：上のテストは、コピーが済んでから Esc で閉じた場合だけ
+// 検出の確かめ（2026-12-08）：カードの寿命（alive）を見る所を外すと、コピー・保存の確かめで落ちた。前の待ちを捨てる所（closeSoon の clearTimeout）を外すと、2回押しの確かめで落ちた
+test("カードを閉じたあとに届いたコピー・保存の結果で、次のカードを閉じない", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
+  const d = page.getByTestId("detail");
+  await openTab(d, "概要");
+  const f = d.getByTestId("concept-def-tex");
+  const peek = page.getByTestId("peek-formula");
+  // 600ms 遅れて終わるクリップボードと共有（iPhone の共有の画面を開いている間の代わり）
+  await page.evaluate(() => {
+    const slow = () => new Promise<void>((r) => setTimeout(r, 600));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: slow } });
+    Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
+    Object.defineProperty(navigator, "share", { configurable: true, value: slow });
+  });
+  const again = async (why: string) => {
+    await page.keyboard.press("Escape");
+    await expect(peek).toHaveCount(0);
+    await hold(page, f);
+    await expect(peek).toBeVisible();
+    await page.waitForTimeout(1200);
+    await expect(peek, why).toBeVisible();
+  };
+  // コピーの完了より先に閉じる
+  await hold(page, f);
+  await peek.getByTestId("formula-copy").click();
+  await again("閉じたあとに終わったコピーの待ちが、次のカードを閉じた");
+  // 画像の保存が終わる前に閉じる
+  await expect(peek.getByTestId("formula-save")).toBeEnabled({ timeout: 10000 });
+  await peek.getByTestId("formula-save").click();
+  await again("閉じたあとに終わった保存が、次のカードを閉じた");
+  // 続けて2回コピー：閉じるのは2回目の押しから 0.9 秒後（1回目の待ちが残らない）
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => {} } }),
+  );
+  await peek.getByTestId("formula-copy").click();
+  await page.waitForTimeout(500);
+  await peek.getByTestId("formula-copy").click();
+  await page.waitForTimeout(600);
+  await expect(peek, "1回目のコピーの待ちが残り、2回目から 0.9 秒たつ前に閉じた").toBeVisible();
+  await expect(peek).toHaveCount(0, { timeout: 3000 });
+});
