@@ -70,7 +70,8 @@ test("連続の作業台：境目を引くと確率が動き、計算の段の�
   const calc = ws.getByTestId("ws-calc");
   const next = calc.getByRole("button", { name: "次の段" });
   while (await next.isEnabled()) await next.click();
-  const tex = (await ws.getByTestId("ws-calc-tex").textContent()) ?? "";
+  // 見えている式の文字だけを読む（式は長押しで写す元の TeX を MathML で持つので、要素の textContent には読まない文字も入る。stats2-course の issue 751）
+  const tex = (await ws.getByTestId("ws-calc-tex").locator(".katex-html").first().textContent()) ?? "";
   const last = Number(/([\d.]+)\s*$/.exec(tex.replace(/\s+/g, " "))?.[1]);
   expect(Math.abs(last - after)).toBeLessThan(5e-5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(380);
