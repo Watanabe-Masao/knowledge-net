@@ -17,6 +17,7 @@ import {
   subText,
 } from "@math-lab/ui";
 import katex from "katex";
+import FormulaPress, { FormulaName } from "./FormulaPress";
 import st from "./Detail.module.css";
 import { kindName, readingOf } from "./kinds";
 import Conditions, { conditionCount } from "./Conditions";
@@ -332,6 +333,7 @@ export default function Detail({
     d.querySelector("summary")?.focus({ preventScroll: true });
   };
   const heads = useMemo(() => headingsOf(net, c.id), [net, c.id]);
+  const pressCount = useMemo(() => ({ count: 0 }), [c.id]); // 式の画像の名前の番号（概念ごと）
   const tab = tabs.some((t) => t.value === tabRaw) ? tabRaw : "about";
   // 作業台に出している式（主役・期待値・変換）は、下の一覧に重ねて出さない（同じものを2か所に置かない。#156）
   const used = new Set(
@@ -346,6 +348,13 @@ export default function Detail({
     ].filter((x): x is number => x !== undefined),
   );
   const others = (c.formulas ?? []).map((f, i) => [f, i] as const).filter(([, i]) => !used.has(i));
+  // 式の長押しで「TeX をコピー」「画像で保存」（教科書・ひと目と同じ部品。画面の原則 4。渡辺さん 2026-12-08 に保留を解いた）。
+  // 保存の名前は概念の名前（式の番号はページの中で出てきた順）
+  const pressTex = (tex: string, node: ReactNode) => (
+    <FormulaName.Provider value={{ base: c.name, n: pressCount }}>
+      <FormulaPress tex={tex}>{node}</FormulaPress>
+    </FormulaName.Provider>
+  );
   const formulaList = others.length ? (
     <Disclosure
       summary={used.size ? `ほかの式（${others.length}）` : `式（${others.length}）`}
@@ -360,6 +369,7 @@ export default function Detail({
           onConcept={(id) => net.concepts.has(id) && onSelect(id)}
           conceptName={(id) => name(net, id)}
           definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
+          wrapTex={pressTex}
         />
       ))}
       <Muted>記号を押すと意味が出る。「開く」でその記号の定義の式に置き換わる。値を入れると1段ずつ計算できる。</Muted>
@@ -501,13 +511,18 @@ export default function Detail({
             <p className={st.definition}>{subText(c.definition ?? c.short)}</p>
             {/* 定義の段では式を見せるだけ（記号を押して開くのは「式」の切り替えの作業台で） */}
             {mainF?.tex && (
-              <div
-                className={st.defTex}
-                data-testid="concept-def-tex"
-                dangerouslySetInnerHTML={{
-                  __html: katex.renderToString(mainF.tex, { throwOnError: false, displayMode: true }),
-                }}
-              />
+              // 式の長押しで「TeX をコピー」「画像で保存」（教科書・ひと目と同じ部品。画面の原則 4。渡辺さん 2026-12-08）
+              <FormulaName.Provider value={{ base: c.name, n: pressCount }}>
+                <FormulaPress tex={mainF.tex}>
+                  <div
+                    className={st.defTex}
+                    data-testid="concept-def-tex"
+                    dangerouslySetInnerHTML={{
+                      __html: katex.renderToString(mainF.tex, { throwOnError: false, displayMode: true }),
+                    }}
+                  />
+                </FormulaPress>
+              </FormulaName.Provider>
             )}
             {c.status === "skeleton" && (
               <p className={st.skeleton} data-testid="skeleton-note">
@@ -660,6 +675,7 @@ export default function Detail({
             definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
             onConcept={(id) => net.concepts.has(id) && onSelect(id)}
             conceptName={(id) => name(net, id)}
+            wrapTex={pressTex}
           />
         )}
         {c.workspace && c.formulas?.[c.workspace.formula]?.tree && (
@@ -673,6 +689,7 @@ export default function Detail({
             definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
             onConcept={(id) => net.concepts.has(id) && onSelect(id)}
             conceptName={(id) => name(net, id)}
+            wrapTex={pressTex}
           />
         )}
         {c.data_workspace && c.formulas?.[c.data_workspace.formula]?.tree && (
@@ -683,6 +700,7 @@ export default function Detail({
             definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
             onConcept={(id) => net.concepts.has(id) && onSelect(id)}
             conceptName={(id) => name(net, id)}
+            wrapTex={pressTex}
           />
         )}
         {c.curve_workspace && c.formulas?.[c.curve_workspace.formula]?.tree && (
@@ -698,6 +716,7 @@ export default function Detail({
             definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
             onConcept={(id) => net.concepts.has(id) && onSelect(id)}
             conceptName={(id) => name(net, id)}
+            wrapTex={pressTex}
           />
         )}
         {formulaList}

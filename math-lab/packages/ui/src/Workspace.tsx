@@ -166,6 +166,7 @@ function Frame({
   experiment = true,
   only,
   data,
+  wrapTex,
 }: Common & { model: Model; table?: ValueTable; data?: DataSet; onScene?: (id: string) => void }) {
   const isTable = model.kind === "table";
   const isData = model.kind === "data";
@@ -348,6 +349,8 @@ function Frame({
       ),
     [tree, symbols, opened, partNodes, transformed],
   ); // eslint-disable-line react-hooks/exhaustive-deps
+  // 写す TeX（記号・かたまりの印なし。今見えている形）
+  const plainTex = useMemo(() => toTex(display(tree), { symbols }), [tree, symbols, opened, transformed]); // eslint-disable-line react-hooks/exhaustive-deps
   const stg = useFormulaStage(html, sel, setSel);
 
   // 変換で式が Y に替わったら、開いた所と選びを戻す（記号が替わるので）
@@ -862,56 +865,61 @@ function Frame({
         </div>
       )}
       {/* 2 主役の式：意味のかたまりの囲み（構造の段で効かない部品は薄く）と、選んだかたまりの囲み */}
-      <div ref={stg.wrap} className={s.stageWrap}>
-        <div className={s.boxes} aria-hidden="true">
-          {stg.boxes.map((bx) => (
-            <span
-              key={bx.i}
-              className={`${s.box} ${tintOf(bx.i)}`}
-              data-part-tint={bx.i}
-              data-dim={(stepParts && !stepParts.has(bx.i)) || undefined}
-              style={{ left: bx.x, top: bx.y, width: bx.w, height: bx.h }}
+      {(() => {
+        const node = (
+          <div ref={stg.wrap} className={s.stageWrap}>
+            <div className={s.boxes} aria-hidden="true">
+              {stg.boxes.map((bx) => (
+                <span
+                  key={bx.i}
+                  className={`${s.box} ${tintOf(bx.i)}`}
+                  data-part-tint={bx.i}
+                  data-dim={(stepParts && !stepParts.has(bx.i)) || undefined}
+                  style={{ left: bx.x, top: bx.y, width: bx.w, height: bx.h }}
+                />
+              ))}
+              {stg.selBox && (
+                <span
+                  ref={stg.selEl}
+                  className={s.boxSel}
+                  data-on={sel?.part !== undefined || undefined}
+                  style={{ left: stg.selBox.x, top: stg.selBox.y, width: stg.selBox.w, height: stg.selBox.h }}
+                />
+              )}
+            </div>
+            <div
+              ref={stg.stage}
+              className={s.stage}
+              onClick={stg.onStage}
+              dangerouslySetInnerHTML={{ __html: html }}
+              data-testid="ws-formula"
             />
-          ))}
-          {stg.selBox && (
-            <span
-              ref={stg.selEl}
-              className={s.boxSel}
-              data-on={sel?.part !== undefined || undefined}
-              style={{ left: stg.selBox.x, top: stg.selBox.y, width: stg.selBox.w, height: stg.selBox.h }}
-            />
-          )}
-        </div>
-        <div
-          ref={stg.stage}
-          className={s.stage}
-          onClick={stg.onStage}
-          dangerouslySetInnerHTML={{ __html: html }}
-          data-testid="ws-formula"
-        />
-        {/* 開ける：選んだかたまりの右上の角を、開けるときだけ小さく折り返す（中にもう1枚ある、の見立て。渡辺さん 2026-11-24 の案 A）。押すとその場で開く（形が2つ以上なら帯で選ぶ）。押せる所は 44px で、角を中心に上へ出し、隣のかたまりにかけない（画面の原則 6・8） */}
-        {stg.selBox && sel?.part !== undefined && openings.length > 0 && (
-          <button
-            type="button"
-            className={s.opener}
-            style={
-              {
-                left: stg.selBox.x + stg.selBox.w - 36,
-                top: Math.max(stg.selBox.y - 22, 0),
-                "--fold-top": `${stg.selBox.y - Math.max(stg.selBox.y - 22, 0)}px`,
-              } as CSSProperties
-            }
-            aria-label={
-              openings.length === 1 ? `${crumbName(openings[0]!.key)}を${openings[0]!.label}形に開く` : "開く形を選ぶ"
-            }
-            aria-expanded={openings.length > 1 ? menu : undefined}
-            data-testid={openings.length === 1 ? `ws-break-${openings[0]!.key}` : "ws-open-menu"}
-            onClick={() => (openings.length === 1 ? open(openings[0]!.d, openings[0]!.key) : setMenu((m) => !m))}
-          >
-            <span aria-hidden="true" />
-          </button>
-        )}
-      </div>
+            {/* 開ける：選んだかたまりの右上の角を、開けるときだけ小さく折り返す（中にもう1枚ある、の見立て。渡辺さん 2026-11-24 の案 A）。押すとその場で開く（形が2つ以上なら帯で選ぶ）。押せる所は 44px で、角を中心に上へ出し、隣のかたまりにかけない（画面の原則 6・8） */}
+            {stg.selBox && sel?.part !== undefined && openings.length > 0 && (
+              <button
+                type="button"
+                className={s.opener}
+                style={
+                  {
+                    left: stg.selBox.x + stg.selBox.w - 36,
+                    top: Math.max(stg.selBox.y - 22, 0),
+                    "--fold-top": `${stg.selBox.y - Math.max(stg.selBox.y - 22, 0)}px`,
+                  } as CSSProperties
+                }
+                aria-label={
+                  openings.length === 1 ? `${crumbName(openings[0]!.key)}を${openings[0]!.label}形に開く` : "開く形を選ぶ"
+                }
+                aria-expanded={openings.length > 1 ? menu : undefined}
+                data-testid={openings.length === 1 ? `ws-break-${openings[0]!.key}` : "ws-open-menu"}
+                onClick={() => (openings.length === 1 ? open(openings[0]!.d, openings[0]!.key) : setMenu((m) => !m))}
+              >
+                <span aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        );
+        return wrapTex ? wrapTex(plainTex, node) : node;
+      })()}
       {/* 3 帯（式の読み方の中に置く。読み方がない式は帯だけ） */}
       {hasReading(w) ? <ReadPanel w={w} /> : <Strip w={w} />}
       {!only && (

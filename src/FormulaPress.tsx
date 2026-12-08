@@ -1,5 +1,5 @@
 // 式の長押し（stats2-course の issue 724）：「TeX をコピー」「画像で保存」の小さいカード。語の長押しと同じ部品（useHold・Peek。画面の原則 10）。
-// 押しても何も起きない（式は押す物ではない。原則 12）。画像は、カードを開いたときに作り始める（iPhone の共有は押した直後でないと開けないので、押す前に用意する）。
+// 包むだけの式は、押しても何も起きない（式は押す物ではない。原則 12）。中に押せる記号のある式（概念のページの式の木・作業台）は、押す＝意味、長押し＝コピー・保存。画像は、カードを開いたときに作り始める（iPhone の共有は押した直後でないと開けないので、押す前に用意する）。
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Peek, useHold } from "./TermWord";
 import { saveImage, texToPng } from "./formulaImage";
@@ -54,6 +54,13 @@ export default function FormulaPress({
               },
             })}
         {...hold.handlers}
+        // 長押しのあとの指を放した押しは、中の記号を押したことにしない（式の木の記号の札。押す＝意味、長押し＝コピー・保存）
+        onClickCapture={(e: React.MouseEvent) => {
+          if (hold.wasLong()) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        }}
       >
         {children}
       </Tag>

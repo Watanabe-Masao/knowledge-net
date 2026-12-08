@@ -5,7 +5,7 @@
 // - 記号を「開く」と、その記号の定義の式に置き換わる（σ → √V(X) → √E((X−μ)²)）。開いた所は一度だけ淡く光り、「閉じる」で戻る
 // 式は木（tree）から作る。木がない式は、元の TeX をそのまま出す（押せない）。
 import katex from "katex";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   applyOpens,
   checkDomain,
@@ -49,6 +49,9 @@ type Props = {
   conceptName?: (id: string) => string;
   /** 概念の式（記号を定義で開くときに使う。渡さなければ開けない） */
   definitions?: (conceptId: string) => FormulaData[];
+  /** 式の表示を包む（使う側の長押しの部品で「TeX をコピー」「画像で保存」。stats2-course の issue 751、渡辺さん 2026-12-08：
+   *  同じ式はどの入口でも同じ働き）。tex は今見えている式（記号を開いたあとの形）の TeX */
+  wrapTex?: (tex: string, node: ReactNode) => ReactNode;
 };
 
 const KIND: Record<string, string> = {
@@ -76,7 +79,7 @@ const fmt = (v: number) => String(Number(v.toPrecision(6)));
 const toEngine = (fs: FormulaData[]): EngineFormula[] =>
   fs.filter((x) => !!x.tree).map((x) => ({ symbols: x.symbols ?? [], tree: x.tree! }));
 
-export function Formula({ formula: original, values, editable = false, onConcept, conceptName, definitions }: Props) {
+export function Formula({ formula: original, values, editable = false, onConcept, conceptName, definitions, wrapTex }: Props) {
   const [opens, setOpens] = useState<{ key: string; def: Definition }[]>([]);
   // 属する記号（of）の定義を探す（V(aX+b) を開くとき、中の μ を E(X) にしてから移す。#109）
   const resolve = useMemo(
@@ -107,6 +110,8 @@ export function Formula({ formula: original, values, editable = false, onConcept
       ),
     [f.tree, f.tex, symbols, opened],
   );
+  // 写す TeX（記号の印なし。今見えている形）
+  const plainTex = useMemo(() => (f.tree ? toTex(f.tree, { symbols }) : (f.tex ?? "")), [f.tree, f.tex, symbols]);
   // 記号の札：式に出てくる順。木がなければ symbols の順
   const order = useMemo(() => {
     if (!f.tree) return symbols;
@@ -222,15 +227,20 @@ export function Formula({ formula: original, values, editable = false, onConcept
           )}
         </div>
       )}
-      <div
-        ref={box}
-        className={`${s.tex}${f.tree ? ` ${s.live}` : ""}`}
-        onClick={(e) => {
-          const el = (e.target as HTMLElement).closest<HTMLElement>("[data-sym]");
-          if (el?.dataset.sym) pick(el.dataset.sym);
-        }}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      {(() => {
+        const node = (
+          <div
+            ref={box}
+            className={`${s.tex}${f.tree ? ` ${s.live}` : ""}`}
+            onClick={(e) => {
+              const el = (e.target as HTMLElement).closest<HTMLElement>("[data-sym]");
+              if (el?.dataset.sym) pick(el.dataset.sym);
+            }}
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        );
+        return wrapTex && plainTex ? wrapTex(plainTex, node) : node;
+      })()}
       {order.length > 0 && (
         <div className={s.chips} role="group" aria-label="記号">
           {order.map((x) => (

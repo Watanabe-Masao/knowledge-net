@@ -1,6 +1,7 @@
 // 作業台の共通の型と小さな道具（Workspace.tsx から分けた。stats2-course #212）
 import katex from "katex";
 import { formatNum, type Formula as EngineFormula, type FormulaPart } from "@math-lab/engine";
+import type { ReactNode } from "react";
 import type { FormulaData } from "../Formula";
 import s from "../Workspace.module.css";
 
@@ -73,6 +74,8 @@ export type Common = {
   definitions?: (conceptId: string) => FormulaData[];
   onConcept?: (id: string) => void;
   conceptName?: (id: string) => string;
+  /** 主役の式の表示を包む（使う側の長押しの部品で「TeX をコピー」「画像で保存」。Formula の wrapTex と同じ。stats2-course の issue 751） */
+  wrapTex?: (tex: string, node: ReactNode) => ReactNode;
 };
 
 export const render = (tex: string, display = true) => {
