@@ -79,7 +79,15 @@ const fmt = (v: number) => String(Number(v.toPrecision(6)));
 const toEngine = (fs: FormulaData[]): EngineFormula[] =>
   fs.filter((x) => !!x.tree).map((x) => ({ symbols: x.symbols ?? [], tree: x.tree! }));
 
-export function Formula({ formula: original, values, editable = false, onConcept, conceptName, definitions, wrapTex }: Props) {
+export function Formula({
+  formula: original,
+  values,
+  editable = false,
+  onConcept,
+  conceptName,
+  definitions,
+  wrapTex,
+}: Props) {
   const [opens, setOpens] = useState<{ key: string; def: Definition }[]>([]);
   // 属する記号（of）の定義を探す（V(aX+b) を開くとき、中の μ を E(X) にしてから移す。#109）
   const resolve = useMemo(

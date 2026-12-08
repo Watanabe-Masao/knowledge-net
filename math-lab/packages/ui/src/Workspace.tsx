@@ -907,7 +907,9 @@ function Frame({
                   } as CSSProperties
                 }
                 aria-label={
-                  openings.length === 1 ? `${crumbName(openings[0]!.key)}を${openings[0]!.label}形に開く` : "開く形を選ぶ"
+                  openings.length === 1
+                    ? `${crumbName(openings[0]!.key)}を${openings[0]!.label}形に開く`
+                    : "開く形を選ぶ"
                 }
                 aria-expanded={openings.length > 1 ? menu : undefined}
                 data-testid={openings.length === 1 ? `ws-break-${openings[0]!.key}` : "ws-open-menu"}

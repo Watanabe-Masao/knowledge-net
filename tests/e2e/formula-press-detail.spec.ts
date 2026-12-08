@@ -19,7 +19,10 @@ const hold = async (page: Page, el: Locator) => {
 // 見つけ方：二項分布のページの定義の式と作業台の式を長押しし、クリップボードの中身と、帯（ws-strip）の文が長押しの前後で同じか。
 // 既存との違い：book.spec は本の式、glance.spec はひと目の式。概念のページと作業台（記号を押す操作がある式）は見ていなかった
 // 検出の確かめ（2026-12-08）：Detail で wrapTex を渡さないとカードが出ずに落ち、FormulaPress の onClickCapture を外すと帯が替わって落ちた
-test("概念のページ：定義の式と作業台の式を長押しして TeX をコピー、長押しではかたまりを選ばない", async ({ page, context }) => {
+test("概念のページ：定義の式と作業台の式を長押しして TeX をコピー、長押しではかたまりを選ばない", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(at("stats2:TERM-binom"));
