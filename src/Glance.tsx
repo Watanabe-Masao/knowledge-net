@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import katex from "katex";
+import FormulaPress, { FormulaName } from "./FormulaPress";
 import { Button, Muted, Sheet, subText } from "@math-lab/ui";
 import { lead, termsIn, type Network } from "./data";
 import { useLayerHistory } from "./useLayerHistory";
@@ -95,13 +96,19 @@ export function GlanceRoot({
                 <Muted as="p">まだ定義の1文がない。ページで関係と学ぶ順を見られる。</Muted>
               )}
               {f?.tex && (
-                <div
-                  className={st.tex}
-                  data-testid="glance-tex"
-                  dangerouslySetInnerHTML={{
-                    __html: katex.renderToString(f.tex, { throwOnError: false, displayMode: true }),
-                  }}
-                />
+                // 式の長押しで「TeX をコピー」「画像で保存」（本の式と同じ部品。画面の原則 4。iPhone の実機で、ひと目の式が
+                // 文字の選択にしかならなかった。渡辺さん 2026-12-08）。保存の名前は語の名前
+                <FormulaName.Provider value={{ base: c.name, n: { count: 0 } }}>
+                  <FormulaPress tex={f.tex}>
+                    <div
+                      className={st.tex}
+                      data-testid="glance-tex"
+                      dangerouslySetInnerHTML={{
+                        __html: katex.renderToString(f.tex, { throwOnError: false, displayMode: true }),
+                      }}
+                    />
+                  </FormulaPress>
+                </FormulaName.Provider>
               )}
               <Terms net={net} ids={termsIn(net, text, c.id)} onTerm={open} testPrefix="glance-term" />
               {c.id !== current && (
