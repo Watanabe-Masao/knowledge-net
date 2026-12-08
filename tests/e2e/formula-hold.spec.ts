@@ -116,10 +116,69 @@ test("概念のページ：定義の式と作業台の式を長押しして TeX 
   const t = await copied();
   expect(t).toContain("\\mathrm{C}_{k}");
   expect(t, "記号・かたまりの印が残った").not.toContain("htmlData");
+  // 二項分布の作業台の式で、data-tex（木から作った TeX）が読まれずに「印を外す」道に落ちたことを見つける印。一般に {{ を含む TeX が誤りという意味ではない
   expect(t, "式の木から作った印のない TeX でない（印を外した括弧が残った）").not.toContain("{{");
   await page.keyboard.press("Escape");
   await expect(peek).toHaveCount(0);
   expect(await strip.innerText(), "長押しでかたまりが選ばれた").toBe(before);
   await ws.locator('[data-part="2"]').first().click(); // ふつうに押せば選べる
   await expect(strip).toContainText("失敗");
+});
+
+// 確かめる対象：2本の指（関係図のつまむ操作など）では長押しにしない。1本目が式の外・2本目が式の上でも同じ。
+//   長押しのあとに2本目の指が触れて離れても、1本目を放した押しで中のかたまりを選ばない。
+// 想定する故障：長押しの候補になった指だけを覚えていて、式の外から触れた1本目を数えない（独立レビュー 2026-12-08 の A-01）。
+//   2本目の指の触れ始めで、長押しのあとの押しを止める印が消える。
+// 見つけ方：指の番号（pointerId）と isPrimary を付けた PointerEvent を順に送る（Playwright のマウスは1本なので）。カードが出るか・帯の文が変わるか。
+// 既存との違い：上の2つは1本の指だけ
+// 検出の確かめ（2026-12-08）：触れている指の記録（touching）を使わない前の形に戻すと、1つ目の確かめでカードが出て落ちた
+test("2本の指では長押しにしない・長押しのあとの2本目で、放した押しが選んだことにならない", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
+  const d = page.getByTestId("detail");
+  await openTab(d, "式");
+  const ws = d.getByTestId("ws-formula");
+  const part = ws.locator('[data-part="2"]').first();
+  await part.scrollIntoViewIfNeeded();
+  const send = (sel: "part" | "out", type: string, id: number, primary: boolean) =>
+    page.evaluate(
+      ([sel, type, id, primary]) => {
+        const el =
+          sel === "part"
+            ? document.querySelector('[data-testid="ws-formula"] [data-part="2"]')!
+            : document.querySelector('[data-testid="detail"] h2')!;
+        const r = el.getBoundingClientRect();
+        el.dispatchEvent(
+          new PointerEvent(type as string, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: id as number,
+            isPrimary: primary as boolean,
+            pointerType: "touch",
+            clientX: r.x + 4,
+            clientY: r.y + r.height / 2,
+          }),
+        );
+      },
+      [sel, type, id, primary] as const,
+    );
+  const peek = page.getByTestId("peek-formula");
+  // 1本目が式の外、2本目が式の上：長押しにしない
+  await send("out", "pointerdown", 1, true);
+  await send("part", "pointerdown", 2, false);
+  await page.waitForTimeout(700);
+  await expect(peek).toHaveCount(0);
+  await send("part", "pointerup", 2, false);
+  await send("out", "pointerup", 1, true);
+  // 1本で長押し → カード。2本目が触れて離れ、1本目を放した押しは選んだことにしない
+  const strip = d.getByTestId("ws-strip");
+  const before = await strip.innerText();
+  await send("part", "pointerdown", 3, true);
+  await page.waitForTimeout(700);
+  await expect(peek).toBeVisible();
+  await send("out", "pointerdown", 4, false);
+  await send("out", "pointerup", 4, false);
+  await send("part", "pointerup", 3, true);
+  await part.dispatchEvent("click");
+  expect(await strip.innerText(), "長押しのあとの押しで、かたまりが選ばれた").toBe(before);
 });

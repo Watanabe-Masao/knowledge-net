@@ -39,18 +39,24 @@ export default function FormulaHold() {
   const [open, setOpen] = useState<{ el: HTMLElement; at: DOMRect; tex: string; file: string } | null>(null);
   const press = useRef<{ t: number; x: number; y: number; id: number } | null>(null);
   const swallow = useRef(false);
+  // 今触れている指（式の外の指も）。2本以上なら長押しにしない（独立レビュー 2026-12-08 の A-01：1本目が式の外・2本目が式の上でも始まった）
+  const touching = useRef(new Set<number>());
   useEffect(() => {
     const cancel = () => {
       if (press.current) clearTimeout(press.current.t);
       press.current = null;
     };
     const down = (e: PointerEvent) => {
-      swallow.current = false;
-      // 2本目の指が触れたら（関係図のつまむ操作など）、長押しにしない（独立レビュー 2026-12-08 の P2）
-      if (press.current) {
+      // 新しい触れ始めの1本目（isPrimary）なら、前の指の記録を消す（離れの知らせが来なかった指が残って、長押しが二度と始まらなくならないように）
+      if (e.isPrimary) touching.current.clear();
+      touching.current.add(e.pointerId);
+      // 2本目からの指（関係図のつまむ操作など）：始めかけた長押しをやめ、新しくも始めない。
+      // 長押しのあとの押しを止める印（swallow）は消さない（1本目を放した押しは、まだ選んだことにしない）
+      if (touching.current.size > 1) {
         cancel();
         return;
       }
+      swallow.current = false; // 1本だけで触れ始めたときだけ、前の長押しの印を消す
       const el = formulaAt(e.target);
       if (!el || (e.pointerType === "mouse" && e.button !== 0)) return;
       const v = { t: 0, x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -80,6 +86,7 @@ export default function FormulaHold() {
     addEventListener("pointermove", move, true);
     // 長押しを始めた指が離れたときだけやめる（ほかの指の離れで、始めた指の長押しを消さない）
     const up = (e: PointerEvent) => {
+      touching.current.delete(e.pointerId);
       if (press.current?.id === e.pointerId) cancel();
     };
     addEventListener("pointerup", up, true);
