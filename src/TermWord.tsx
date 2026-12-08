@@ -258,6 +258,16 @@ export function Peek({
 }) {
   const card = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  // 開いた物より上に重ねる。ふつうは下から開く面（55）より下（53）だが、ひと目（60）の中の式から開いたときは
+  // ひと目の下に隠れて押せなかった（渡辺さん 2026-12-08 の実機確認から、ひと目の式も長押しにしたときに見つけた）
+  const [z] = useState(() => {
+    let top = 53;
+    for (let p: HTMLElement | null = anchor; p; p = p.parentElement) {
+      const zi = parseInt(getComputedStyle(p).zIndex, 10);
+      if (!Number.isNaN(zi)) top = Math.max(top, zi + 1);
+    }
+    return top;
+  });
   // 語の下に出す。下に入らなければ上。横は画面の中に収める（16px の余白）。
   // 中身があとで伸びたとき（コピーを断られて TeX の欄が出た）も置き直す（制作システム v1.0 の 09 R-03：伸びた分が画面の下へはみ出した）
   useLayoutEffect(() => {
@@ -304,7 +314,7 @@ export function Peek({
     <div
       ref={card}
       className={st.peek}
-      style={pos ? { top: pos.top, left: pos.left } : { opacity: 0, top: 0, left: 0 }} // 測る前も焦点は置ける（visibility: hidden では置けない）
+      style={pos ? { top: pos.top, left: pos.left, zIndex: z } : { opacity: 0, top: 0, left: 0, zIndex: z }} // 測る前も焦点は置ける（visibility: hidden では置けない）
       role="dialog"
       aria-label={`${label}をちょっと見る`}
       data-testid={testid}

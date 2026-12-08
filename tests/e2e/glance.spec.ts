@@ -92,3 +92,34 @@ test("ひと目はページの外の固定の層に出て、一番上で押せ�
   });
   expect(r).toEqual({ outsidePage: true, layerOnBody: true, top: true });
 });
+
+// 確かめる対象：ひと目の式も、本の式と同じ長押しで「TeX をコピー」が出る（画面の原則 4。渡辺さん 2026-12-08 の iPhone 実機：
+//   ひと目の式は文字の選択にしかならなかった）。カードを閉じても、ひと目は開いたまま（層の重なり）。
+// 想定する故障：ひと目の式が長押しの部品で包まれていない・写した TeX が表示の式と違う・カードを閉じるとひと目まで閉じる。
+// 見つけ方：分散のひと目で式を長押しし、クリップボードの中身が式の TeX（V(X)）か。Escape でカードだけ閉じるか。
+// 既存との違い：本の式の長押し（book.spec）は節の中の式だけを見ていて、ひと目のシートの中は見ていなかった
+// 検出の確かめ（2026-12-08）：FormulaPress で包む前の Glance では peek-formula が出ずに落ちた。カードの重なりを 53 のままにすると、ひと目の下に隠れて「TeX をコピー」が押せずに落ちた
+test("ひと目の式も長押しで TeX をコピーでき、カードを閉じてもひと目は残る", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(at("stats2:TERM-var"));
+  const d = page.getByTestId("detail");
+  await openTab(d, "概要");
+  const word = d.getByTestId("word-stats2:TERM-expect").first();
+  await word.scrollIntoViewIfNeeded();
+  await word.click();
+  const g = page.getByTestId("glance");
+  const tex = g.getByTestId("glance-tex");
+  await expect(tex).toBeVisible();
+  await tex.hover({ position: { x: 20, y: 10 } });
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const peek = page.getByTestId("peek-formula");
+  await expect(peek).toBeVisible();
+  await peek.getByTestId("formula-copy").click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/E\(X\)|\\mathrm\{E\}|E\\left/);
+  await page.keyboard.press("Escape");
+  await expect(peek).toHaveCount(0);
+  await expect(g).toBeVisible();
+});
