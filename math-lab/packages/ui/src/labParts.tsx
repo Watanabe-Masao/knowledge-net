@@ -32,7 +32,8 @@ export const escapeHtml = (t: string) =>
   t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 export const tex = (t: string) => {
   try {
-    return katex.renderToString(t, { throwOnError: false, output: "html" });
+    // MathML も出す（元の TeX が annotation に入る。式の長押しが読む。stats2-course の issue 751）
+    return katex.renderToString(t, { throwOnError: false });
   } catch {
     return escapeHtml(t);
   }

@@ -1,7 +1,8 @@
-// 式の長押し（stats2-course の issue 724）：「TeX をコピー」「画像で保存」の小さいカード。語の長押しと同じ部品（useHold・Peek。画面の原則 10）。
+// 式の「TeX をコピー」「画像で保存」の小さいカード（stats2-course の issue 724）。長押しは画面の一番外側の見張り（FormulaHold。issue 751）が
+// どの画面の式でも受け、ここは本の式のキーボードの入口（Enter・Space）・節の文中の式の入口・カードの中身（FormulaMenu）を持つ。
 // 押しても何も起きない（式は押す物ではない。原則 12）。画像は、カードを開いたときに作り始める（iPhone の共有は押した直後でないと開けないので、押す前に用意する）。
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Peek, useHold } from "./TermWord";
+import { Peek } from "./TermWord";
 import { saveImage, texToPng } from "./formulaImage";
 import st from "./TermWord.module.css";
 
@@ -22,7 +23,6 @@ export default function FormulaPress({
   const el = useRef<HTMLElement>(null);
   const Tag = inline ? "span" : "div";
   const [at, setAt] = useState<DOMRect | null>(null);
-  const hold = useHold(() => setAt(el.current!.getBoundingClientRect()));
   const ctx = useContext(FormulaName);
   const [file] = useState(() => (ctx ? `${safeName(ctx.base)}_式${++ctx.n.count}.png` : "式.png"));
   // キーボードで開いたときは、閉じたら式へ焦点を戻す（レビュー v0.5 の V05-09）
@@ -53,7 +53,8 @@ export default function FormulaPress({
                 setAt(el.current!.getBoundingClientRect());
               },
             })}
-        {...hold.handlers}
+        // 長押しは画面の一番外側の見張り（FormulaHold）が受ける。ここはキーボードの入口と、保存する名前（data-formula-file）だけ
+        data-formula-file={file}
       >
         {children}
       </Tag>

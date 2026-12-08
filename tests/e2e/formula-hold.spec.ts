@@ -1,0 +1,124 @@
+// 式の長押しの見張り（FormulaHold。stats2-course の issue 751、渡辺さん 2026-12-08：全部の式に書かなくていいように、構造で）。
+import { test, expect, type Page, type Locator } from "@playwright/test";
+import { openTab } from "./sheet";
+import { readFileSync } from "node:fs";
+
+const BOOK = JSON.parse(readFileSync(new URL("./fixtures/book-stats2.json", import.meta.url).pathname, "utf8"));
+
+const SRC = "src=sample/stats2.json";
+
+/** 画面に出ている式（入れ子の内側を除く）の数と、元の TeX（annotation）を持たない式の数 */
+const formulasOn = (page: Page) =>
+  page.evaluate(() => {
+    const all = [...document.querySelectorAll(".katex")].filter((k) => !k.parentElement?.closest(".katex"));
+    const bad = all.filter((k) => !k.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim());
+    return { n: all.length, bad: bad.map((k) => (k.textContent ?? "").slice(0, 30)) };
+  });
+
+const hold = async (page: Page, el: Locator) => {
+  await el.scrollIntoViewIfNeeded();
+  const b = (await el.boundingBox())!;
+  await page.mouse.move(b.x + Math.min(12, b.width / 2), b.y + b.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+};
+
+// 確かめる対象：どの画面の式も、長押しで写せる元の TeX を持っている（式を出す側が何もしなくても）。
+// 想定する故障：ある部品が KaTeX を HTML だけで描き（output: "html"）、元の TeX が式の中に無い → その画面の式だけ長押しで何も出ない。
+//   新しい画面で式を増やしたときの取りこぼしも、ここで止まる。
+// 見つけ方：教科書・概念のページ（概要・式・作業台・1段ずつの計算）・実験室（考察まで）を開き、出ている全部の式に annotation があるか。
+// 既存との違い：下のテストは長押しの働きを代表の式で見る。ここは画面の全部の式を数で見る
+// 検出の確かめ（2026-12-08）：math-lab の Formula と作業台の render を output: "html" に戻すと、概念のページの式で落ちた
+test("どの画面の式も、長押しで写す元の TeX を持っている", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const seen: string[] = [];
+  const check = async (where: string) => {
+    const r = await formulasOn(page);
+    expect(r.bad, `${where}：元の TeX を持たない式`).toEqual([]);
+    seen.push(`${where} ${r.n}`);
+  };
+  await page.route("**/stats2-labs/book/stats2.json", (r) => r.fulfill({ json: BOOK }));
+  await page.route("**/stats2-labs/fig/**", (r) =>
+    r.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',
+    }),
+  );
+  await page.goto(`./?${SRC}&b=CH-08`);
+  await expect(page.getByTestId("book-s-mean")).toBeVisible();
+  await check("教科書 第8章");
+
+  await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
+  const d = page.getByTestId("detail");
+  await openTab(d, "概要");
+  await check("二項分布 概要");
+  await openTab(d, "式");
+  await check("二項分布 式（作業台）");
+
+  await page.goto(`./?${SRC}&c=stats2:TERM-expo`);
+  await openTab(d, "式");
+  await d.getByTestId("more-formulas").locator("summary").click();
+  const f = d.getByTestId("formula").filter({ hasText: "E(X)" }).first();
+  await f.getByRole("button", { name: "値を入れて計算する" }).click();
+  await f.getByRole("spinbutton", { name: /^λ/ }).fill("0.25");
+  await expect(f.getByTestId("expansion")).toBeVisible();
+  await check("指数分布 式の一覧と1段ずつの計算");
+
+  await page.goto(`./?${SRC}&x=stats2:EXP-binom-p&q=stats2:binom-B-01`);
+  const x = page.getByTestId("experiment");
+  await expect(x.getByRole("radiogroup").first()).toBeVisible();
+  for (const g of await x.getByRole("radiogroup").all()) await g.getByRole("radio").first().click({ timeout: 5000 });
+  await x.getByRole("button", { name: "この予測で実験する" }).click();
+  await x.getByTestId((await x.getByTestId("exp-run-100").count()) ? "exp-run-100" : "exp-run-big").click();
+  await expect(x.getByTestId("exp-to-observe")).toBeEnabled({ timeout: 15000 });
+  await x.getByTestId("exp-to-observe").click();
+  await x.getByRole("button", { name: /理由を考える/ }).click();
+  await check("実験室 考察");
+  await x.getByRole("button", { name: "応用の課題へ" }).click();
+  await check("実験室 応用");
+  // 式が1つも出ない画面ばかりでは、確かめたことにならない
+  expect(seen.filter((s) => !s.endsWith(" 0")).length, seen.join("、")).toBeGreaterThanOrEqual(4);
+});
+
+// 確かめる対象：概念のページの定義の式と作業台の式を長押しすると、カードが出て、見えている式の TeX を写せる。
+//   作業台では、長押しを放した押しで記号・かたまりを選ばない（押す＝意味・選ぶ、長押し＝コピー・保存）。ふつうに押せば今までどおり選べる。
+// 想定する故障：見張りが式の上の長押しを拾わない・写した TeX に記号の印（\htmlData）が残る・長押しのあとの click でかたまりが選ばれて帯が替わる。
+// 見つけ方：二項分布のページで長押しし、クリップボードの中身（印が無いこと）と、帯（ws-strip）の文が長押しの前後で同じか。
+// 既存との違い：book.spec は本の式、glance.spec はひと目の式。押して使う式（作業台）と、印の付いた TeX は見ていなかった
+// 検出の確かめ（2026-12-08）：見張りの click を止める所を外したとき、印を外す所（stripMarks）を外したとき、どちらもこのテストが落ちた
+test("概念のページ：定義の式と作業台の式を長押しして TeX をコピー、長押しではかたまりを選ばない", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
+  const d = page.getByTestId("detail");
+  const peek = page.getByTestId("peek-formula");
+  const copied = async () => {
+    await peek.getByTestId("formula-copy").click();
+    return page.evaluate(() => navigator.clipboard.readText());
+  };
+  await openTab(d, "概要");
+  await hold(page, d.getByTestId("concept-def-tex"));
+  await expect(peek).toBeVisible();
+  expect(await copied()).toContain("\\mathrm{C}_{k}");
+  await page.keyboard.press("Escape");
+  await expect(peek).toHaveCount(0);
+
+  await openTab(d, "式");
+  const ws = d.getByTestId("ws-formula");
+  const strip = d.getByTestId("ws-strip");
+  const before = await strip.innerText();
+  await hold(page, ws.locator('[data-part="2"]').first());
+  await expect(peek).toBeVisible();
+  const t = await copied();
+  expect(t).toContain("\\mathrm{C}_{k}");
+  expect(t, "記号・かたまりの印が残った").not.toContain("htmlData");
+  await page.keyboard.press("Escape");
+  await expect(peek).toHaveCount(0);
+  expect(await strip.innerText(), "長押しでかたまりが選ばれた").toBe(before);
+  await ws.locator('[data-part="2"]').first().click(); // ふつうに押せば選べる
+  await expect(strip).toContainText("失敗");
+});
