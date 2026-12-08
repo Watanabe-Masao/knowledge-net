@@ -18,7 +18,7 @@ const X = [
   { symbol: "x", meaning: "データの値（i 番目を xᵢ と書く）", key: "x", kind: "data" },
   { symbol: "i", meaning: "何番目の値か", key: "i", kind: "index" },
 ];
-const inject = async (page: Page) =>
+const inject = async (page: Page, values = [4, 7, 10, 13, 16]) =>
   page.route("**/sample/stats2.json", async (r) => {
     const d = await (await r.fetch()).json();
     const unb = d.concepts.find((c: { id: string }) => c.id === "stats2:TERM-unbvar");
@@ -50,14 +50,14 @@ const inject = async (page: Page) =>
     ];
     unb.data_workspace = {
       formula: 0,
-      sets: [{ id: "b5", name: "売場B の5日", unit: "個", values: [4, 7, 10, 13, 16], lo: 0, hi: 30 }],
+      sets: [{ id: "b5", name: "売場B の5日", unit: "個", values, lo: 0, hi: 30 }],
     };
     await r.fulfill({ json: d });
   });
 
-const open = async (page: Page) => {
+const open = async (page: Page, values?: number[]) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await inject(page);
+  await inject(page, values);
   await page.goto(`./?${SRC}&c=${encodeURIComponent("stats2:TERM-unbvar")}`);
   await openTab(page.getByTestId("detail"), "式");
   const w = page.getByTestId("workspace");
@@ -177,4 +177,38 @@ test("値札のつまみは、別の札を押すか同じ札をもう一度押�
   await expect(w.getByTestId("ws-slider-d0")).toHaveCount(0);
   await w.getByTestId("ws-chip-d1").click();
   await expect(w.getByTestId("ws-band").locator("input[type=range]")).toHaveCount(0);
+});
+
+// 確かめる対象：値が上限（20個）まで増え、同じ値がたくさん積まれても、値の札は重ならず読め、点は図の中に収まる。
+// 想定する故障（渡辺さん 2026-12-08 の iPhone の実機確認）：札を1行に詰めて、10個を超えると札が潰れて重なった。
+//   0 を15個積んだ点が図の上へはみ出し、札と「値を足す」に重なった。
+// 見つけ方：20個（うち15個が 0）の場面で、札どうしの箱が重ならないか・札の字がはみ出していないか、点の箱が図（svg）の中にあるかを測る。
+// 既存との違い：ほかのテストは5個の値だけ
+// 検出の確かめ（2026-12-08）：.bandChipsData（折り返し）を外すと札の重なりで、積む間隔を詰める所を外すと点のはみ出しで落ちた
+test("値が20個・同じ値が15個でも、札は重ならず、点は図の中に収まる", async ({ page }) => {
+  const w = await open(page, [...Array(15).fill(0), 23, 23, 24, 25, 26]);
+  const chips = await w.locator('[data-testid^="ws-chip-d"]').evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height, clip: e.scrollWidth > e.clientWidth + 1 };
+    }),
+  );
+  expect(chips.length).toBe(20);
+  for (let i = 0; i < chips.length; i++) {
+    const a = chips[i]!;
+    expect(a.clip, `札 ${i + 1} の字がはみ出した`).toBe(false);
+    for (let j = i + 1; j < chips.length; j++) {
+      const b = chips[j]!;
+      const overlap = a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+      expect(overlap, `札 ${i + 1} と ${j + 1} が重なった`).toBe(false);
+    }
+  }
+  const out = await w.getByTestId("ws-data-chart").evaluate((svg) => {
+    const box = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll('circle:not([fill="transparent"])')].filter((c) => {
+      const r = c.getBoundingClientRect();
+      return r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5;
+    }).length;
+  });
+  expect(out, "図の外にはみ出した点").toBe(0);
 });

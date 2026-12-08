@@ -3,7 +3,7 @@
 // 押しても何も起きない（式は押す物ではない。原則 12）。画像は、カードを開いたときに作り始める（iPhone の共有は押した直後でないと開けないので、押す前に用意する）。
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Peek } from "./TermWord";
-import { saveImage, texToPng } from "./formulaImage";
+import { ImportFailed, saveImage, texToPng } from "./formulaImage";
 import st from "./TermWord.module.css";
 
 /** 保存する画像の名前の手掛かり（章名_節番号。式の番号は節の中で出てきた順）。ないときは「式.png」 */
@@ -79,6 +79,7 @@ export function FormulaMenu({
   onDone: () => void;
 }) {
   const [png, setPng] = useState<Blob | null>(null);
+  const [noPng, setNoPng] = useState(false); // 画像にできなかった（「用意しています」を出したままにしない）
   const [msg, setMsg] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
   const first = useRef<HTMLButtonElement>(null);
@@ -104,7 +105,15 @@ export function FormulaMenu({
     let live = true;
     texToPng(tex).then(
       (b) => live && setPng(b),
-      () => live && setMsg("画像にできなかった。TeX をコピーして使える"),
+      (e) => {
+        if (!live) return;
+        setNoPng(true);
+        setMsg(
+          e instanceof ImportFailed
+            ? "画像の部品を読み込めなかった。画面を読み込み直すと使える。TeX はコピーできる"
+            : "画像にできなかった。TeX をコピーして使える",
+        );
+      },
     );
     return () => {
       live = false;
@@ -133,25 +142,28 @@ export function FormulaMenu({
       >
         TeX をコピー
       </button>
-      <button
-        type="button"
-        className={st.unit}
-        data-testid="formula-save"
-        disabled={!png}
-        onClick={async () => {
-          if (!png) return;
-          try {
-            await saveImage(png, file);
-            if (alive.current) onDone();
-          } catch (e) {
-            if (!alive.current) return;
-            // 共有の画面を閉じただけ（AbortError）なら何も言わない。ほかの失敗は、次の手を出す（レビュー v0.5 の V05-14）
-            if ((e as Error)?.name !== "AbortError") setMsg("保存できなかった。もう一度押すか、TeX をコピーして使える");
-          }
-        }}
-      >
-        {png ? "画像で保存" : "画像を用意しています…"}
-      </button>
+      {!noPng && (
+        <button
+          type="button"
+          className={st.unit}
+          data-testid="formula-save"
+          disabled={!png}
+          onClick={async () => {
+            if (!png) return;
+            try {
+              await saveImage(png, file);
+              if (alive.current) onDone();
+            } catch (e) {
+              if (!alive.current) return;
+              // 共有の画面を閉じただけ（AbortError）なら何も言わない。ほかの失敗は、次の手を出す（レビュー v0.5 の V05-14）
+              if ((e as Error)?.name !== "AbortError")
+                setMsg("保存できなかった。もう一度押すか、TeX をコピーして使える");
+            }
+          }}
+        >
+          {png ? "画像で保存" : "画像を用意しています…"}
+        </button>
+      )}
       {msg && (
         <span className={st.short} role="status">
           {msg}

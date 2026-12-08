@@ -186,7 +186,7 @@ function DataBand({ w }: { w: WsCtx }) {
           onChange={(v) => d.setDatum(cur, v)}
         />
       )}
-      <div className={s.bandChips} role="group" aria-label="データの値">
+      <div className={`${s.bandChips} ${s.bandChipsData}`} role="group" aria-label="データの値">
         {d.xs.map((x, k) => (
           <button
             key={k}
