@@ -12,11 +12,14 @@ const safeName = (s: string) => s.replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 40);
 export default function FormulaPress({
   tex,
   inline = false,
+  testid,
   children,
 }: {
   tex: string;
   /** 文の中の式（$…$）。行を分けずに包む（渡辺さん 2026-12-07：本文の中の式も。知識ネットワークの式は今はしない） */
   inline?: boolean;
+  /** 画面のテストの名前。本の式は formula・formula-inline。概念のページ・ひと目では、math-lab の式の部品（Formula の formula）と重ならない名前にする */
+  testid?: string;
   children: ReactNode;
 }) {
   const el = useRef<HTMLElement>(null);
@@ -37,7 +40,7 @@ export default function FormulaPress({
       <Tag
         ref={el as never}
         className={inline ? st.pressInline : st.press}
-        data-testid={inline ? "formula-inline" : "formula"}
+        data-testid={testid ?? (inline ? "formula-inline" : "formula")}
         // 別行の式はキーボードからも同じ操作へ（Enter・Space で開く）。文の中の式は1つずつ Tab の止まり所にせず、
         // 節の終わりの入口（SectionFormulas）から同じ操作へ（決定は docs/decisions.md）
         {...(inline

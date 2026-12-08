@@ -99,7 +99,7 @@ export function GlanceRoot({
                 // 式の長押しで「TeX をコピー」「画像で保存」（本の式と同じ部品。画面の原則 4。iPhone の実機で、ひと目の式が
                 // 文字の選択にしかならなかった。渡辺さん 2026-12-08）。保存の名前は語の名前
                 <FormulaName.Provider value={{ base: c.name, n: { count: 0 } }}>
-                  <FormulaPress tex={f.tex}>
+                  <FormulaPress tex={f.tex} testid="formula-press">
                     <div
                       className={st.tex}
                       data-testid="glance-tex"

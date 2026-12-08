@@ -352,7 +352,9 @@ export default function Detail({
   // 保存の名前は概念の名前（式の番号はページの中で出てきた順）
   const pressTex = (tex: string, node: ReactNode) => (
     <FormulaName.Provider value={{ base: c.name, n: pressCount }}>
-      <FormulaPress tex={tex}>{node}</FormulaPress>
+      <FormulaPress tex={tex} testid="formula-press">
+        {node}
+      </FormulaPress>
     </FormulaName.Provider>
   );
   const formulaList = others.length ? (
@@ -513,7 +515,7 @@ export default function Detail({
             {mainF?.tex && (
               // 式の長押しで「TeX をコピー」「画像で保存」（教科書・ひと目と同じ部品。画面の原則 4。渡辺さん 2026-12-08）
               <FormulaName.Provider value={{ base: c.name, n: pressCount }}>
-                <FormulaPress tex={mainF.tex}>
+                <FormulaPress tex={mainF.tex} testid="formula-press">
                   <div
                     className={st.defTex}
                     data-testid="concept-def-tex"
