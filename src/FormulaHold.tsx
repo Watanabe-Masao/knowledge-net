@@ -1,6 +1,6 @@
 // 式の長押しの見張り（stats2-course の issue 751。渡辺さん 2026-12-08：全部の式に書かなくていいように、構造で）。
 // 画面の一番外側に1つだけ置き、どの画面のどの式でも、長押しで「TeX をコピー」「画像で保存」のカードを出す。
-// 式を出す側は何もしない。TeX は KaTeX が式の中に埋め込む元の TeX（MathML の annotation）から読む。
+// 式を出す側は何もしない。TeX は式の木から作った data-tex（math-lab の式）、なければ KaTeX が式の中に埋め込む元の TeX（MathML の annotation）から読む。
 // 押して使う式（作業台のかたまり・式の記号・解き方の穴）では、長押しを放した押しを「選んだ」ことにしない（押す＝意味・選ぶ、長押し＝コピー・保存）。
 import { useEffect, useRef, useState } from "react";
 import { FormulaMenu } from "./FormulaPress";
@@ -39,23 +39,35 @@ export default function FormulaHold() {
   const [open, setOpen] = useState<{ el: HTMLElement; at: DOMRect; tex: string; file: string } | null>(null);
   const press = useRef<{ t: number; x: number; y: number; id: number } | null>(null);
   const swallow = useRef(false);
-  // 今触れている指（式の外の指も）。2本以上なら長押しにしない（独立レビュー 2026-12-08 の A-01：1本目が式の外・2本目が式の上でも始まった）
-  const touching = useRef(new Set<number>());
+  // 今触れている指（式の外の指も）と、その入力の種類。2本以上なら長押しにしない（独立レビュー 2026-12-08 の A-01：1本目が式の外・2本目が式の上でも始まった）
+  const touching = useRef(new Map<number, string>());
   useEffect(() => {
     const cancel = () => {
       if (press.current) clearTimeout(press.current.t);
       press.current = null;
     };
+    // 触れている記録と、始めかけた長押しを、まとめて捨てる（画面が隠れたときなど、離れの知らせが来ないことがある）
+    const reset = () => {
+      touching.current.clear();
+      cancel();
+    };
     const down = (e: PointerEvent) => {
-      // 新しい触れ始めの1本目（isPrimary）なら、前の指の記録を消す（離れの知らせが来なかった指が残って、長押しが二度と始まらなくならないように）
-      if (e.isPrimary) touching.current.clear();
-      touching.current.add(e.pointerId);
+      // 主の指（isPrimary）は入力の種類（指・ペン・マウス）ごとに決まる（Pointer Events）。新しい主の指が触れたら、
+      // 同じ種類の前の記録を消し、始めかけた長押しもやめる（離れの知らせが来なかった指が残ると、長押しが二度と始まらない・
+      // 前の式のカードがあとから開く。独立レビュー 2026-12-08 の A-01a）
+      if (e.isPrimary) {
+        for (const [id, type] of touching.current) if (type === e.pointerType) touching.current.delete(id);
+        cancel();
+      }
+      touching.current.set(e.pointerId, e.pointerType);
       // 2本目からの指（関係図のつまむ操作など）：始めかけた長押しをやめ、新しくも始めない。
       // 長押しのあとの押しを止める印（swallow）は消さない（1本目を放した押しは、まだ選んだことにしない）
       if (touching.current.size > 1) {
         cancel();
         return;
       }
+      // 主でない指だけが残った所から、新しい長押しは始めない
+      if (!e.isPrimary) return;
       swallow.current = false; // 1本だけで触れ始めたときだけ、前の長押しの印を消す
       const el = formulaAt(e.target);
       if (!el || (e.pointerType === "mouse" && e.button !== 0)) return;
@@ -93,8 +105,15 @@ export default function FormulaHold() {
     addEventListener("pointercancel", up, true);
     addEventListener("click", click, true);
     addEventListener("contextmenu", menu, true);
+    const hidden = () => {
+      if (document.visibilityState === "hidden") reset();
+    };
+    document.addEventListener("visibilitychange", hidden);
+    addEventListener("blur", reset);
     return () => {
-      cancel();
+      reset();
+      document.removeEventListener("visibilitychange", hidden);
+      removeEventListener("blur", reset);
       removeEventListener("pointerdown", down, true);
       removeEventListener("pointermove", move, true);
       removeEventListener("pointerup", up, true);

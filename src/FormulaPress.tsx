@@ -82,6 +82,10 @@ export function FormulaMenu({
   const [msg, setMsg] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
   const first = useRef<HTMLButtonElement>(null);
+  // コピーのあとに閉じる待ち。カードが先に閉じたら（Esc・外を押す）、待ちも捨てる。
+  // 残すと、0.9 秒の間に長押しで開いた次の式のカードを閉じてしまう（独立レビュー 2026-12-08 の A-01a と同じ「古い待ちが残る」形。テストの揺れから見つけた）
+  const later = useRef<number>(0);
+  useEffect(() => () => clearTimeout(later.current), []);
   useEffect(() => {
     if (focus) first.current?.focus({ preventScroll: true });
   }, [focus]);
@@ -106,7 +110,7 @@ export function FormulaMenu({
           try {
             await navigator.clipboard.writeText(tex);
             setMsg("TeX をコピーした");
-            setTimeout(onDone, 900);
+            later.current = window.setTimeout(onDone, 900);
           } catch {
             // 写せなかったときだけ、選んで写せる TeX を出す（レビュー v0.5 の小さな気配り 2）
             setManual(true);

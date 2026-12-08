@@ -86,7 +86,9 @@ test("どの画面の式も、長押しで写す元の TeX を持っている", 
 // 想定する故障：見張りが式の上の長押しを拾わない・写した TeX に記号の印（\htmlData）が残る・長押しのあとの click でかたまりが選ばれて帯が替わる。
 // 見つけ方：二項分布のページで長押しし、クリップボードの中身（印が無いこと）と、帯（ws-strip）の文が長押しの前後で同じか。
 // 既存との違い：book.spec は本の式、glance.spec はひと目の式。押して使う式（作業台）と、印の付いた TeX は見ていなかった
-// 検出の確かめ（2026-12-08）：見張りの click を止める所を外したとき、作業台の data-tex（式の木から作る印のない TeX）を外したとき、どちらもこのテストが落ちた
+//   コピーのあとに閉じる待ち（0.9 秒）が、Esc で閉じたあとも残り、続けて開いた次の式のカードを閉じる。
+// 検出の確かめ（2026-12-08）：見張りの click を止める所を外したとき、作業台の data-tex（式の木から作る印のない TeX）を外したとき、どちらもこのテストが落ちた。
+//   FormulaMenu の待ちを捨てる所を外すと、「0.9 秒を過ぎても開いたまま」で落ちた（それまで 8 回に 1 回ほどの揺れとして出ていた）
 test("概念のページ：定義の式と作業台の式を長押しして TeX をコピー、長押しではかたまりを選ばない", async ({
   page,
   context,
@@ -113,6 +115,9 @@ test("概念のページ：定義の式と作業台の式を長押しして TeX 
   const before = await strip.innerText();
   await hold(page, ws.locator('[data-part="2"]').first());
   await expect(peek).toBeVisible();
+  // 前のカードのコピーから 0.9 秒を過ぎても、今のカードは開いたまま（前のカードの「コピーのあとに閉じる」待ちが残っていない）
+  await page.waitForTimeout(900);
+  await expect(peek, "前のカードのコピーのあとの待ちが、次のカードを閉じた").toBeVisible();
   const t = await copied();
   expect(t).toContain("\\mathrm{C}_{k}");
   expect(t, "記号・かたまりの印が残った").not.toContain("htmlData");
@@ -129,9 +134,11 @@ test("概念のページ：定義の式と作業台の式を長押しして TeX 
 //   長押しのあとに2本目の指が触れて離れても、1本目を放した押しで中のかたまりを選ばない。
 // 想定する故障：長押しの候補になった指だけを覚えていて、式の外から触れた1本目を数えない（独立レビュー 2026-12-08 の A-01）。
 //   2本目の指の触れ始めで、長押しのあとの押しを止める印が消える。
+//   離れの知らせが来ないまま新しい主の指が触れたとき、前の指の長押しの待ちが残り、触れていない式のカードがあとから開く（A-01a）。
 // 見つけ方：指の番号（pointerId）と isPrimary を付けた PointerEvent を順に送る（Playwright のマウスは1本なので）。カードが出るか・帯の文が変わるか。
 // 既存との違い：上の2つは1本の指だけ
-// 検出の確かめ（2026-12-08）：触れている指の記録（touching）を使わない前の形に戻すと、1つ目の確かめでカードが出て落ちた
+// 検出の確かめ（2026-12-08）：触れている指の記録（touching）を使わない前の形に戻すと、1つ目の確かめでカードが出て落ちた。
+//   主の指の触れ始めで前の待ちを消す所（cancel）を外すと、「離れの知らせが来なかった」の確かめで落ちた
 test("2本の指では長押しにしない・長押しのあとの2本目で、放した押しが選んだことにならない", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
@@ -181,4 +188,28 @@ test("2本の指では長押しにしない・長押しのあとの2本目で、
   await send("part", "pointerup", 3, true);
   await part.dispatchEvent("click");
   expect(await strip.innerText(), "長押しのあとの押しで、かたまりが選ばれた").toBe(before);
+  await page.keyboard.press("Escape");
+  await expect(peek).toHaveCount(0);
+  // 離れの知らせが来なかった（A-01a）：式で触れ始めた指の離れが来ないまま、新しい主の指が式の外に触れる → 前の式のカードを開かない
+  await send("part", "pointerdown", 5, true);
+  await send("out", "pointerdown", 6, true);
+  await page.waitForTimeout(700);
+  await expect(peek, "離れの知らせが来なかった前の指の長押しが、あとから開いた").toHaveCount(0);
+  await send("out", "pointerup", 6, true);
+  // 同じく、新しい主の指が式に触れてすぐ離れる → 前の指のカードも、新しい指のカードも開かない
+  await send("part", "pointerdown", 7, true);
+  await send("part", "pointerdown", 8, true);
+  await send("part", "pointerup", 8, true);
+  await page.waitForTimeout(700);
+  await expect(peek, "すぐ離した押しのあとに、前の指のカードが開いた").toHaveCount(0);
+  // 主でない指だけで触れても、長押しは始めない
+  await send("part", "pointerdown", 9, false);
+  await page.waitForTimeout(700);
+  await expect(peek).toHaveCount(0);
+  await send("part", "pointerup", 9, false);
+  // 知らせが欠けたあとでも、ふつうの長押しはまた使える（記録が詰まらない）
+  await send("part", "pointerdown", 10, true);
+  await page.waitForTimeout(700);
+  await expect(peek, "知らせが欠けたあと、長押しが二度と始まらなくなった").toBeVisible();
+  await send("part", "pointerup", 10, true);
 });
