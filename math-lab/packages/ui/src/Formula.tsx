@@ -65,7 +65,7 @@ const render = (tex: string, display = true) => {
       displayMode: display,
       throwOnError: false,
       strict: false,
-      output: "html",
+      // MathML も出す（見えない。元の TeX が annotation に入り、knowledge-net の式の長押しが読む。読み上げにも使われる。stats2-course の issue 751）
       trust: (c) => c.command === "\\htmlData",
     });
   } catch {

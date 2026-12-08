@@ -1,0 +1,7 @@
+/* 式の長押し（FormulaHold。stats2-course の issue 751）：どの画面の式でも、文字の選択と iPhone の長押しのメニューを出さない。
+   長押しは FormulaHold が「TeX をコピー」「画像で保存」に使う */
+:global(.katex) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

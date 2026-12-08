@@ -30,7 +30,14 @@ const num = async (w: Locator, id: string) => Number(await w.getByTestId(id).get
 const lastCalc = async (w: Locator) => {
   const next = w.getByRole("button", { name: "次の段" });
   while (await next.isEnabled()) await next.click();
-  return Number((await w.getByTestId("ws-calc-tex").textContent())!.trim().split("=").pop()!.replace("−", "-"));
+  // 見えている式の文字だけを読む（式は長押しで写す元の TeX を MathML で持つので、要素の textContent には読まない文字も入る。stats2-course の issue 751）
+  return Number(
+    (await w.getByTestId("ws-calc-tex").locator(".katex-html").first().textContent())!
+      .trim()
+      .split("=")
+      .pop()!
+      .replace("−", "-"),
+  );
 };
 // 図の横位置：値に比例（左右に値の間の半分の余白、幅 306）。画面の式とは別に、ここで計算する
 const xOf = (v: number, values: number[]) => {

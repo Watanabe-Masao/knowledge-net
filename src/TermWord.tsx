@@ -24,8 +24,8 @@ import st from "./TermWord.module.css";
 /** 本文の語を引くための知識ネットワーク（BookPage が渡す）。ないときは語を普通の文字で出す */
 export const TermNet = createContext<Network | null>(null);
 
-const HOLD_MS = 450; // 長押しとみなす長さ（iOS の文字の長押しより少し短く）
-const MOVE_PX = 8; // これより指が動いたら、送る操作とみなして長押しにしない
+export const HOLD_MS = 450; // 長押しとみなす長さ（iOS の文字の長押しより少し短く）
+export const MOVE_PX = 8; // これより指が動いたら、送る操作とみなして長押しにしない
 const HINT = "kn:peek-hint";
 
 export const peekHintSeen = () => {
