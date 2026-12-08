@@ -145,6 +145,22 @@ export function DataChart({ w }: { w: WsCtx }) {
             />
           </g>
         )}
+        {/* 点が重なるほど詰めたときは、積み上げの上に個数を添える（重なった点の数を目で数えられないので。独立レビュー 2026-12-08 の A-02） */}
+        {GAP < 2 * R0 &&
+          [...stackOf].map(([v, n]) =>
+            n > 1 ? (
+              <text
+                key={`n${v}`}
+                x={X(v)}
+                y={DOT_BASE - (n - 1) * GAP - R0 - 3}
+                className={s.yTick}
+                textAnchor="middle"
+                data-testid="ws-data-stack-count"
+              >
+                ×{n}
+              </text>
+            ) : null,
+          )}
         {ys.map((y, i) => {
           const cx = X(y),
             cy = DOT_BASE - level[i]! * GAP;

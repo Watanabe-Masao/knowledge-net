@@ -295,7 +295,7 @@ test("画像の部品を読み込めなかったときは、理由と読み込�
   await openTab(d, "概要");
   await hold(page, d.getByTestId("concept-def-tex"));
   await expect(peek).toBeVisible();
-  await expect(peek.getByRole("status")).toContainText("画面を読み込み直すと使える");
+  await expect(peek.getByRole("status")).toContainText("画面を読み込み直して、もう一度試す");
   await expect(peek.getByTestId("formula-save"), "「画像を用意しています…」を出したまま").toHaveCount(0);
   await expect(peek.getByTestId("formula-copy")).toBeVisible(); // TeX のコピーは使える
 });

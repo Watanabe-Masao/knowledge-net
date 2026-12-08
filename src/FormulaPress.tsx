@@ -110,7 +110,7 @@ export function FormulaMenu({
         setNoPng(true);
         setMsg(
           e instanceof ImportFailed
-            ? "画像の部品を読み込めなかった。画面を読み込み直すと使える。TeX はコピーできる"
+            ? "画像の部品を読み込めなかった。画面を読み込み直して、もう一度試す。TeX はコピーできる"
             : "画像にできなかった。TeX をコピーして使える",
         );
       },
