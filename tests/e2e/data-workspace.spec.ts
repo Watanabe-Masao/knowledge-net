@@ -185,7 +185,7 @@ test("値札のつまみは、別の札を押すか同じ札をもう一度押�
 // 見つけ方：20個（うち15個が 0）の場面で、札どうしの箱が重ならないか・札の字がはみ出していないか、点の箱が図（svg）の中にあるかを測る。
 // 既存との違い：ほかのテストは5個の値だけ
 // 検出の確かめ（2026-12-08）：.bandChipsData（折り返し）を外すと札の重なりで、積む間隔を詰める所を外すと点のはみ出しで落ちた。
-//   点が重なるほど詰めたときの個数（×15）を外すと、最後の確かめで落ちた
+//   点が重なるほど詰めたときの個数（×15）を外すと落ち、個数の字の分の上の空きをなくすと「図の外にはみ出した個数の字」で落ちた
 test("値が20個・同じ値が15個でも、札は重ならず、点は図の中に収まる", async ({ page }) => {
   const w = await open(page, [...Array(15).fill(0), 23, 23, 24, 25, 26]);
   const chips = await w.locator('[data-testid^="ws-chip-d"]').evaluateAll((els) =>
@@ -214,4 +214,13 @@ test("値が20個・同じ値が15個でも、札は重ならず、点は図の�
   expect(out, "図の外にはみ出した点").toBe(0);
   // 点が重なるほど詰めたので、積み上げの上に個数を添える（A-02）
   await expect(w.getByTestId("ws-data-stack-count").filter({ hasText: "×15" })).toHaveCount(1);
+  // 個数の字も図の中に収まる（上の端からはみ出して、凡例の行に掛かっていた。自己レビュー 2026-12-08）
+  const labelOut = await w.getByTestId("ws-data-chart").evaluate((svg) => {
+    const box = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll('[data-testid="ws-data-stack-count"]')].filter((t) => {
+      const r = t.getBoundingClientRect();
+      return r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5;
+    }).length;
+  });
+  expect(labelOut, "図の外にはみ出した個数の字").toBe(0);
 });

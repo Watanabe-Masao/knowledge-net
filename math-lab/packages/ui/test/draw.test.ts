@@ -193,6 +193,20 @@ describe("drawData（D3a：データの図）", () => {
     expect(hs).toHaveLength(5);
     hs.forEach((h, i) => expect(Math.abs(h / Math.max(...hs) - want[i]! / 4)).toBeLessThan(0.002));
   });
+  // 確かめる対象：度数密度の行で、丸めて値が変わる高さは「≒」、割り切れる高さは「＝」。
+  // 想定する故障：7÷30＝0.233 のように、丸めた値を等号で結ぶ（0.233×30 は 7 にならない。stats2-course の第7章の G4 の R7-G4-01）
+  it("度数密度：丸めて変わる高さは ≒、割り切れる高さは ＝", () => {
+    const svg = drawData({
+      type: "hist",
+      classes: [
+        [10, 20, 4],
+        [30, 60, 7],
+      ],
+      density: true,
+    });
+    expect(svg).toContain("度数4÷幅10＝高さ0.4");
+    expect(svg).toContain("度数7÷幅30≒高さ0.233");
+  });
   it("代表値の位置：最頻値が2つなら2本、凡例に数", () => {
     const svg = drawData({ type: "centers", data: [1, 2, 2, 3, 4, 4, 9], ticks: [0, 5, 10] });
     expect(svg).toContain("平均 3.57");
