@@ -36,8 +36,11 @@ export function DataChart({ w }: { w: WsCtx }) {
   });
   // 同じ値がたくさん積まれても、点が図の上へはみ出さないように、積む間隔（と点の大きさ）を詰める（図の高さは変えない：
   // 引いている最中に下の内容が動かないように。渡辺さん 2026-12-08 の実機確認：0 を15個積んで、上の札とボタンに重なった）
+  // 点が重なるほど詰めるとき（間隔が点の直径 7 より狭い）は、積み上げの上に個数（×15）を出すので、その字の分（14）だけ上を空ける
+  // （空けないと、個数の字が図の上の端からはみ出した。自己レビュー 2026-12-08）
   const top = Math.max(0, ...level),
-    GAP = top > 0 ? Math.min(14, (DOT_BASE - 10) / top) : 14,
+    room = top > 0 && (DOT_BASE - 10) / top < 7 ? DOT_BASE - 24 : DOT_BASE - 10,
+    GAP = top > 0 ? Math.min(14, room / top) : 14,
     R0 = Math.min(6, Math.max(3.5, GAP / 2));
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<number | null>(null);

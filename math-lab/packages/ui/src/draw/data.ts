@@ -107,7 +107,8 @@ export function drawHist(sp: HistSpec, theme: Theme = "file"): string {
       y = c.para(
         8,
         y + 4,
-        `${num(a)}〜${num(b)}：度数${n}÷幅${num(b - a)}＝高さ${num(Number((n / (b - a)).toFixed(3)))}（面積＝${n}）`,
+        // 丸めて値が変わる高さは「≒」（7÷30＝0.233 と書くと、0.233×30 は 7 にならない。stats2-course の第7章の G4 の R7-G4-01）
+        `${num(a)}〜${num(b)}：度数${n}÷幅${num(b - a)}${Math.abs(n / (b - a) - Number((n / (b - a)).toFixed(3))) < 1e-12 ? "＝" : "≒"}高さ${num(Number((n / (b - a)).toFixed(3)))}（面積＝${n}）`,
         344,
         12.5,
         "ink",
