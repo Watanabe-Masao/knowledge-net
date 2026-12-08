@@ -7,6 +7,9 @@
   display: grid;
   gap: var(--sp-4);
   line-height: 1.8;
+  /* 和字と欧字・数字の間の小さな空きは、原稿に空白の字を打たず、組版で入れる（JLReq の和欧間。stats2-course の issue 762）。
+     使えない古い端末では空きなしで出る（読むのに困らない） */
+  text-autospace: normal;
 }
 .lab {
   display: block;
@@ -103,6 +106,11 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
+/* 右に続きがある式は、右端を薄くする（地の色に依らないよう、色ではなく透明度の重ね。black は透明度だけを表す） */
+.tex[data-more] {
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
 .box {
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-l);
@@ -135,8 +143,34 @@
   min-height: var(--tap);
   display: flex;
   align-items: center;
+  gap: 8px;
   cursor: pointer;
   font-weight: 600;
+  list-style: none;
+}
+.toggle summary::-webkit-details-marker {
+  display: none;
+}
+/* 開く印（閉じた折りたたみが見出しに見え、下の段落の題に読めた。stats2-course の issue 760・762。画面の原則 12・13）。
+   線の印で、開くと下を向く */
+.toggle summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 0 2px;
+  border-right: 1.6px solid var(--ink-2);
+  border-bottom: 1.6px solid var(--ink-2);
+  transform: rotate(-45deg);
+  transition: transform var(--dur) ease;
+}
+.toggle[open] summary::before {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggle summary::before {
+    transition: none;
+  }
 }
 .toggle[open] {
   padding-bottom: var(--sp-3);
@@ -343,4 +377,38 @@
 .tocBtn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
+}
+
+/* 定義の囲みの「語を隠す」（stats2-course の issue 763）。見出しの行の右。押す所は 44px（画面の原則 6） */
+.defHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -10px 0 -10px; /* 押す所の高さ（44px）で見出しの行が太らないよう、上下を囲みの余白に重ねる */
+}
+.recallBtn {
+  all: unset;
+  box-sizing: border-box;
+  min-height: var(--tap);
+  padding: 0 4px 0 12px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-2);
+  font-size: var(--fs-tag);
+  cursor: pointer;
+}
+.recallBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* 隠した語：字を透明にして帯にする（読み上げでは読める）。押すとその語だけ出る */
+.recall b:not([data-shown]) {
+  color: transparent;
+  background: var(--accent-line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.recall b[data-shown] {
+  cursor: pointer;
 }

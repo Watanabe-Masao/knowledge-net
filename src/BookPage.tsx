@@ -470,6 +470,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
         <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
       </details>
     );
+  if (b.kind === "def") return <DefBox b={b} practice={practice} onUnit={onUnit} />;
   return (
     <div className={`${st.box} ${st[`box_${b.kind}`] ?? ""}`} data-testid={`book-box-${b.kind}`}>
       {(BOX[b.kind] || b.title) && (
@@ -484,6 +485,71 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
           )}
         </p>
       )}
+      <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
+    </div>
+  );
+}
+
+/** 定義の囲み。定義される語（囲みの中の太字）を隠して、押すと出す（思い出す練習。stats2-course の issue 763・762。
+ *  渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」。ふだんは出しておき、隠すのは押したときだけ
+ *  （初めて読むときに定義が読めないと困る）。隠しているかは、この端末のこの画面の間だけ覚える（戻ると同じ。画面の原則 3）。
+ *  隠した語も読み上げでは読める（色を透明にするだけ） */
+function DefBox({
+  b,
+  practice,
+  onUnit,
+}: {
+  b: Extract<BookBlock, { blocks: BookBlock[] }>;
+  practice?: string;
+  onUnit: (id: string) => void;
+}) {
+  // 囲みを見分ける印：題と、最初の文の頭（同じ題の囲みが2つあっても混ざらない）
+  const first = b.blocks.find((x) => x.t === "md");
+  const key = `book-recall:${b.title ?? ""}:${first && first.t === "md" ? first.md.slice(0, 24) : ""}`;
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return sessionStorage.getItem(key) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const box = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    const next = !hidden;
+    setHidden(next);
+    box.current?.querySelectorAll("b[data-shown]").forEach((e) => e.removeAttribute("data-shown"));
+    try {
+      if (next) sessionStorage.setItem(key, "1");
+      else sessionStorage.removeItem(key);
+    } catch {
+      /* 覚えられなくても使える */
+    }
+  };
+  // 隠した語を押すと、その語だけ出す（もう一度押すと隠す）
+  const reveal = (e: React.MouseEvent) => {
+    if (!hidden) return;
+    const w = (e.target as HTMLElement).closest("b");
+    if (!w || !box.current?.contains(w)) return;
+    if (w.hasAttribute("data-shown")) w.removeAttribute("data-shown");
+    else w.setAttribute("data-shown", "");
+  };
+  return (
+    <div
+      ref={box}
+      className={`${st.box} ${st.box_def} ${hidden ? st.recall : ""}`}
+      data-testid="book-box-def"
+      data-recall={hidden ? "" : undefined}
+      onClick={reveal}
+    >
+      <div className={st.defHead}>
+        <p className={st.boxHead}>
+          {BOX.def}
+          {b.title && b.title !== BOX.def && <span className={st.boxTitle}>{b.title}</span>}
+        </p>
+        <button type="button" className={st.recallBtn} aria-pressed={hidden} onClick={toggle} data-testid="book-recall">
+          {hidden ? "語を出す" : "語を隠す"}
+        </button>
+      </div>
       <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
     </div>
   );
@@ -724,15 +790,49 @@ function InlineTex({ tex }: { tex: string }) {
   return <span dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
+/** 別行の式が画面の幅に収まらないとき、右端を薄くして「右に続きがある」を見せる（stats2-course の issue 762。
+ *  右が切れていても気づけなかった。画面の原則 13）。端まで送ると消える。触っていない間は変えない（原則 1：測るのは描いたときと幅が変わったときだけ） */
+function useOverflowHint() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const more = el.scrollWidth - el.clientWidth - el.scrollLeft > 1;
+      if (more) el.setAttribute("data-more", "");
+      else el.removeAttribute("data-more");
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    // 式の字（KaTeX の書体）が読み込まれると中身だけが広がり、枠の幅は変わらない。中身の大きさと書体の読み込みも見る
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    void document.fonts?.ready.then(update);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro?.disconnect();
+    };
+  }, []);
+  return ref;
+}
+
 function Tex({ tex, display = false }: { tex: string; display?: boolean }) {
   const html = useMemo(() => katex.renderToString(tex, { throwOnError: false, displayMode: display }), [tex, display]);
   return display ? (
-    <FormulaPress tex={tex}>
-      <div className={st.tex} dangerouslySetInnerHTML={{ __html: html }} />
-    </FormulaPress>
+    <DisplayTex tex={tex} html={html} />
   ) : (
     <FormulaPress tex={tex} inline>
       <span dangerouslySetInnerHTML={{ __html: html }} />
+    </FormulaPress>
+  );
+}
+
+function DisplayTex({ tex, html }: { tex: string; html: string }) {
+  const ref = useOverflowHint();
+  return (
+    <FormulaPress tex={tex}>
+      <div ref={ref} className={st.tex} data-testid="book-tex-display" dangerouslySetInnerHTML={{ __html: html }} />
     </FormulaPress>
   );
 }
