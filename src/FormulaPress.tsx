@@ -82,6 +82,21 @@ export function FormulaMenu({
   const [msg, setMsg] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
   const first = useRef<HTMLButtonElement>(null);
+  // カードの寿命。閉じたあとに届いたコピー・保存の結果や、コピーのあとに閉じる待ちで、あとから開いた次のカードを閉じない
+  // （独立レビュー 2026-12-08 の A-01a と同じ「古い待ちが残る」形。A-03：コピーの完了より先にカードが閉じた・続けて何度も押した・画像の保存）
+  const alive = useRef(true);
+  const later = useRef<number>(0);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      clearTimeout(later.current);
+    };
+  }, []);
+  const closeSoon = () => {
+    clearTimeout(later.current); // 前の押しの待ちは1つにまとめる
+    later.current = window.setTimeout(() => alive.current && onDone(), 900);
+  };
   useEffect(() => {
     if (focus) first.current?.focus({ preventScroll: true });
   }, [focus]);
@@ -105,9 +120,11 @@ export function FormulaMenu({
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(tex);
+            if (!alive.current) return;
             setMsg("TeX をコピーした");
-            setTimeout(onDone, 900);
+            closeSoon();
           } catch {
+            if (!alive.current) return;
             // 写せなかったときだけ、選んで写せる TeX を出す（レビュー v0.5 の小さな気配り 2）
             setManual(true);
             setMsg("コピーできなかった。下の TeX を選んでコピーできる");
@@ -125,8 +142,9 @@ export function FormulaMenu({
           if (!png) return;
           try {
             await saveImage(png, file);
-            onDone();
+            if (alive.current) onDone();
           } catch (e) {
+            if (!alive.current) return;
             // 共有の画面を閉じただけ（AbortError）なら何も言わない。ほかの失敗は、次の手を出す（レビュー v0.5 の V05-14）
             if ((e as Error)?.name !== "AbortError") setMsg("保存できなかった。もう一度押すか、TeX をコピーして使える");
           }
