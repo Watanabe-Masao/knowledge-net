@@ -5,10 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FormulaMenu } from "./FormulaPress";
 import { HOLD_MS, MOVE_PX, Peek } from "./TermWord";
-import st from "./FormulaHold.module.css";
+import "./FormulaHold.css"; // 式の文字を選ばせない・iPhone の長押しのメニューを出さない（.katex 全体と、見えない MathML）
 import { readTex } from "./formulaTex";
-
-void st; // 式の文字を選ぶ・iPhone の長押しのメニューを出さない（.katex 全体。FormulaHold.module.css の :global）
 
 /** 長押しした所の式（別行の式なら .katex-display、文の中なら .katex）。カードの中の式は除く */
 const formulaAt = (t: EventTarget | null): HTMLElement | null => {

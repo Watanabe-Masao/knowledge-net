@@ -12,7 +12,17 @@ const formulasOn = (page: Page) =>
   page.evaluate(() => {
     const all = [...document.querySelectorAll(".katex")].filter((k) => !k.parentElement?.closest(".katex"));
     const bad = all.filter((k) => !k.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim());
-    return { n: all.length, bad: bad.map((k) => (k.textContent ?? "").slice(0, 30)) };
+    // 見えない MathML が選択・押す対象になっていないか（iPhone の長押しで文字の選択が出た。2026-12-08 の実機確認）
+    const off = (e: Element) => (getComputedStyle(e).userSelect || getComputedStyle(e).webkitUserSelect) === "none";
+    const pick = all.filter((k) => {
+      const m = k.querySelector(".katex-mathml");
+      return !off(k) || (m && (getComputedStyle(m).pointerEvents !== "none" || !off(m)));
+    });
+    return {
+      n: all.length,
+      bad: bad.map((k) => (k.textContent ?? "").slice(0, 30)),
+      pick: pick.map((k) => (k.textContent ?? "").slice(0, 30)),
+    };
   });
 
 const hold = async (page: Page, el: Locator) => {
@@ -29,13 +39,16 @@ const hold = async (page: Page, el: Locator) => {
 //   新しい画面で式を増やしたときの取りこぼしも、ここで止まる。
 // 見つけ方：教科書・概念のページ（概要・式・作業台・1段ずつの計算）・実験室（考察まで）を開き、出ている全部の式に annotation があるか。
 // 既存との違い：下のテストは長押しの働きを代表の式で見る。ここは画面の全部の式を数で見る
-// 検出の確かめ（2026-12-08）：math-lab の Formula と作業台の render を output: "html" に戻すと、概念のページの式で落ちた
+// 検出の確かめ（2026-12-08）：math-lab の Formula と作業台の render を output: "html" に戻すと、概念のページの式で落ちた。
+//   この確かめを足したとき、公開版で式の文字の選択を止める規則（FormulaHold の CSS）が組み立てで捨てられていたことが分かった（CSS モジュールで
+//   クラス名を使っていなかった）。iPhone の実機で長押しに文字の選択が出た件。ふつうの CSS にすると通り、.katex-mathml の規則を外すと落ちる
 test("どの画面の式も、長押しで写す元の TeX を持っている", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const seen: string[] = [];
   const check = async (where: string) => {
     const r = await formulasOn(page);
     expect(r.bad, `${where}：元の TeX を持たない式`).toEqual([]);
+    expect(r.pick, `${where}：文字を選べる式（.katex か、見えない MathML を選べる・押せる）`).toEqual([]);
     seen.push(`${where} ${r.n}`);
   };
   await page.route("**/stats2-labs/book/stats2.json", (r) => r.fulfill({ json: BOOK }));
@@ -261,4 +274,28 @@ test("カードを閉じたあとに届いたコピー・保存の結果で、�
   await page.waitForTimeout(600);
   await expect(peek, "1回目のコピーの待ちが残り、2回目から 0.9 秒たつ前に閉じた").toBeVisible();
   await expect(peek).toHaveCount(0, { timeout: 3000 });
+});
+
+// 確かめる対象：画像にする部品（MathJax）を読み込めなかったとき、カードはその理由と次の手（画面を読み込み直す）を出し、
+//   「画像を用意しています…」を出したままにしない。TeX のコピーは使える。
+// 想定する故障（渡辺さん 2026-12-08 の iPhone の実機確認）：画面を開いたまま公開が更新され、古い名前の部品を探して失敗した。
+//   カードに「用意しています」と「できなかった」が両方出て、次に何をすればよいか分からなかった。
+// 見つけ方：部品の1つ（AmsConfiguration）の読み込みを断ってから長押しし、文と「画像で保存」のボタンを見る。
+// 既存との違い：上のテストは画像の部品が読み込める場合だけ。読み込み直さずにもう一度読み込めるかはブラウザしだい
+//   （失敗したモジュールの読み込みを覚えるブラウザがある。CI の chromium で確かめた）ので、確かめない
+// 検出の確かめ（2026-12-08）：ボタンを隠す所（noPng）を外すと落ち、部品を読み込めなかった印（ImportFailed）を外すと文で落ちた
+test("画像の部品を読み込めなかったときは、理由と読み込み直す手を出し、「用意しています」を出したままにしない", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/assets/AmsConfiguration-*.js", (r) => r.abort());
+  await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
+  const d = page.getByTestId("detail");
+  const peek = page.getByTestId("peek-formula");
+  await openTab(d, "概要");
+  await hold(page, d.getByTestId("concept-def-tex"));
+  await expect(peek).toBeVisible();
+  await expect(peek.getByRole("status")).toContainText("画面を読み込み直して、もう一度試す");
+  await expect(peek.getByTestId("formula-save"), "「画像を用意しています…」を出したまま").toHaveCount(0);
+  await expect(peek.getByTestId("formula-copy")).toBeVisible(); // TeX のコピーは使える
 });

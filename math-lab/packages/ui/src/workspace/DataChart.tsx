@@ -34,8 +34,11 @@ export function DataChart({ w }: { w: WsCtx }) {
     stackOf.set(k, n + 1);
     return n;
   });
-  const R0 = 6,
-    GAP = 14;
+  // 同じ値がたくさん積まれても、点が図の上へはみ出さないように、積む間隔（と点の大きさ）を詰める（図の高さは変えない：
+  // 引いている最中に下の内容が動かないように。渡辺さん 2026-12-08 の実機確認：0 を15個積んで、上の札とボタンに重なった）
+  const top = Math.max(0, ...level),
+    GAP = top > 0 ? Math.min(14, (DOT_BASE - 10) / top) : 14,
+    R0 = Math.min(6, Math.max(3.5, GAP / 2));
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<number | null>(null);
   const valueAt = (clientX: number) => {
@@ -108,7 +111,7 @@ export function DataChart({ w }: { w: WsCtx }) {
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
       >
-        <line x1={L} x2={W - R} y1={DOT_BASE + R0 + 2} y2={DOT_BASE + R0 + 2} className={s.base} />
+        <line x1={L} x2={W - R} y1={DOT_BASE + 8} y2={DOT_BASE + 8} className={s.base} />
         {ticks.map((t) => (
           <text key={t} x={X(t)} y={H - 4} className={s.yTick} textAnchor="middle">
             {num6(t)}
@@ -119,12 +122,12 @@ export function DataChart({ w }: { w: WsCtx }) {
           x1={X(m.mean)}
           x2={X(m.mean)}
           y1={8}
-          y2={DOT_BASE + R0 + 2}
+          y2={DOT_BASE + 8}
           className={s.mean}
           data-testid="ws-data-mean"
           data-value={m.mean}
         />
-        <path d={`M${X(m.mean)},${DOT_BASE + R0 + 4}l-5,8h10z`} className={s.dataMeanMark} aria-hidden="true" />
+        <path d={`M${X(m.mean)},${DOT_BASE + 10}l-5,8h10z`} className={s.dataMeanMark} aria-hidden="true" />
         {/* 箱ひげ図（四分位数は教材の決め方。2個以上のとき） */}
         {m.q1 !== undefined && m.q3 !== undefined && (
           <g data-testid="ws-data-box" data-q1={m.q1} data-q3={m.q3}>
@@ -142,6 +145,22 @@ export function DataChart({ w }: { w: WsCtx }) {
             />
           </g>
         )}
+        {/* 点が重なるほど詰めたときは、積み上げの上に個数を添える（重なった点の数を目で数えられないので。独立レビュー 2026-12-08 の A-02） */}
+        {GAP < 2 * R0 &&
+          [...stackOf].map(([v, n]) =>
+            n > 1 ? (
+              <text
+                key={`n${v}`}
+                x={X(v)}
+                y={DOT_BASE - (n - 1) * GAP - R0 - 3}
+                className={s.yTick}
+                textAnchor="middle"
+                data-testid="ws-data-stack-count"
+              >
+                ×{n}
+              </text>
+            ) : null,
+          )}
         {ys.map((y, i) => {
           const cx = X(y),
             cy = DOT_BASE - level[i]! * GAP;

@@ -991,6 +991,11 @@
   grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
 }
+/* データの値の札は、値が増えたら折り返す（1行に詰めると、10個を超えて札が潰れ重なった。渡辺さん 2026-12-08 の実機確認） */
+.bandChipsData {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
 .bandChip {
   all: unset;
   box-sizing: border-box;

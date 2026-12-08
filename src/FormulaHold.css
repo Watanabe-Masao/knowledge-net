@@ -1,0 +1,19 @@
+/* 式の長押し（FormulaHold。stats2-course の issue 751）のための、画面全体の決まり。
+   CSS モジュール（*.module.css）にすると、クラス名を使わないので組み立てで捨てられ、公開版で効いていなかった
+   （渡辺さん 2026-12-08 の iPhone の実機確認で、長押しに文字の選択が出た）。ふつうの CSS として読み込む。 */
+/* 式の長押し（FormulaHold。stats2-course の issue 751）：どの画面の式でも、文字の選択と iPhone の長押しのメニューを出さない。
+   長押しは FormulaHold が「TeX をコピー」「画像で保存」に使う */
+.katex {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* KaTeX の見えない MathML（読み上げと、長押しで元の TeX を読むため）。iPhone の長押しがこれを選んで文字の選択とメニューを出したので、
+   選択と押す対象から外す（渡辺さん 2026-12-08 の実機確認） */
+.katex-mathml,
+.katex math {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}

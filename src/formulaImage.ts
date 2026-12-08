@@ -6,20 +6,27 @@ import { colorOf } from "@math-lab/ui";
 
 let conv: Promise<(tex: string, display: boolean) => string> | null = null;
 
-/** MathJax を初めて使うときにだけ読み込む（本を読むだけの人に重い部品を読ませない） */
+/** 画像の部品（MathJax）を読み込めなかった：画面を開いたまま公開が更新され、古い名前の部品を探した、など */
+export class ImportFailed extends Error {}
+
+/** MathJax を初めて使うときにだけ読み込む（本を読むだけの人に重い部品を読ませない）。読み込めなかったときは ImportFailed */
 function converter() {
   conv ??= (async () => {
-    const [{ mathjax }, { TeX }, { SVG }, { liteAdaptor }, { RegisterHTMLHandler }] = await Promise.all([
-      import("mathjax-full/js/mathjax.js"),
-      import("mathjax-full/js/input/tex.js"),
-      import("mathjax-full/js/output/svg.js"),
-      import("mathjax-full/js/adaptors/liteAdaptor.js"),
-      import("mathjax-full/js/handlers/html.js"),
-    ]);
-    await Promise.all([
-      import("mathjax-full/js/input/tex/base/BaseConfiguration.js"),
-      import("mathjax-full/js/input/tex/ams/AmsConfiguration.js"),
-    ]);
+    let parts;
+    try {
+      parts = await Promise.all([
+        import("mathjax-full/js/mathjax.js"),
+        import("mathjax-full/js/input/tex.js"),
+        import("mathjax-full/js/output/svg.js"),
+        import("mathjax-full/js/adaptors/liteAdaptor.js"),
+        import("mathjax-full/js/handlers/html.js"),
+        import("mathjax-full/js/input/tex/base/BaseConfiguration.js"),
+        import("mathjax-full/js/input/tex/ams/AmsConfiguration.js"),
+      ]);
+    } catch (e) {
+      throw new ImportFailed(String(e));
+    }
+    const [{ mathjax }, { TeX }, { SVG }, { liteAdaptor }, { RegisterHTMLHandler }] = parts;
     const adaptor = liteAdaptor();
     RegisterHTMLHandler(adaptor);
     const doc = mathjax.document("", {
@@ -28,6 +35,9 @@ function converter() {
     });
     return (tex: string, display: boolean) => adaptor.innerHTML(doc.convert(tex, { display }) as never);
   })();
+  // 読み込みに失敗したら、画面の側では覚えない（一時の失敗なら次の長押しで読み込める。ただし失敗したモジュールの読み込みを覚えるブラウザがあり、
+  // 公開の更新で古い名前を探した失敗は読み込み直しでしか直らない。だからカードは「読み込み直す」を案内する。渡辺さん 2026-12-08 の実機確認）
+  conv.catch(() => (conv = null));
   return conv;
 }
 
@@ -57,8 +67,12 @@ export async function texToSvg(tex: string, px = 48): Promise<{ svg: string; w: 
 export async function texToPng(tex: string): Promise<Blob> {
   const { svg, w, h } = await texToSvg(tex);
   const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  await img.decode();
+  // decode() ではなく読み込みの知らせで待つ（Safari で SVG の decode() が失敗する形があるため。読み込めたかだけを見る）
+  await new Promise<void>((ok, ng) => {
+    img.onload = () => ok();
+    img.onerror = () => ng(new Error("式の画像を読み込めなかった"));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  });
   const k = 2;
   const cv = document.createElement("canvas");
   cv.width = w * k;
