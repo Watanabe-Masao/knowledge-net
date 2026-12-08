@@ -276,30 +276,26 @@ test("カードを閉じたあとに届いたコピー・保存の結果で、�
   await expect(peek).toHaveCount(0, { timeout: 3000 });
 });
 
-// 確かめる対象：画像にする部品（MathJax）を読み込めなかったとき、カードはその理由と次の手を出し、「画像を用意しています…」を出したままにしない。
-//   次に長押ししたときは、もう一度読み込んで画像にできる（一度の失敗を覚えない）。
+// 確かめる対象：画像にする部品（MathJax）を読み込めなかったとき、カードはその理由と次の手（画面を読み込み直す）を出し、
+//   「画像を用意しています…」を出したままにしない。TeX のコピーは使える。
 // 想定する故障（渡辺さん 2026-12-08 の iPhone の実機確認）：画面を開いたまま公開が更新され、古い名前の部品を探して失敗した。
-//   失敗を覚えたままにして、どの式も画像にできなくなった。カードに「用意しています」と「できなかった」が両方出た。
-// 見つけ方：部品の1つ（AmsConfiguration）の読み込みを断ってから長押しし、文と「画像で保存」のボタンを見る。断るのをやめてもう一度長押しする。
-// 既存との違い：上のテストは画像の部品が読み込める場合だけ
-// 検出の確かめ（2026-12-08）：失敗を覚えない所（conv.catch）を外すと2回目で落ち、ボタンを隠す所（noPng）を外すと1回目で落ちた
-test("画像の部品を読み込めなかったときは理由を出し、次の長押しでもう一度読み込む", async ({ page }) => {
+//   カードに「用意しています」と「できなかった」が両方出て、次に何をすればよいか分からなかった。
+// 見つけ方：部品の1つ（AmsConfiguration）の読み込みを断ってから長押しし、文と「画像で保存」のボタンを見る。
+// 既存との違い：上のテストは画像の部品が読み込める場合だけ。読み込み直さずにもう一度読み込めるかはブラウザしだい
+//   （失敗したモジュールの読み込みを覚えるブラウザがある。CI の chromium で確かめた）ので、確かめない
+// 検出の確かめ（2026-12-08）：ボタンを隠す所（noPng）を外すと落ち、部品を読み込めなかった印（ImportFailed）を外すと文で落ちた
+test("画像の部品を読み込めなかったときは、理由と読み込み直す手を出し、「用意しています」を出したままにしない", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/assets/AmsConfiguration-*.js", (r) => r.abort());
   await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
   const d = page.getByTestId("detail");
   const peek = page.getByTestId("peek-formula");
   await openTab(d, "概要");
-  const f = d.getByTestId("concept-def-tex");
-  await hold(page, f);
+  await hold(page, d.getByTestId("concept-def-tex"));
   await expect(peek).toBeVisible();
   await expect(peek.getByRole("status")).toContainText("画面を読み込み直すと使える");
   await expect(peek.getByTestId("formula-save"), "「画像を用意しています…」を出したまま").toHaveCount(0);
   await expect(peek.getByTestId("formula-copy")).toBeVisible(); // TeX のコピーは使える
-  await page.keyboard.press("Escape");
-  await page.unroute("**/assets/AmsConfiguration-*.js");
-  await hold(page, f);
-  await expect(peek.getByTestId("formula-save"), "一度の失敗を覚えて、もう読み込まない").toBeEnabled({
-    timeout: 15000,
-  });
 });
