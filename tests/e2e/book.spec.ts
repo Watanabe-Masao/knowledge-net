@@ -688,8 +688,12 @@ test("教科書：コピーできずに TeX の欄が出ても、カードは画
   await expect(peek.getByTestId("formula-copy")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(peek.getByTestId("formula-tex")).toBeVisible();
-  const b = (await peek.boundingBox())!;
-  expect(b.height).toBeGreaterThan(h0); // 欄が出て高くなった
-  expect(b.y).toBeGreaterThanOrEqual(0);
-  expect(b.y + b.height).toBeLessThanOrEqual(844);
+  // 置き直しは ResizeObserver の次の描画で起きるので、置き終わるまで待って測る（2026-12-08 の CI：欄が出た直後に測って 949 で落ちた）
+  await expect.poll(async () => (await peek.boundingBox())!.height).toBeGreaterThan(h0); // 欄が出て高くなった
+  await expect
+    .poll(async () => {
+      const b = (await peek.boundingBox())!;
+      return b.y >= 0 && b.y + b.height <= 844;
+    })
+    .toBe(true);
 });

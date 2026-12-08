@@ -99,8 +99,10 @@ test("ひと目はページの外の固定の層に出て、一番上で押せ�
 // 見つけ方：分散のひと目で式を長押しし、クリップボードの中身が式の TeX（V(X)）か。Escape でカードだけ閉じるか。
 // 既存との違い：本の式の長押し（book.spec）は節の中の式だけを見ていて、ひと目のシートの中は見ていなかった
 // 検出の確かめ（2026-12-08）：FormulaPress で包む前の Glance では peek-formula が出ずに落ちた。カードの重なりを 53 のままにすると、ひと目の下に隠れて「TeX をコピー」が押せずに落ちた
-test("ひと目の式も長押しで TeX をコピーでき、カードを閉じてもひと目は残る", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("ひと目の式も長押しで TeX をコピーでき、カードを閉じてもひと目は残る", async ({ page, context, browserName }) => {
+  // WebKit の Playwright はクリップボードの許可を持たない。WebKit ではカードが上に出て押せることまでを見る
+  const clip = browserName !== "webkit";
+  if (clip) await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(at("stats2:TERM-var"));
   const d = page.getByTestId("detail");
@@ -117,8 +119,12 @@ test("ひと目の式も長押しで TeX をコピーでき、カードを閉じ
   await page.mouse.up();
   const peek = page.getByTestId("peek-formula");
   await expect(peek).toBeVisible();
-  await peek.getByTestId("formula-copy").click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/E\(X\)|\\mathrm\{E\}|E\\left/);
+  if (clip) {
+    await peek.getByTestId("formula-copy").click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/E\(X\)|\\mathrm\{E\}|E\\left/);
+  } else {
+    await peek.getByTestId("formula-copy").click({ trial: true }); // ひと目の下に隠れていれば、押せずに落ちる
+  }
   await page.keyboard.press("Escape");
   await expect(peek).toHaveCount(0);
   await expect(g).toBeVisible();
