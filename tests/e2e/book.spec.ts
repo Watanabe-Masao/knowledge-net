@@ -782,3 +782,52 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
   await page.getByTestId("book-recall").click();
   await expect.poll(async () => (await colors()).every((c) => c !== clear)).toBe(true);
 });
+
+// 確かめる対象：コピーして動く式・コード（stats2-course の issue 760。渡辺さん 2026-12-09「コピペで動く数式やコードが参考にあれば助かる」）。
+// 想定する故障：写した文字が表示と違う（結果の行や名前まで写る・空白を足す）・長い行が画面の外へはみ出す（横に送る面が増える）・
+//   コピーの押す所が 44px より小さい（原則 6）・押した後の「コピーした」が時間で消える（原則 1）・写せないときに次の手がない。
+// 見つけ方：390px で、見本の 8.5 の折りたたみに code の部品を足し（page.route で書き換え）、クリップボードの中身・塊の幅・押す所の大きさを測る。
+// 検出の確かめ（2026-12-09）：writeText に out も足すと「写した文字が code と同じ」で落ち、.codeBody の white-space を pre にすると
+//   「はみ出さない」で落ち、コピーした後に setTimeout で表示を戻すと「時間がたってもそのまま」で落ちることを見た
+test("教科書：コードの塊は折り返して画面の中に収まり、コピーは code だけを写し、写した印は時間で消えない", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const book = structuredClone(BOOK);
+  const sec = book.chapters
+    .find((c: { id: string }) => c.id === "CH-08")
+    .sections.find((s: { id: string }) => s.id === "s-quantile");
+  const code =
+    "import numpy as np\nbuy = [12, 15, 18, 20, 21, 24, 26, 30, 35, 120, 12, 15, 18, 20, 21, 24, 26, 30, 35, 120]\nprint(np.percentile(buy, 75))";
+  sec.blocks.push({
+    t: "box",
+    kind: "toggle",
+    title: "コードで確かめる",
+    blocks: [{ t: "code", lang: "python", code, out: "30.0" }],
+  });
+  await serve(page, book);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-quantile`);
+  const tog = page.getByTestId("book-s-quantile").getByTestId("book-toggle").last();
+  await tog.locator("summary").click();
+  const box = tog.getByTestId("book-code");
+  await expect(box).toBeVisible();
+  await expect(box).toContainText("Python");
+  await expect(box.getByTestId("book-code-out")).toContainText("30.0");
+  const fit = await box.evaluate((e) => {
+    const pre = e.querySelector("pre")!;
+    return { over: pre.scrollWidth - pre.clientWidth, right: e.getBoundingClientRect().right };
+  });
+  expect(fit.over).toBeLessThanOrEqual(1);
+  expect(fit.right).toBeLessThanOrEqual(390);
+  const btn = box.getByTestId("book-code-copy");
+  const r = (await btn.boundingBox())!;
+  expect(r.width).toBeGreaterThanOrEqual(44);
+  expect(r.height).toBeGreaterThanOrEqual(44);
+  await btn.click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+  await expect(btn).toHaveText("コピーした");
+  await page.waitForTimeout(3000);
+  await expect(btn).toHaveText("コピーした");
+});

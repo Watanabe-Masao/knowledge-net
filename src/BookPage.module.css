@@ -421,3 +421,79 @@
   background: var(--accent-line);
   border-radius: 4px;
 }
+
+/* コピーして動く式・コード（stats2-course の issue 760）。字は本文の1段下（--fs-small）の等幅。行は折り返し、横に送らない */
+.code {
+  margin: 0;
+  border-radius: var(--r-m);
+  box-shadow: 0 0 0 1px var(--line);
+  background: var(--surface);
+  overflow: hidden;
+}
+.codeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: var(--sp-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--fs-tag);
+  font-weight: 600;
+}
+.codeCopy {
+  all: unset;
+  box-sizing: border-box;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+/* 押す所は 44px、見える形は本文の「単元で解く」などと同じ線の丸（押せる見た目：原則 12） */
+.codeCopyPill {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.codeCopy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.codeBody {
+  margin: 0;
+  padding: var(--sp-3);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-autospace: no-autospace; /* コードの中に空きを足さない（見た目と写した文字を同じにする） */
+}
+.codeOut {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: var(--sp-3);
+  font-size: var(--fs-small);
+}
+.codeOutHead {
+  flex: none;
+  color: var(--ink-2);
+}
+.codeOutBody {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.codeMsg {
+  margin: 0;
+  padding: 0 var(--sp-3) var(--sp-2);
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}

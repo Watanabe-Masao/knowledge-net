@@ -491,6 +491,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
   if (b.t === "fig") return <Figure src={b.src} dark={b.dark} caption={b.caption} id={b.id} w={b.w} h={b.h} />;
   if (b.t === "lab") return <Lab name={b.name} url={b.url} task={b.task} />;
   if (b.t === "problem") return null;
+  if (b.t === "code") return <Code lang={b.lang} code={b.code} out={b.out} />;
   if (b.kind === "toggle")
     return (
       <details className={st.toggle} data-testid="book-toggle">
@@ -662,6 +663,52 @@ function Figure({
 }
 
 /** ラボは押したときに開く（全画面。閉じると同じ所に戻る）。開かなくても本文は読める */
+// ---- コピーして動く式・コード（stats2-course の issue 760。渡辺さん 2026-12-09「コピペで動く数式やコードが参考にあれば助かる」） ----
+const LANG: Record<string, string> = { excel: "Excel", r: "R", python: "Python" };
+
+/** 式・コードの塊。行は画面の幅で折り返す（横に送らない：指で動かす面を増やさない。原則 2・13）。
+ *  コピーは押したときだけ。結果の文は押した後もそのまま残す（時間で戻さない：原則 1）。結果（out）はコピーに含めない */
+function Code({ lang, code, out }: { lang: string; code: string; out?: string }) {
+  const [msg, setMsg] = useState("");
+  return (
+    <figure className={st.code} data-testid="book-code">
+      <figcaption className={st.codeHead}>
+        <span>{LANG[lang] ?? lang}</span>
+        <button
+          type="button"
+          className={st.codeCopy}
+          data-testid="book-code-copy"
+          aria-label={`${LANG[lang] ?? lang}をコピー`}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(code);
+              setMsg("コピーした");
+            } catch {
+              setMsg("コピーできなかった。長押しで選んでコピーできる");
+            }
+          }}
+        >
+          <span className={st.codeCopyPill}>{msg === "コピーした" ? "コピーした" : "コピー"}</span>
+        </button>
+      </figcaption>
+      <pre className={st.codeBody}>
+        <code>{code}</code>
+      </pre>
+      {out && (
+        <p className={st.codeOut} data-testid="book-code-out">
+          <span className={st.codeOutHead}>結果</span>
+          <span className={st.codeOutBody}>{out}</span>
+        </p>
+      )}
+      {msg && msg !== "コピーした" && (
+        <p className={st.codeMsg} role="status">
+          {msg}
+        </p>
+      )}
+    </figure>
+  );
+}
+
 function Lab({ name, url, task }: { name?: string; url: string; task?: string }) {
   return (
     <div className={st.labCard} data-testid="book-lab">
