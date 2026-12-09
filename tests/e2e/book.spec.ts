@@ -738,14 +738,14 @@ test("教科書：はみ出す式だけに右の続きの印が付き、端ま�
 //   「語を出す隠すは上か下の帯に」。押すと出て、画面の外へ出たら戻る（「隠れて現れてまた隠れる速度が早すぎる。時間ではなくて
 //   画面外から出たら隠れるにしませんか」。前は押している間だけ出した）。
 // 想定する故障：ふだんから隠れている（初めて読めない）・隠しても字が見える・一部の囲みだけ隠れる・押しても出ない・時間で戻る・
-//   画面の外へ出ても戻らない・もう一度押しても隠れない・
+//   画面の縁にかかっても戻らない（外へ出てから戻ると、戻るところが見えない）・縁にかかったまま押すとすぐ戻る・もう一度押しても隠れない・
 //   読み込み直すと忘れる（原則 3）・押す所が 44px より小さい（原則 6）・帯が本文に重なる（原則 20）。
 // 見つけ方：390px で、太字の字の色（透明か）を画面の上で測る。押す前・隠した後・押した後・3秒後・もう一度押した後・
 //   ほかの節へ送って戻った後・読み込み直した後。
 //   帯の上端が本文の枠の下端より下にあるか。
 // 検出の確かめ（2026-12-09）：.recall b:not([data-shown]) の規則を外すと「隠すと字が透明」で落ち、IntersectionObserver で
-//   見張らないと「画面の外へ出たら隠す」で落ち、sessionStorage に書かないと「読み込み直しても隠れたまま」で落ちることを見た
-test("教科書：下の帯の「語を隠す」で章の定義の語が帯になり、押すと出て、画面の外へ出たら戻る。読み込み直しても同じ", async ({
+//   見張らないと「縁に半分かかったら隠す」で落ち、whole（一度全部見えたか）を見ないと「縁にかかったまま押しても」で落ち、sessionStorage に書かないと「読み込み直しても隠れたまま」で落ちることを見た
+test("教科書：下の帯の「語を隠す」で章の定義の語が帯になり、押すと出て、送って縁にかかったらすっと戻る。読み込み直しても同じ", async ({
   page,
 }) => {
   await serve(page);
@@ -782,11 +782,26 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
   await expect.poll(color).toBe(clear);
   await w.click();
   await expect.poll(color).not.toBe(clear);
-  // 画面の外へ出たら隠す（「時間ではなくて画面外から出たら隠れる」）。戻ってくると隠れている
-  await page.getByTestId("book-s-median").scrollIntoViewIfNeeded();
-  await page.getByTestId("book-s-quantile").scrollIntoViewIfNeeded();
-  await w.scrollIntoViewIfNeeded();
+  // 送って、本文の面の上の縁に語が半分かかったら、まだ見えている所で隠す（「画面の端でスッと隠れる」）
+  const edge = (frac: number) =>
+    w.evaluate((e, f) => {
+      let r = e.parentElement!;
+      while (!/(auto|scroll)/.test(getComputedStyle(r).overflowY)) r = r.parentElement!;
+      const a = e.getBoundingClientRect(),
+        top = r.getBoundingClientRect().top;
+      r.scrollTop += a.top - top + a.height * f;
+    }, frac);
+  await edge(-1); // 縁から語1つ分下（全部見えている）
+  await page.waitForTimeout(300);
+  expect(await color()).not.toBe(clear);
+  await edge(0.5);
   await expect.poll(color).toBe(clear);
+  // 縁にかかったまま押して出しても、すぐには隠さない（一度全部見えてから縁にかかったときに隠す）
+  await w.click({ position: { x: 4, y: (await w.boundingBox())!.height - 2 } });
+  await page.waitForTimeout(500);
+  expect(await color()).not.toBe(clear);
+  // 戻すときは字と帯が --dur で入れ替わる（動きを減らす設定ではすぐ）
+  expect(await w.evaluate((e) => getComputedStyle(e).transitionProperty)).toContain("color");
   await page.reload();
   await expect(page.getByTestId("book-recall")).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await colors()).every((c) => c === clear)).toBe(true);

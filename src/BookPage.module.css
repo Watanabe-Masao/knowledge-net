@@ -414,12 +414,21 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* 隠した語：字を透明にして帯にする（読み上げでは読める）。押すと出て、画面の外へ出たら戻る。長押しで文字の選択やメニューを出さない */
+/* 隠した語：字を透明にして帯にする（読み上げでは読める）。押すと出て、送って縁にかかったら戻る。出る・戻るは字と帯が --dur で
+   入れ替わる（何が変わったかを見せる1つの動き：原則 10。動きを減らす設定では入れ替えるだけ）。長押しで文字の選択やメニューを出さない */
 .recall b {
+  transition:
+    color var(--dur) ease,
+    background-color var(--dur) ease;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .recall b {
+    transition: none;
+  }
 }
 .recall b:not([data-shown]) {
   color: transparent;
