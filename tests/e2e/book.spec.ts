@@ -784,10 +784,10 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
 });
 
 // 確かめる対象：コピーして動く式・コード（stats2-course の issue 760。渡辺さん 2026-12-09「コピペで動く数式やコードが参考にあれば助かる」）。
-// 想定する故障：折りたたみの中で段落と塊がくっつく・写した文字が表示と違う（結果の行や名前まで写る・空白を足す）・長い行が画面の外へはみ出す（横に送る面が増える）・
+// 想定する故障：折りたたみの中で段落と塊がくっつく・写した文字が表示と違う（名前まで写る・空白を足す）・長い行が画面の外へはみ出す（横に送る面が増える）・
 //   コピーの押す所が 44px より小さい（原則 6）・押した後の「コピーした」が時間で消える（原則 1）・写せないときに次の手がない。
 // 見つけ方：390px で、見本の 8.5 の折りたたみに code の部品を足し（page.route で書き換え）、クリップボードの中身・塊の幅・押す所の大きさを測る。
-// 検出の確かめ（2026-12-09）：writeText に out も足すと「写した文字が code と同じ」で落ち、.codeBody の white-space を pre にすると
+// 検出の確かめ（2026-12-09）：writeText に別の文字を足すと「写した文字が code と同じ」で落ち、.codeBody の white-space を pre にすると
 //   「はみ出さない」で落ち、コピーした後に setTimeout で表示を戻すと「時間がたってもそのまま」で落ち、.toggleBody の gap を外すと「前の段落との間」で落ちることを見た
 test("教科書：コードの塊は折り返して画面の中に収まり、コピーは code だけを写し、写した印は時間で消えない", async ({
   page,
@@ -806,7 +806,7 @@ test("教科書：コードの塊は折り返して画面の中に収まり、�
     title: "コードで確かめる",
     blocks: [
       { t: "md", md: "前の段落" },
-      { t: "code", lang: "python", code, out: "30.0" },
+      { t: "code", lang: "python", code },
     ],
   });
   await serve(page, book);
@@ -817,7 +817,6 @@ test("教科書：コードの塊は折り返して画面の中に収まり、�
   const box = tog.getByTestId("book-code");
   await expect(box).toBeVisible();
   await expect(box).toContainText("Python");
-  await expect(box.getByTestId("book-code-out")).toContainText("30.0");
   const fit = await box.evaluate((e) => {
     const pre = e.querySelector("pre")!;
     return { over: pre.scrollWidth - pre.clientWidth, right: e.getBoundingClientRect().right };

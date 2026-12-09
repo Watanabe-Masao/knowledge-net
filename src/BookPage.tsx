@@ -491,7 +491,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
   if (b.t === "fig") return <Figure src={b.src} dark={b.dark} caption={b.caption} id={b.id} w={b.w} h={b.h} />;
   if (b.t === "lab") return <Lab name={b.name} url={b.url} task={b.task} />;
   if (b.t === "problem") return null;
-  if (b.t === "code") return <Code lang={b.lang} code={b.code} out={b.out} />;
+  if (b.t === "code") return <Code lang={b.lang} code={b.code} />;
   if (b.kind === "toggle")
     return (
       <details className={st.toggle} data-testid="book-toggle">
@@ -669,8 +669,9 @@ function Figure({
 const LANG: Record<string, string> = { excel: "Excel", r: "R", python: "Python" };
 
 /** 式・コードの塊。行は画面の幅で折り返す（横に送らない：指で動かす面を増やさない。原則 2・13）。
- *  コピーは押したときだけ。結果の文は押した後もそのまま残す（時間で戻さない：原則 1）。結果（out）はコピーに含めない */
-function Code({ lang, code, out }: { lang: string; code: string; out?: string }) {
+ *  コピーは押したときだけ。結果の文は押した後もそのまま残す（時間で戻さない：原則 1）。
+ *  動かした結果は塊ごとに出さない（どれも同じ値になるのが前提なので、本文で1回言う。渡辺さん 2026-12-09） */
+function Code({ lang, code }: { lang: string; code: string }) {
   const [msg, setMsg] = useState("");
   return (
     <figure className={st.code} data-testid="book-code">
@@ -696,12 +697,6 @@ function Code({ lang, code, out }: { lang: string; code: string; out?: string })
       <pre className={st.codeBody}>
         <code>{code}</code>
       </pre>
-      {out && (
-        <p className={st.codeOut} data-testid="book-code-out">
-          <span className={st.codeOutHead}>結果</span>
-          <span className={st.codeOutBody}>{out}</span>
-        </p>
-      )}
       {msg && msg !== "コピーした" && (
         <p className={st.codeMsg} role="status">
           {msg}

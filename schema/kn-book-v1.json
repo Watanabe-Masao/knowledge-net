@@ -110,8 +110,7 @@
           "properties": {
             "t": { "const": "code" },
             "lang": { "enum": ["excel", "r", "python"], "description": "どのソフトで動くか（画面は名前を添える）" },
-            "code": { "type": "string", "description": "そのままコピーして動く式・コード（改訂5。stats2-course の issue 760）" },
-            "out": { "type": "string", "description": "動かしたときの結果（コピーに含めない。教材の build が実際の値と照らす）" }
+            "code": { "type": "string", "description": "そのままコピーして動く式・コード（改訂5。stats2-course の issue 760）" }
           }
         }
       ]

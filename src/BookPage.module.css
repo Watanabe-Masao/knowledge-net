@@ -479,23 +479,6 @@
   overflow-wrap: anywhere;
   text-autospace: no-autospace; /* コードの中に空きを足さない（見た目と写した文字を同じにする） */
 }
-.codeOut {
-  margin: 0;
-  padding: var(--sp-2) var(--sp-3);
-  border-top: 1px solid var(--line);
-  display: flex;
-  gap: var(--sp-3);
-  font-size: var(--fs-small);
-}
-.codeOutHead {
-  flex: none;
-  color: var(--ink-2);
-}
-.codeOutBody {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .codeMsg {
   margin: 0;
   padding: 0 var(--sp-3) var(--sp-2);
