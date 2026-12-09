@@ -496,7 +496,9 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
     return (
       <details className={st.toggle} data-testid="book-toggle">
         <summary>{b.title || "開いて読む"}</summary>
-        <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
+        <div className={st.toggleBody}>
+          <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
+        </div>
       </details>
     );
   if (b.kind === "def") return <DefBox b={b} practice={practice} onUnit={onUnit} />;

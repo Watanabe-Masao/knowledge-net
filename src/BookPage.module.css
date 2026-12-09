@@ -183,6 +183,11 @@
 .toggle[open] {
   padding-bottom: var(--sp-3);
 }
+/* 折りたたみの中も、段落・囲み・図の間を本文と同じ節の間隔で区切る（前は間がなく、段落どうしとコードの塊がくっついた。issue 760） */
+.toggleBody {
+  display: grid;
+  gap: var(--sp-3);
+}
 .figure {
   margin: 0;
   display: grid;
