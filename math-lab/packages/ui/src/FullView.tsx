@@ -18,9 +18,11 @@ type Props = {
   onBack?: () => void;
   /** 開く動きを出さない（寄り道から戻って同じ面を出し直すとき。開き直したように見せない。原則 11） */
   still?: boolean;
+  /** 下の帯（学ぶ操作。画面の原則 17）。本文の下に並べ、本文には重ねない（原則 20） */
+  footer?: ReactNode;
 };
 
-export function FullView({ title, label, onClose, children, aside, onBack, still }: Props) {
+export function FullView({ title, label, onClose, children, aside, onBack, still, footer }: Props) {
   const [closing, setClosing] = useState(false);
   useEscapeLayer(() => close()); // Esc はいちばん上の面だけ（layers.ts）
   const close = () => {
@@ -68,6 +70,11 @@ export function FullView({ title, label, onClose, children, aside, onBack, still
         <div className={s.aside}>{aside}</div>
       </header>
       <div className={s.body}>{children}</div>
+      {footer && (
+        <footer className={s.foot} data-testid="fullview-foot">
+          {footer}
+        </footer>
+      )}
     </div>,
     document.body,
   );

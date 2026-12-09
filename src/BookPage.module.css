@@ -379,36 +379,37 @@
   outline-offset: -2px;
 }
 
-/* 定義の囲みの「語を隠す」（stats2-course の issue 763）。見出しの行の右。押す所は 44px（画面の原則 6） */
-.defHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: -10px 0 -10px; /* 押す所の高さ（44px）で見出しの行が太らないよう、上下を囲みの余白に重ねる */
-}
+/* 下の帯の「語を隠す」（stats2-course の issue 763）。押す所は 44px（画面の原則 6）。押している間は淡い地（状態を色と文字の両方で） */
 .recallBtn {
   all: unset;
   box-sizing: border-box;
   min-height: var(--tap);
-  padding: 0 4px 0 12px;
+  padding: 0 18px;
   display: inline-flex;
   align-items: center;
-  color: var(--ink-2);
-  font-size: var(--fs-tag);
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-size: var(--fs-small);
   cursor: pointer;
+}
+.recallBtn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-line);
 }
 .recallBtn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* 隠した語：字を透明にして帯にする（読み上げでは読める）。押すとその語だけ出る */
+/* 隠した語：字を透明にして帯にする（読み上げでは読める）。押している間だけ出る。長押しで文字の選択やメニューを出さない */
+.recall b {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
 .recall b:not([data-shown]) {
   color: transparent;
   background: var(--accent-line);
   border-radius: 4px;
-  cursor: pointer;
-}
-.recall b[data-shown] {
-  cursor: pointer;
 }

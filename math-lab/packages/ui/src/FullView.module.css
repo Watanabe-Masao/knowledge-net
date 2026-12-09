@@ -79,3 +79,14 @@
   border: 0;
   background: var(--bg);
 }
+
+/* 下の帯（学ぶ操作。画面の原則 17）。本文の下に並べる（重ねない。原則 20）。iPhone の下の縁（ホームの印）の分を空ける */
+.foot {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-4) calc(var(--sp-1) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
