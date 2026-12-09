@@ -183,6 +183,11 @@
 .toggle[open] {
   padding-bottom: var(--sp-3);
 }
+/* 折りたたみの中も、段落・囲み・図の間を本文と同じ節の間隔で区切る（前は間がなく、段落どうしとコードの塊がくっついた。issue 760） */
+.toggleBody {
+  display: grid;
+  gap: var(--sp-3);
+}
 .figure {
   margin: 0;
   display: grid;
@@ -420,4 +425,97 @@
   color: transparent;
   background: var(--accent-line);
   border-radius: 4px;
+}
+
+/* コピーして動く式・コード（stats2-course の issue 760）。字は本文の1段下（--fs-small）の等幅。行は折り返し、横に送らない */
+.code {
+  margin: 0;
+  border-radius: var(--r-m);
+  box-shadow: 0 0 0 1px var(--line);
+  background: var(--surface);
+  overflow: hidden;
+}
+.codeHead {
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.codeHead::-webkit-details-marker {
+  display: none;
+}
+/* 開く印は本文の折りたたみと同じ線の印（同じものは同じ見た目：原則 4） */
+.codeHead::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 0 1px;
+  border-right: 1.5px solid var(--ink-2);
+  border-bottom: 1.5px solid var(--ink-2);
+  transform: rotate(-45deg);
+  transition: transform var(--dur) ease;
+}
+.code[open] .codeHead::before {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .codeHead::before {
+    transition: none;
+  }
+}
+.codeHead:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.codeBar {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+}
+.codeCopy {
+  all: unset;
+  box-sizing: border-box;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+/* 押す所は 44px、見える形は本文の「単元で解く」などと同じ線の丸（押せる見た目：原則 12） */
+.codeCopyPill {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.codeCopy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.codeBody {
+  margin: 0;
+  padding: 0 var(--sp-3) var(--sp-3);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-autospace: no-autospace; /* コードの中に空きを足さない（見た目と写した文字を同じにする） */
+}
+.codeMsg {
+  margin: 0;
+  padding: 0 var(--sp-3) var(--sp-2);
+  color: var(--ink-2);
+  font-size: var(--fs-small);
 }
