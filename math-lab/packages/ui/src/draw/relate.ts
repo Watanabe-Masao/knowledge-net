@@ -188,6 +188,10 @@ export type LineSpec = {
   ma?: number;
   /** 縦の下端を0にする */
   zero?: boolean;
+  /** 縦の上端（2つの図の目盛りをそろえるとき。値がこれを超えるなら値に合わせる。stats2-course の issue 780） */
+  max?: number;
+  /** 基準の値の横の点線（指数の 100 など。線の左端にその値を書く） */
+  ref?: number;
   title?: string;
   note?: string;
 };
@@ -204,7 +208,8 @@ export function drawLine(sp: LineSpec, theme: Theme = "file"): string {
     const r = Number(((g - 1) * 100).toFixed(2));
     const rate = (r > 0 ? "＋" : r < 0 ? "−" : "") + num(Math.abs(r));
     extra.push({
-      label: `毎期 ${num(Number(g.toFixed(4)))}倍（${rate}%）の線（倍率の幾何平均）`,
+      // 倍率は小数第4位まで（num は第3位までなので使わない。本文の 1.0607 と同じ桁。stats2-course の issue 780 の R6-22）
+      label: `毎期 ${g.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")}倍（${rate}%）の線（倍率の幾何平均）`,
       values: Array.from({ length: m + 1 }, (_, i) => first[0]! * g ** i),
       dash: "6 4",
     });
@@ -226,12 +231,13 @@ export function drawLine(sp: LineSpec, theme: Theme = "file"): string {
   }
   const all = [...series, ...extra];
   const allv = all.flatMap((s) => s.values).filter(Number.isFinite);
+  if (sp.ref !== undefined) allv.push(sp.ref);
   let lo = Math.min(...allv),
     hi = Math.max(...allv);
   if (sp.zero) lo = 0;
   const pad = (hi - lo) * 0.15 || 1;
   lo -= sp.zero ? 0 : pad;
-  hi += pad;
+  hi = sp.max !== undefined && sp.max >= hi ? sp.max : hi + pad;
   let y = 8;
   if (sp.title) y = c.para(8, 22, sp.title, 344, 13.5, "ink", "bold") - 8;
   const top = y + 22,
@@ -240,6 +246,10 @@ export function drawLine(sp: LineSpec, theme: Theme = "file"): string {
   const X = (i: number) => 30 + (i * (W - 60)) / Math.max(1, n - 1);
   const Y = (v: number) => base - ((v - lo) / (hi - lo)) * (base - top);
   c.line(16, base, W - 16, base, "ink-2", 1);
+  if (sp.ref !== undefined) {
+    c.line(16, Y(sp.ref), W - 16, Y(sp.ref), "ink-2", 1, "3 3");
+    c.text(16, Y(sp.ref) - 4, num(sp.ref), 11, "ink-2", "start");
+  }
   const colors = ["data-1", "data-hi", "data-2"];
   // 値の字の位置：ふだんは点の上。同じ時点のほかの線の点が上に近く（18px 以内）にあって字が重なるときだけ、低い方の点の字を下に出す。
   // 下に横軸の名前があって入らないときは上のまま（移動平均の図の 39 と 38。前は低い方を必ず下にして横軸の字に重なった：FIG-U31-error）
