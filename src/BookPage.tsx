@@ -559,8 +559,9 @@ function hasDefWords(ch: BookChapter): boolean {
 
 /** 定義の囲み。隠しているときは、定義される語（囲みの中の太字）を帯にし、押すと出す（思い出す練習。stats2-course の
  *  issue 763。渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」）。
- *  出した語は、画面の外へ出たら隠す（渡辺さん 2026-12-09「隠れて現れてまた隠れる速度が早すぎる。時間ではなくて画面外から出たら
- *  隠れるにしませんか」。前は押している間だけ出した）。見えていない所で戻すので、触っていない間に見えている画面は変わらない（原則 1）。
+ *  出した語は、送って画面の縁にかかったら、すっと隠す（渡辺さん 2026-12-09「時間ではなくて画面外から出たら隠れる」
+ *  「画面の端でスッと隠れるちょっとした気持ちがいいエフェクト」。前は押している間だけ出した）。送る指の動きで戻るので、
+ *  触っていない間に画面は変わらない（原則 1）。
  *  もう一度押すと、その場で隠す。ふだんは出しておく（初めて読むときに定義が読めないと困る）。隠した語も読み上げでは読める */
 function DefBox({
   b,
@@ -576,13 +577,25 @@ function DefBox({
   const seen = useRef<IntersectionObserver | null>(null);
   useEffect(() => {
     if (!hidden) return;
-    const io = new IntersectionObserver((es) => {
-      for (const e of es)
-        if (!e.isIntersecting) {
-          e.target.removeAttribute("data-shown");
-          io.unobserve(e.target);
+    // 端は、本文を送る面の縁（上の帯の下・下の帯の上）。語が縁にかかった所で、すっと帯に戻す（渡辺さん 2026-12-09
+    // 「語は画面の端でスッと隠れるちょっとした気持ちがいいエフェクト欲しい」。画面の外で戻すと、戻ったところが見えない）。
+    // 出したときに縁にかかっていた語は、一度全部が見えてから縁にかかったときに戻す（押した直後に戻さない）
+    let root: HTMLElement | null = box.current?.parentElement ?? null;
+    while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+    const whole = new WeakSet<Element>();
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          if (e.intersectionRatio >= 0.99) whole.add(e.target);
+          else if (!e.isIntersecting || whole.has(e.target)) {
+            e.target.removeAttribute("data-shown");
+            io.unobserve(e.target);
+            whole.delete(e.target);
+          }
         }
-    });
+      },
+      { root, threshold: [0, 0.99] },
+    );
     seen.current = io;
     return () => {
       io.disconnect();
