@@ -784,12 +784,13 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
 });
 
 // 確かめる対象：コピーして動く式・コード（stats2-course の issue 760。渡辺さん 2026-12-09「コピペで動く数式やコードが参考にあれば助かる」）。
-// 想定する故障：折りたたみの中で段落と塊がくっつく・写した文字が表示と違う（名前まで写る・空白を足す）・長い行が画面の外へはみ出す（横に送る面が増える）・
+// 想定する故障：初めから開いている（要らない人にもコードが並ぶ）・折りたたみの中で段落と塊がくっつく・写した文字が表示と違う（名前まで写る・空白を足す）・長い行が画面の外へはみ出す（横に送る面が増える）・
 //   コピーの押す所が 44px より小さい（原則 6）・押した後の「コピーした」が時間で消える（原則 1）・写せないときに次の手がない。
 // 見つけ方：390px で、見本の 8.5 の折りたたみに code の部品を足し（page.route で書き換え）、クリップボードの中身・塊の幅・押す所の大きさを測る。
 // 検出の確かめ（2026-12-09）：writeText に別の文字を足すと「写した文字が code と同じ」で落ち、.codeBody の white-space を pre にすると
-//   「はみ出さない」で落ち、コピーした後に setTimeout で表示を戻すと「時間がたってもそのまま」で落ち、.toggleBody の gap を外すと「前の段落との間」で落ちることを見た
-test("教科書：コードの塊は折り返して画面の中に収まり、コピーは code だけを写し、写した印は時間で消えない", async ({
+//   「はみ出さない」で落ち、コピーした後に setTimeout で表示を戻すと「時間がたってもそのまま」で落ち、.toggleBody の gap を外すと「前の段落との間」で落ち、
+//   塊を初めから開く（open）と「ふだんは閉じていて」で落ちることを見た
+test("教科書：コードの塊はふだん閉じていて、開くと折り返して画面の中に収まり、コピーは code だけを写し、写した印は時間で消えない", async ({
   page,
   context,
 }) => {
@@ -813,9 +814,16 @@ test("教科書：コードの塊は折り返して画面の中に収まり、�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08&bs=s-quantile`);
   const tog = page.getByTestId("book-s-quantile").getByTestId("book-toggle").last();
-  await tog.locator("summary").click();
+  await tog.locator(":scope > summary").click();
   const box = tog.getByTestId("book-code");
   await expect(box).toBeVisible();
+  // ふだんは閉じていて、コードは見えない。名前を押すと開く（渡辺さん 2026-12-09「必要な人だけ見れるように隠しておく」）
+  await expect(box).not.toHaveAttribute("open", "");
+  await expect(box.locator("pre")).toBeHidden();
+  const head = (await box.locator(":scope > summary").boundingBox())!;
+  expect(head.height).toBeGreaterThanOrEqual(44);
+  await box.locator(":scope > summary").click();
+  await expect(box.locator("pre")).toBeVisible();
   await expect(box).toContainText("Python");
   const fit = await box.evaluate((e) => {
     const pre = e.querySelector("pre")!;
