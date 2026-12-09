@@ -362,7 +362,9 @@ function Chapter({
             {s.lead && <p className={st.lead}>{s.lead}</p>}
             {/* 保存する式の名前の手掛かり（代表値_8.2_式1.png。レビュー v0.5 の小さな気配り 1） */}
             <FormulaName.Provider value={{ base: `${ch.title}_${s.no ?? i + 1}`, n: { count: 0 } }}>
-              <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+              <SecWords.Provider value={defWordsOf(s.blocks)}>
+                <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+              </SecWords.Provider>
             </FormulaName.Provider>
             <SectionFormulas
               items={inlineTexOf(mdsOf(s.blocks))}
@@ -523,6 +525,21 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
 
 /** 定義の語を隠しているか（下の帯の切り替え。章の全部の定義の囲みに効く） */
 const RecallCtx = createContext(false);
+/** 節の定義の囲みで定義される語（太字）。隠すときは、同じ節の表で、その語だけのセルも隠す（答えが近くの表に見えたままに
+ *  ならないように。渡辺さん 2026-12-09、5.2 の尺度の表で） */
+const SecWords = createContext<Set<string>>(new Set());
+const plainWord = (s: string) =>
+  s
+    .replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, "$1")
+    .replace(/\*\*/g, "")
+    .trim();
+function defWordsOf(blocks: BookBlock[], inDef = false, out = new Set<string>()): Set<string> {
+  for (const b of blocks) {
+    if (b.t === "box") defWordsOf(b.blocks, inDef || b.kind === "def", out);
+    else if (b.t === "md" && inDef) for (const m of b.md.matchAll(/\*\*([^*]+)\*\*/g)) out.add(plainWord(m[1]!));
+  }
+  return out;
+}
 const RECALL = "book-recall";
 
 /** 隠すかどうか。この端末のこの画面の間だけ覚える（読み込み直しても同じ。画面の原則 3）。覚えられなくても使える */
@@ -557,23 +574,9 @@ function hasDefWords(ch: BookChapter): boolean {
   return (ch.sections ?? []).some((s) => walk(s.blocks));
 }
 
-/** 定義の囲み。隠しているときは、定義される語（囲みの中の太字）を帯にし、押すと出す（思い出す練習。stats2-course の
- *  issue 763。渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」）。
- *  出した語は、送って画面の縁にかかったら、すっと隠す（渡辺さん 2026-12-09「時間ではなくて画面外から出たら隠れる」
- *  「画面の端でスッと隠れるちょっとした気持ちがいいエフェクト」。前は押している間だけ出した）。送る指の動きで戻るので、
- *  触っていない間に画面は変わらない（原則 1）。
- *  もう一度押すと、その場で隠す。ふだんは出しておく（初めて読むときに定義が読めないと困る）。隠した語も読み上げでは読める */
-function DefBox({
-  b,
-  practice,
-  onUnit,
-}: {
-  b: Extract<BookBlock, { blocks: BookBlock[] }>;
-  practice?: string;
-  onUnit: (id: string) => void;
-}) {
-  const hidden = useContext(RecallCtx);
-  const box = useRef<HTMLDivElement>(null);
+/** 隠した語を押して出し、送って縁にかかったら戻す（定義の囲みと、同じ節の表の語で共通。stats2-course の issue 763） */
+function usePeek<T extends HTMLElement>(hidden: boolean, sel: string) {
+  const box = useRef<T>(null);
   const seen = useRef<IntersectionObserver | null>(null);
   useEffect(() => {
     if (!hidden) return;
@@ -600,12 +603,12 @@ function DefBox({
     return () => {
       io.disconnect();
       seen.current = null;
-      box.current?.querySelectorAll("b[data-shown]").forEach((e) => e.removeAttribute("data-shown"));
+      box.current?.querySelectorAll("[data-shown]").forEach((e) => e.removeAttribute("data-shown"));
     };
   }, [hidden]);
   const peek = (e: React.MouseEvent) => {
     if (!hidden) return;
-    const w = (e.target as HTMLElement).closest("b");
+    const w = (e.target as HTMLElement).closest(sel);
     if (!w || !box.current?.contains(w)) return;
     if (w.hasAttribute("data-shown")) {
       w.removeAttribute("data-shown");
@@ -615,6 +618,26 @@ function DefBox({
       seen.current?.observe(w);
     }
   };
+  return { box, peek };
+}
+
+/** 定義の囲み。隠しているときは、定義される語（囲みの中の太字）を帯にし、押すと出す（思い出す練習。stats2-course の
+ *  issue 763。渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」）。
+ *  出した語は、送って画面の縁にかかったら、すっと隠す（渡辺さん 2026-12-09「時間ではなくて画面外から出たら隠れる」
+ *  「画面の端でスッと隠れるちょっとした気持ちがいいエフェクト」。前は押している間だけ出した）。送る指の動きで戻るので、
+ *  触っていない間に画面は変わらない（原則 1）。
+ *  もう一度押すと、その場で隠す。ふだんは出しておく（初めて読むときに定義が読めないと困る）。隠した語も読み上げでは読める */
+function DefBox({
+  b,
+  practice,
+  onUnit,
+}: {
+  b: Extract<BookBlock, { blocks: BookBlock[] }>;
+  practice?: string;
+  onUnit: (id: string) => void;
+}) {
+  const hidden = useContext(RecallCtx);
+  const { box, peek } = usePeek<HTMLDivElement>(hidden, "b");
   return (
     <div
       ref={box}
@@ -625,7 +648,14 @@ function DefBox({
     >
       <p className={st.boxHead}>
         {BOX.def}
-        {b.title && b.title !== BOX.def && <span className={st.boxTitle}>{b.title}</span>}
+        {b.title &&
+          b.title !== BOX.def &&
+          // 題が定義される語そのもの（「尺度」など）なら、隠すときは題も帯にする（題に答えが見えたままにならない）
+          (hidden && defWordsOf([b]).has(plainWord(b.title)) ? (
+            <b className={st.boxTitle}>{b.title}</b>
+          ) : (
+            <span className={st.boxTitle}>{b.title}</span>
+          ))}
       </p>
       <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
     </div>
@@ -807,32 +837,7 @@ function Md({ text }: { text: string }) {
         if (!cells.every((c) => /^:?-+:?$/.test(c))) rows.push(cells);
         i++;
       }
-      out.push(
-        <div key={i} className={st.tableWrap}>
-          <table className={st.table}>
-            <thead>
-              <tr>
-                {rows[0]!.map((c, k) => (
-                  <th key={k}>
-                    <Inline text={c} />
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice(1).map((r, k) => (
-                <tr key={k}>
-                  {r.map((c, m) => (
-                    <td key={m}>
-                      <Inline text={c} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>,
-      );
+      out.push(<MdTable key={i} rows={rows} />);
       continue;
     }
     const ol = /^\d+\.\s/.test(l),
@@ -863,6 +868,54 @@ function Md({ text }: { text: string }) {
     i++;
   }
   return <>{out}</>;
+}
+
+/** 本文の表。隠すときは、同じ節で定義される語だけのセルを帯にする（押すと出る。定義の囲みと同じ働き） */
+function MdTable({ rows }: { rows: string[][] }) {
+  const hidden = useContext(RecallCtx);
+  const words = useContext(SecWords);
+  const { box, peek } = usePeek<HTMLDivElement>(hidden, "[data-word]");
+  const cell = (c: string) =>
+    hidden && words.has(plainWord(c)) ? (
+      <span data-word="">
+        <Inline text={c} />
+      </span>
+    ) : (
+      <Inline text={c} />
+    );
+  return (
+    <div
+      ref={box}
+      className={`${st.tableWrap} ${hidden ? st.recallWords : ""}`}
+      // 隠した語のセルを押したときは、語の説明（語のリンク）より先に受けて、出す・隠すだけにする
+      onClickCapture={(e) => {
+        if (!hidden || !(e.target as HTMLElement).closest("[data-word]")) return;
+        e.stopPropagation();
+        e.preventDefault();
+        peek(e);
+      }}
+      data-testid="book-table"
+    >
+      <table className={st.table}>
+        <thead>
+          <tr>
+            {rows[0]!.map((c, k) => (
+              <th key={k}>{cell(c)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.slice(1).map((r, k) => (
+            <tr key={k}>
+              {r.map((c, m) => (
+                <td key={m}>{cell(c)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 function Inline({ text }: { text: string }) {
