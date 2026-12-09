@@ -414,9 +414,10 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* 隠した語：字を透明にして帯にする（読み上げでは読める）。押すと出て、送って縁にかかったら戻る。出る・戻るは字と帯が --dur で
+/* 隠した語（定義の囲みの太字と、同じ節の表でその語だけのセル。.recallWords は表の側）：字を透明にして帯にする（読み上げでは読める）。押すと出て、送って縁にかかったら戻る。出る・戻るは字と帯が --dur で
    入れ替わる（何が変わったかを見せる1つの動き：原則 10。動きを減らす設定では入れ替えるだけ）。長押しで文字の選択やメニューを出さない */
-.recall b {
+.recall b,
+.recallWords [data-word] {
   transition:
     color var(--dur) ease,
     background-color var(--dur) ease;
@@ -426,11 +427,17 @@
   cursor: pointer;
 }
 @media (prefers-reduced-motion: reduce) {
-  .recall b {
+  .recall b,
+  .recallWords [data-word] {
     transition: none;
   }
 }
-.recall b:not([data-shown]) {
+/* 表のセルの語が語のリンク（波線）なら、波線も隠す（帯だけを見せる） */
+.recallWords [data-word]:not([data-shown]) > * {
+  visibility: hidden;
+}
+.recall b:not([data-shown]),
+.recallWords [data-word]:not([data-shown]) {
   color: transparent;
   background: var(--accent-line);
   border-radius: 4px;

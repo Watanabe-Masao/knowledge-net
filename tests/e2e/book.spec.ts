@@ -737,14 +737,15 @@ test("教科書：はみ出す式だけに右の続きの印が付き、端ま�
 // 確かめる対象：下の帯の「語を隠す」（stats2-course の issue 763。渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」
 //   「語を出す隠すは上か下の帯に」。押すと出て、画面の外へ出たら戻る（「隠れて現れてまた隠れる速度が早すぎる。時間ではなくて
 //   画面外から出たら隠れるにしませんか」。前は押している間だけ出した）。
-// 想定する故障：ふだんから隠れている（初めて読めない）・隠しても字が見える・一部の囲みだけ隠れる・押しても出ない・時間で戻る・
+// 想定する故障：ふだんから隠れている（初めて読めない）・隠しても字が見える・同じ節の表に答えが見えたまま・表の語を押すと語の説明が開く・一部の囲みだけ隠れる・押しても出ない・時間で戻る・
 //   画面の縁にかかっても戻らない（外へ出てから戻ると、戻るところが見えない）・縁にかかったまま押すとすぐ戻る・もう一度押しても隠れない・
 //   読み込み直すと忘れる（原則 3）・押す所が 44px より小さい（原則 6）・帯が本文に重なる（原則 20）。
 // 見つけ方：390px で、太字の字の色（透明か）を画面の上で測る。押す前・隠した後・押した後・3秒後・もう一度押した後・
 //   ほかの節へ送って戻った後・読み込み直した後。
 //   帯の上端が本文の枠の下端より下にあるか。
 // 検出の確かめ（2026-12-09）：.recall b:not([data-shown]) の規則を外すと「隠すと字が透明」で落ち、IntersectionObserver で
-//   見張らないと「縁に半分かかったら隠す」で落ち、whole（一度全部見えたか）を見ないと「縁にかかったまま押しても」で落ち、sessionStorage に書かないと「読み込み直しても隠れたまま」で落ちることを見た
+//   見張らないと「縁に半分かかったら隠す」で落ち、whole（一度全部見えたか）を見ないと「縁にかかったまま押しても」で落ち、sessionStorage に書かないと「読み込み直しても隠れたまま」で落ちることを見た。表のセルを隠さないと
+//   「同じ節の表」で、押したときに語の説明より先に受けないと「語の説明は開かない」で落ちることを見た
 test("教科書：下の帯の「語を隠す」で章の定義の語が帯になり、押すと出て、送って縁にかかったらすっと戻る。読み込み直しても同じ", async ({
   page,
 }) => {
@@ -802,6 +803,28 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
   expect(await color()).not.toBe(clear);
   // 戻すときは字と帯が --dur で入れ替わる（動きを減らす設定ではすぐ）
   expect(await w.evaluate((e) => getComputedStyle(e).transitionProperty)).toContain("color");
+  // 同じ節の表で、その節で定義される語だけのセルも隠す（答えが近くの表に見えたままにならない。渡辺さん 2026-12-09、5.2 の尺度の表）。
+  // 8.3 の表の見出し「中央値」は隠れ、「平均」（8.2 で定義）は見えたまま。押すと出て、語の説明は開かない
+  const tbl = page.getByTestId("book-s-median").getByTestId("book-table").first();
+  const masked = tbl.locator("[data-word]");
+  await expect(masked).toHaveCount(1);
+  await expect(masked).toHaveText("中央値");
+  await masked.scrollIntoViewIfNeeded();
+  const mcolor = () => masked.evaluate((e) => getComputedStyle(e).color);
+  expect(await mcolor()).toBe(clear);
+  expect(
+    await tbl
+      .locator("th")
+      .nth(1)
+      .evaluate((e) => getComputedStyle(e).color),
+  ).not.toBe(clear);
+  await masked.click();
+  await expect.poll(mcolor).not.toBe(clear);
+  await expect(page.getByTestId("glance")).toHaveCount(0);
+  // 定義の囲みの題が定義される語そのもの（8.3「中央値」）なら、題も隠れる
+  const title = page.getByTestId("book-s-median").getByTestId("book-box-def").locator("b").first();
+  await expect(title).toHaveText("中央値");
+  expect(await title.evaluate((e) => getComputedStyle(e).color)).toBe(clear);
   await page.reload();
   await expect(page.getByTestId("book-recall")).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await colors()).every((c) => c === clear)).toBe(true);
