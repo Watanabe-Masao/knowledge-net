@@ -55,15 +55,18 @@
   gap: var(--sp-3);
   scroll-margin-top: 8px; /* 帯は本文の外（FullView の上）にあるので、見出しの上に少しだけ空ける */
 }
+/* 節の見出し：題は本文の2段上、番号は1段上（段の比 1.125。Adobe Spectrum の Major Second。stats2-course の issue 764。
+   渡辺さん 2026-12-09「8.3 の部分は 16.3px、見出し本体は 18.4、下を揃える」）。番号と題は文字の下（ベースライン）でそろえる */
 .h2 {
   margin: var(--sp-3) 0 0;
-  font-size: var(--fs-head);
+  font-size: calc(var(--fs-body) * 1.125 * 1.125);
   line-height: 1.5;
   display: flex;
   gap: 10px;
   align-items: baseline;
 }
 .secNo {
+  font-size: calc(var(--fs-body) * 1.125);
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
