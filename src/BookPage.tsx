@@ -6,7 +6,17 @@ import { useLayerHistory } from "./useLayerHistory";
 import BookToc from "./BookToc";
 import FormulaPress, { FormulaName, SectionFormulas, inlineTexOf } from "./FormulaPress";
 import TermWord, { BookNav, ChapterRef, PeekHint, TermNet } from "./TermWord";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import katex from "katex";
 import { FigImage, FullView, Lightbox, Muted } from "@math-lab/ui";
 import type { Book, BookBlock, BookChapter, Network } from "./data";
@@ -37,6 +47,9 @@ export default function BookPage(p: Props) {
   // 節の目次（横から開く試作。QD-04）
   const [tocOpen, setTocOpen] = useState(false);
   const tocBtn = useRef<HTMLButtonElement>(null);
+  // 定義の語を隠す（下の帯。章の全部の定義の囲みに効く。stats2-course の issue 763。渡辺さん 2026-12-09）
+  const [recall, setRecall] = useRecall();
+  const hasDef = !!ch && hasDefWords(ch);
   // 章の ← は、アプリの中で来た所（目次・単元のページ）へ履歴を戻る。面は閉じずに中身だけ替わる。共有の URL で直接開いた章は閉じる
   const inApp = !!(history.state as { app?: boolean } | null)?.app;
   const title = ch ? (
@@ -84,26 +97,41 @@ export default function BookPage(p: Props) {
           </button>
         ) : undefined
       }
+      footer={
+        hasDef ? (
+          <button
+            type="button"
+            className={st.recallBtn}
+            aria-pressed={recall}
+            onClick={() => setRecall(!recall)}
+            data-testid="book-recall"
+          >
+            {recall ? "語を出す" : "語を隠す"}
+          </button>
+        ) : undefined
+      }
     >
-      <TermNet.Provider value={p.net}>
-        {ch ? (
-          <Chapter
-            {...p}
-            ch={ch}
-            onActive={setActive}
-            active={active}
-            tocOpen={tocOpen}
-            onTocClose={(to) => {
-              setTocOpen(false);
-              if (!to) tocBtn.current?.focus({ preventScroll: true });
-            }}
-            // 「章の一覧へ」は前の画面へ戻るのではなく、章の一覧を開く（単元 U06 から入ると U06 へ戻った。レビュー v0.5 の V05-07）
-            onChapters={() => p.onChapter("toc")}
-          />
-        ) : (
-          <Toc {...p} />
-        )}
-      </TermNet.Provider>
+      <RecallCtx.Provider value={recall}>
+        <TermNet.Provider value={p.net}>
+          {ch ? (
+            <Chapter
+              {...p}
+              ch={ch}
+              onActive={setActive}
+              active={active}
+              tocOpen={tocOpen}
+              onTocClose={(to) => {
+                setTocOpen(false);
+                if (!to) tocBtn.current?.focus({ preventScroll: true });
+              }}
+              // 「章の一覧へ」は前の画面へ戻るのではなく、章の一覧を開く（単元 U06 から入ると U06 へ戻った。レビュー v0.5 の V05-07）
+              onChapters={() => p.onChapter("toc")}
+            />
+          ) : (
+            <Toc {...p} />
+          )}
+        </TermNet.Provider>
+      </RecallCtx.Provider>
     </FullView>
   );
 }
@@ -490,10 +518,46 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
   );
 }
 
-/** 定義の囲み。定義される語（囲みの中の太字）を隠して、押すと出す（思い出す練習。stats2-course の issue 763・762。
- *  渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」。ふだんは出しておき、隠すのは押したときだけ
- *  （初めて読むときに定義が読めないと困る）。隠しているかは、この端末のこの画面の間だけ覚える（戻ると同じ。画面の原則 3）。
- *  隠した語も読み上げでは読める（色を透明にするだけ） */
+/** 定義の語を隠しているか（下の帯の切り替え。章の全部の定義の囲みに効く） */
+const RecallCtx = createContext(false);
+const RECALL = "book-recall";
+
+/** 隠すかどうか。この端末のこの画面の間だけ覚える（読み込み直しても同じ。画面の原則 3）。覚えられなくても使える */
+function useRecall(): [boolean, (v: boolean) => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      return sessionStorage.getItem(RECALL) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const set = (v: boolean) => {
+    setOn(v);
+    try {
+      if (v) sessionStorage.setItem(RECALL, "1");
+      else sessionStorage.removeItem(RECALL);
+    } catch {
+      /* 覚えられなくても使える */
+    }
+  };
+  return [on, set];
+}
+
+/** 章に、隠せる語（定義の囲みの太字）があるか。なければ下の帯を出さない（押せる物だけを置く。原則 12） */
+function hasDefWords(ch: BookChapter): boolean {
+  const walk = (bs: BookBlock[]): boolean =>
+    bs.some((b) =>
+      b.t === "box" && b.kind === "def"
+        ? b.blocks.some((x) => x.t === "md" && /\*\*[^*]+\*\*/.test(x.md))
+        : "blocks" in b && Array.isArray(b.blocks) && walk(b.blocks as BookBlock[]),
+    );
+  return (ch.sections ?? []).some((s) => walk(s.blocks));
+}
+
+/** 定義の囲み。隠しているときは、定義される語（囲みの中の太字）を帯にし、押している間だけ出す（思い出す練習。stats2-course の
+ *  issue 763。渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」「押して数秒でまた戻る」）。
+ *  時間で戻すと、触っていない間に画面が変わる（画面の原則 1）ので、指を離したら戻す（長押しは「ちょっと見る」。原則 10）。
+ *  ふだんは出しておく（初めて読むときに定義が読めないと困る）。隠した語も読み上げでは読める（色を透明にするだけ） */
 function DefBox({
   b,
   practice,
@@ -503,35 +567,25 @@ function DefBox({
   practice?: string;
   onUnit: (id: string) => void;
 }) {
-  // 囲みを見分ける印：題と、最初の文の頭（同じ題の囲みが2つあっても混ざらない）
-  const first = b.blocks.find((x) => x.t === "md");
-  const key = `book-recall:${b.title ?? ""}:${first && first.t === "md" ? first.md.slice(0, 24) : ""}`;
-  const [hidden, setHidden] = useState(() => {
-    try {
-      return sessionStorage.getItem(key) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const hidden = useContext(RecallCtx);
   const box = useRef<HTMLDivElement>(null);
-  const toggle = () => {
-    const next = !hidden;
-    setHidden(next);
-    box.current?.querySelectorAll("b[data-shown]").forEach((e) => e.removeAttribute("data-shown"));
-    try {
-      if (next) sessionStorage.setItem(key, "1");
-      else sessionStorage.removeItem(key);
-    } catch {
-      /* 覚えられなくても使える */
-    }
-  };
-  // 隠した語を押すと、その語だけ出す（もう一度押すと隠す）
-  const reveal = (e: React.MouseEvent) => {
+  useEffect(() => {
+    if (!hidden) return;
+    const off = () => box.current?.querySelectorAll("b[data-shown]").forEach((e) => e.removeAttribute("data-shown"));
+    addEventListener("pointerup", off);
+    addEventListener("pointercancel", off);
+    addEventListener("blur", off);
+    return () => {
+      off();
+      removeEventListener("pointerup", off);
+      removeEventListener("pointercancel", off);
+      removeEventListener("blur", off);
+    };
+  }, [hidden]);
+  const peek = (e: React.PointerEvent) => {
     if (!hidden) return;
     const w = (e.target as HTMLElement).closest("b");
-    if (!w || !box.current?.contains(w)) return;
-    if (w.hasAttribute("data-shown")) w.removeAttribute("data-shown");
-    else w.setAttribute("data-shown", "");
+    if (w && box.current?.contains(w)) w.setAttribute("data-shown", "");
   };
   return (
     <div
@@ -539,17 +593,12 @@ function DefBox({
       className={`${st.box} ${st.box_def} ${hidden ? st.recall : ""}`}
       data-testid="book-box-def"
       data-recall={hidden ? "" : undefined}
-      onClick={reveal}
+      onPointerDown={peek}
     >
-      <div className={st.defHead}>
-        <p className={st.boxHead}>
-          {BOX.def}
-          {b.title && b.title !== BOX.def && <span className={st.boxTitle}>{b.title}</span>}
-        </p>
-        <button type="button" className={st.recallBtn} aria-pressed={hidden} onClick={toggle} data-testid="book-recall">
-          {hidden ? "語を出す" : "語を隠す"}
-        </button>
-      </div>
+      <p className={st.boxHead}>
+        {BOX.def}
+        {b.title && b.title !== BOX.def && <span className={st.boxTitle}>{b.title}</span>}
+      </p>
       <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
     </div>
   );

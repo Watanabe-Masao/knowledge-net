@@ -734,55 +734,51 @@ test("教科書：はみ出す式だけに右の続きの印が付き、端ま�
   await expect.poll(turn).not.toBe(closed);
 });
 
-// 確かめる対象：定義の囲みの「語を隠す」（stats2-course の issue 763。渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」）。
-// 想定する故障：ふだんから隠れている（初めて読めない）・隠しても字が見える・押しても出ない・ほかの囲みまで隠れる・読み込み直すと忘れる（原則 3）・
-//   押す所が 44px より小さい（原則 6）。
-// 見つけ方：390px で、太字の字の色（透明か）を画面の上で測る。押す前・隠した後・1語を押した後・読み込み直した後。
-// 検出の確かめ（2026-12-09）：.recall の規則を外すと「隠すと字が透明」で落ち、sessionStorage に書かないと「読み込み直しても隠れたまま」で落ちることを見た
-test("教科書：定義の囲みの語は、ふだんは見え、「語を隠す」で帯になり、押すとその語だけ出る。読み込み直しても同じ", async ({
+// 確かめる対象：下の帯の「語を隠す」（stats2-course の issue 763。渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」
+//   「語を出す隠すは上か下の帯に」「押して数秒でまた戻る」→ 時間ではなく、押している間だけ出す（画面の原則 1）。
+// 想定する故障：ふだんから隠れている（初めて読めない）・隠しても字が見える・一部の囲みだけ隠れる・押しても出ない・離しても戻らない・
+//   読み込み直すと忘れる（原則 3）・押す所が 44px より小さい（原則 6）・帯が本文に重なる（原則 20）。
+// 見つけ方：390px で、太字の字の色（透明か）を画面の上で測る。押す前・隠した後・押している間・離した後・読み込み直した後。
+//   帯の上端が本文の枠の下端より下にあるか。
+// 検出の確かめ（2026-12-09）：.recall b:not([data-shown]) の規則を外すと「隠すと字が透明」で落ち、pointerup の見張りを外すと
+//   「離すと戻る」で落ち、sessionStorage に書かないと「読み込み直しても隠れたまま」で落ちることを見た
+test("教科書：下の帯の「語を隠す」で章の定義の語が帯になり、押している間だけ出て、離すと戻る。読み込み直しても同じ", async ({
   page,
 }) => {
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08&bs=s-mean`);
-  const defs = page.getByTestId("book-box-def");
-  await expect(defs.first()).toBeVisible();
-  const box = defs.filter({ has: page.locator("b") }).first();
-  const other = defs.filter({ has: page.locator("b") }).nth(1);
-  const word = box.locator("b").first();
-  const color = (l: typeof word) => l.evaluate((e) => getComputedStyle(e).color);
+  const words = page.getByTestId("book-box-def").locator("b");
+  await expect(words.first()).toBeVisible();
   const clear = "rgba(0, 0, 0, 0)";
-  expect(await color(word)).not.toBe(clear);
-  const btn = box.getByTestId("book-recall");
-  const h = await btn.evaluate((e) => e.getBoundingClientRect().height);
-  expect(h).toBeGreaterThanOrEqual(44);
+  const colors = () => words.evaluateAll((es) => es.map((e) => getComputedStyle(e).color));
+  expect((await colors()).every((c) => c !== clear)).toBe(true);
+  const btn = page.getByTestId("book-recall");
+  const r = await btn.evaluate((e) => e.getBoundingClientRect().height);
+  expect(r).toBeGreaterThanOrEqual(44);
+  const foot = await page.getByTestId("fullview-foot").evaluate((e) => e.getBoundingClientRect().top);
+  const body = await page
+    .getByTestId("book-chapter-CH-08")
+    .evaluate(
+      (e) =>
+        e.closest('[data-testid="fullview"]')!.querySelector("footer")!.previousElementSibling!.getBoundingClientRect()
+          .bottom,
+    );
+  expect(foot).toBeGreaterThanOrEqual(body - 1); // 帯は本文の下に並ぶ（重ならない）
   await btn.click();
   await expect(btn).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => color(word)).toBe(clear);
-  expect(await color(other.locator("b").first())).not.toBe(clear); // ほかの囲みは隠れない
-  await word.click();
-  await expect.poll(() => color(word)).not.toBe(clear);
+  await expect.poll(async () => (await colors()).every((c) => c === clear)).toBe(true); // 章の全部の囲み
+  const w = words.first();
+  await w.scrollIntoViewIfNeeded();
+  const box = (await w.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect.poll(() => w.evaluate((e) => getComputedStyle(e).color)).not.toBe(clear);
+  await page.mouse.up();
+  await expect.poll(() => w.evaluate((e) => getComputedStyle(e).color)).toBe(clear);
   await page.reload();
-  const box2 = page
-    .getByTestId("book-box-def")
-    .filter({ has: page.locator("b") })
-    .first();
-  await expect(box2.getByTestId("book-recall")).toHaveAttribute("aria-pressed", "true");
-  await expect
-    .poll(() =>
-      box2
-        .locator("b")
-        .first()
-        .evaluate((e) => getComputedStyle(e).color),
-    )
-    .toBe(clear);
-  await box2.getByTestId("book-recall").click();
-  await expect
-    .poll(() =>
-      box2
-        .locator("b")
-        .first()
-        .evaluate((e) => getComputedStyle(e).color),
-    )
-    .not.toBe(clear);
+  await expect(page.getByTestId("book-recall")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await colors()).every((c) => c === clear)).toBe(true);
+  await page.getByTestId("book-recall").click();
+  await expect.poll(async () => (await colors()).every((c) => c !== clear)).toBe(true);
 });
