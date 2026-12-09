@@ -696,19 +696,21 @@ const LANG: Record<string, string> = { excel: "Excel", r: "R", python: "Python" 
 /** 式・コードの塊。ふだんは閉じておき、要る人だけ開く（渡辺さん 2026-12-09「必要な人だけコードは見れるように隠しておく」。
  *  結果は本文で1回言うので、閉じたままでも読める）。行は画面の幅で折り返す（横に送らない：指で動かす面を増やさない。原則 2・13）。
  *  コピーは押したときだけ。結果の文は押した後もそのまま残す（時間で戻さない：原則 1）。
+ *  読み上げの名前は「Excelの式をコピー」のように何を写すかまで言い、写せたかは同じ所で知らせる（外部レビュー 2026-12-09）。
  *  動かした結果は塊ごとに出さない（どれも同じ値になるのが前提なので、本文で1回言う。渡辺さん 2026-12-09） */
 function Code({ lang, code }: { lang: string; code: string }) {
   const [msg, setMsg] = useState("");
   const name = LANG[lang] ?? lang;
+  const label = lang === "excel" ? `${name}の式` : `${name}のコード`;
   return (
     <details className={st.code} data-testid="book-code">
-      <summary className={st.codeHead}>{lang === "excel" ? `${name}の式` : `${name}のコード`}</summary>
+      <summary className={st.codeHead}>{label}</summary>
       <div className={st.codeBar}>
         <button
           type="button"
           className={st.codeCopy}
           data-testid="book-code-copy"
-          aria-label={`${name}をコピー`}
+          aria-label={`${label}をコピー`}
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(code);
@@ -718,7 +720,9 @@ function Code({ lang, code }: { lang: string; code: string }) {
             }
           }}
         >
-          <span className={st.codeCopyPill}>{msg === "コピーした" ? "コピーした" : "コピー"}</span>
+          <span className={st.codeCopyPill} aria-live="polite">
+            {msg === "コピーした" ? "コピーした" : "コピー"}
+          </span>
         </button>
       </div>
       <pre className={st.codeBody}>

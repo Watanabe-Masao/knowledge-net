@@ -866,6 +866,7 @@ test("教科書：コードの塊はふだん閉じていて、開くと折り�
   const r = (await btn.boundingBox())!;
   expect(r.width).toBeGreaterThanOrEqual(44);
   expect(r.height).toBeGreaterThanOrEqual(44);
+  await expect(btn).toHaveAccessibleName("Pythonのコードをコピー"); // 何を写すかまで読み上げる（外部レビュー 2026-12-09）
   await btn.click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
   await expect(btn).toHaveText("コピーした");
