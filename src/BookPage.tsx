@@ -557,10 +557,11 @@ function hasDefWords(ch: BookChapter): boolean {
   return (ch.sections ?? []).some((s) => walk(s.blocks));
 }
 
-/** 定義の囲み。隠しているときは、定義される語（囲みの中の太字）を帯にし、押している間だけ出す（思い出す練習。stats2-course の
- *  issue 763。渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」「押して数秒でまた戻る」）。
- *  時間で戻すと、触っていない間に画面が変わる（画面の原則 1）ので、指を離したら戻す（長押しは「ちょっと見る」。原則 10）。
- *  ふだんは出しておく（初めて読むときに定義が読めないと困る）。隠した語も読み上げでは読める（色を透明にするだけ） */
+/** 定義の囲み。隠しているときは、定義される語（囲みの中の太字）を帯にし、押すと出す（思い出す練習。stats2-course の
+ *  issue 763。渡辺さん 2026-12-09「暗記すべき所に一方的にマーキング、タップで現れる」）。
+ *  出した語は、画面の外へ出たら隠す（渡辺さん 2026-12-09「隠れて現れてまた隠れる速度が早すぎる。時間ではなくて画面外から出たら
+ *  隠れるにしませんか」。前は押している間だけ出した）。見えていない所で戻すので、触っていない間に見えている画面は変わらない（原則 1）。
+ *  もう一度押すと、その場で隠す。ふだんは出しておく（初めて読むときに定義が読めないと困る）。隠した語も読み上げでは読める */
 function DefBox({
   b,
   practice,
@@ -572,23 +573,34 @@ function DefBox({
 }) {
   const hidden = useContext(RecallCtx);
   const box = useRef<HTMLDivElement>(null);
+  const seen = useRef<IntersectionObserver | null>(null);
   useEffect(() => {
     if (!hidden) return;
-    const off = () => box.current?.querySelectorAll("b[data-shown]").forEach((e) => e.removeAttribute("data-shown"));
-    addEventListener("pointerup", off);
-    addEventListener("pointercancel", off);
-    addEventListener("blur", off);
+    const io = new IntersectionObserver((es) => {
+      for (const e of es)
+        if (!e.isIntersecting) {
+          e.target.removeAttribute("data-shown");
+          io.unobserve(e.target);
+        }
+    });
+    seen.current = io;
     return () => {
-      off();
-      removeEventListener("pointerup", off);
-      removeEventListener("pointercancel", off);
-      removeEventListener("blur", off);
+      io.disconnect();
+      seen.current = null;
+      box.current?.querySelectorAll("b[data-shown]").forEach((e) => e.removeAttribute("data-shown"));
     };
   }, [hidden]);
-  const peek = (e: React.PointerEvent) => {
+  const peek = (e: React.MouseEvent) => {
     if (!hidden) return;
     const w = (e.target as HTMLElement).closest("b");
-    if (w && box.current?.contains(w)) w.setAttribute("data-shown", "");
+    if (!w || !box.current?.contains(w)) return;
+    if (w.hasAttribute("data-shown")) {
+      w.removeAttribute("data-shown");
+      seen.current?.unobserve(w);
+    } else {
+      w.setAttribute("data-shown", "");
+      seen.current?.observe(w);
+    }
   };
   return (
     <div
@@ -596,7 +608,7 @@ function DefBox({
       className={`${st.box} ${st.box_def} ${hidden ? st.recall : ""}`}
       data-testid="book-box-def"
       data-recall={hidden ? "" : undefined}
-      onPointerDown={peek}
+      onClick={peek}
     >
       <p className={st.boxHead}>
         {BOX.def}
