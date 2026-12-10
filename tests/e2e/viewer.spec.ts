@@ -278,7 +278,7 @@ test("図／解説／触る は切り替えて1つだけ出す。最初は図で
   await figs.getByRole("button", { name: "次の図" }).click();
   await expect(figs).toContainText("2／2");
   await expect(figs.locator("img")).toHaveAttribute("src", /tour-2\.svg(\?v=[0-9a-f]+)?$/);
-  // 解説・触るは旧版のラボの iframe ではなく JS の部品（#192）
+  // 解説・触るは HTML のラボの iframe ではなく JS の部品（#192）
   await sw.getByRole("radio", { name: /解説/ }).click();
   await expect(figs).toHaveCount(0);
   await expect(page.getByTestId("tour")).toBeVisible(); // 解説・触るは全画面のページで開く（#188 07）

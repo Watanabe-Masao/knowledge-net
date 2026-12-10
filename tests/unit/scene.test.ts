@@ -1,7 +1,7 @@
 // ネットワークから開く解説・触る（stats2-course #188 04b・#192）が、教材の版のデータを JS の部品で正しく受け取れるか。
 // 確かめる対象：見本の JSON（教材の build の写し）の全部の play のうち、部品が描けるモードのもの。
 // 想定する故障：教材の版（tool.yaml）の状態の項目名と、部品のモードの項目名がずれる（lam と lambda、kind の綴りなど）。
-// 部品は知らない項目を使わず初期値で描くので、画面は黙って違う図になる（旧版のラボとの差が出ても気づけない）。
+// 部品は知らない項目を使わず初期値で描くので、画面は黙って違う図になる（HTML のラボとの差が出ても気づけない）。
 // 見つけ方：set と段の全部の状態の項目が sceneKeys（モードが受け取る項目）の中にあること。全部の状態で図の数が有限で、確率が 0〜1。
 // 既存のテストとの違い：分布の値の正しさは math-lab の relationDist.test.ts、画面の動きは e2e の scene.spec.ts。ここは「届いたデータの形」。
 import { describe, expect, it } from "vitest";
@@ -20,7 +20,7 @@ const all = plays("public/sample/stats2.json");
 const native = all.filter(([, p]) => sceneSupported(p));
 
 describe("解説・触るの場面", () => {
-  // ネットワークから開くラボは全部、旧版のラボの iframe ではなく部品で描く（#192 の決定）。描けないモードを足した版が来たら止める
+  // ネットワークから開くラボは全部、HTML のラボの iframe ではなく部品で描く（#192 の決定）。描けないモードを足した版が来たら止める
   it("見本の全部の版を部品で描ける", () => {
     expect(all.length).toBeGreaterThan(30);
     expect(
