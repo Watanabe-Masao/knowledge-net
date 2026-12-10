@@ -285,9 +285,33 @@ describe("drawData（D3b：散布図・折れ線）", () => {
     );
     expect(y05).toBeLessThan(base);
   });
+  // 確かめる対象：2つの図の目盛りをそろえる max と、基準の点線 ref（指数の 100。stats2-course の issue 780 の R6-20）。
+  // 想定する故障：max が効かず図ごとに縦の範囲が値に合わせて変わる（同じ 100 が違う高さに出て、基準の付け替えを見比べられない）・
+  //   ref の線が値の範囲の外で描かれない。見つけ方：値の範囲の違う2つの図で、100 の点線の高さが同じかを読む
+  it("折れ線：max をそろえると、値の違う2つの図で基準の100が同じ高さ", () => {
+    const refY = (svg: string) =>
+      Number(/<line x1="16" y1="([\d.]+)" x2="344"[^>]*stroke-dasharray="3 3"/.exec(svg)![1]);
+    const a = drawData({
+      type: "line",
+      series: [{ label: "A", values: [100, 125, 150, 125] }],
+      zero: true,
+      max: 220,
+      ref: 100,
+    });
+    const b = drawData({
+      type: "line",
+      series: [{ label: "A", values: [80, 100, 120, 100] }],
+      zero: true,
+      max: 220,
+      ref: 100,
+    });
+    expect(refY(a)).toBeCloseTo(refY(b), 5);
+    const c = drawData({ type: "line", series: [{ label: "A", values: [80, 100, 120, 100] }], zero: true, ref: 100 });
+    expect(refY(c)).not.toBeCloseTo(refY(a), 0); // max なしなら値に合わせて変わる（max が効いていることの対照）
+  });
   it("折れ線：幾何平均の率と、長い横軸の名前が図に収まる", () => {
     expect(words(drawData({ type: "line", series: [{ label: "実際", values: [80, 100, 90] }], geom: true }))).toContain(
-      "毎期 1.061倍（＋6.07%）",
+      "毎期 1.0607倍（＋6.07%）", // 倍率は小数第4位まで（本文の 1.0607。stats2-course の issue 780 の R6-22）
     );
     const svg = drawData({
       type: "line",
