@@ -264,10 +264,16 @@ export function drawLine(sp: LineSpec, theme: Theme = "file"): string {
       return j !== k && u !== undefined && Number.isFinite(u) && u > v && py - Y(u) < 18;
     });
   };
-  // 太さの入れ子：実線の系列が2つ以上あるときは、先の系列ほど太く描き、あとの細い線を上に重ねる。値が同じ区間でも両方の色が見える
-  // （指数の図で、3月まで同じ値のA店の線がB店の線の下に隠れた。stats2-course の issue 780 の R6-R3-08。半円の図の review761 に続く2例目）
+  // 太さの入れ子：あとの実線の系列と重なる区間（続けて2点が同じ値）を持つ系列だけ、重なる相手の数だけ太く描き、細い線を上に重ねる。
+  // 値が同じ区間でも両方の色が見える（指数の図で、3月まで同じ値のA店の線がB店の線の下に隠れた。stats2-course の issue 780 の R6-R3-08）。
+  // 重ならない線は太くしない（太さが強調に見える。R6-R4-01）
   const solid = series.length,
-    widthOf = (k: number) => (k < solid && solid > 1 ? 2.5 + 2 * (solid - 1 - k) : 2.5);
+    same = (a: number[], b: number[]) =>
+      a.some((v, i) => i + 1 < a.length && v === b[i] && a[i + 1] === b[i + 1] && Number.isFinite(v)),
+    widthOf = (k: number) =>
+      k < solid
+        ? 2.5 + 2 * series.slice(k + 1).filter((o) => !o.dash && same(series[k]!.values, o.values)).length
+        : 2.5;
   all.forEach((s, k) => {
     const col = colors[k % 3]!,
       w = widthOf(k);
