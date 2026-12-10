@@ -7,9 +7,14 @@
   "main": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./experiment": "./src/Experiment.tsx",
+    "./workspace": "./src/Workspace.tsx",
     "./tokens.json": "./tokens.json",
     "./tokens.css": "./src/tokens.css"
   },
+  "sideEffects": [
+    "*.css"
+  ],
   "peerDependencies": {
     "@radix-ui/react-toggle-group": "1.2.1",
     "react": "19.3.1",

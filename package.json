@@ -6,7 +6,7 @@
   "scripts": {
     "gen": "node scripts/gen.mjs",
     "dev": "npm run gen && vite",
-    "build": "npm run gen && tsc --noEmit && vite build",
+    "build": "npm run gen && tsc --noEmit && vite build && node scripts/check-size.mjs",
     "test": "npm run gen && vitest run",
     "e2e": "playwright test",
     "typecheck:tests": "tsc -p tsconfig.tests.json",

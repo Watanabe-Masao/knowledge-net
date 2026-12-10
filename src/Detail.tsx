@@ -9,13 +9,10 @@ import {
   Formula,
   Muted,
   Segmented,
-  Workspace,
-  TableWorkspace,
-  CurveWorkspace,
-  DataWorkspace,
   subPlain,
   subText,
 } from "@math-lab/ui";
+import { Workspace, TableWorkspace, CurveWorkspace, DataWorkspace } from "./lazyParts";
 import katex from "katex";
 import st from "./Detail.module.css";
 import { kindName, readingOf } from "./kinds";
