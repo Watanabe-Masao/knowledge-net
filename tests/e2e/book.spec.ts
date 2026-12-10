@@ -328,6 +328,31 @@ test("教科書：節の目次は読んでいる所から開き、選ばずに�
   await expect(panel).toHaveCount(0);
 });
 
+// 確かめる対象：教科書の初めての案内の1行（stats2-course の包括レビュー ST-07。2026-12-10）。
+// 想定する故障：flex の中で見本の語と文が別の列になり、語が細い列に折れて（「波線／の語」）、文が2段に割れる。
+// 見つけ方：埋め込みの幅 360 と 390 で、見本の語が1行に収まり、語と続きの文が同じ行から始まるかを測る。
+//   既存の本文の語のテストは案内が出ることしか見ていない。
+for (const width of [360, 390]) {
+  test(`教科書：初めての案内は、見本の語を折らずに1つの文として流れる（幅 ${width}）`, async ({ page }) => {
+    await serve(page);
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`./?${SRC}&b=CH-08`);
+    const hint = page.getByTestId("peek-hint");
+    await expect(hint).toBeVisible();
+    const m = await hint.evaluate((p) => {
+      const w = p.querySelector("span span") as HTMLElement;
+      const rects = w.getClientRects();
+      const r = document.createRange();
+      r.setStart(w.nextSibling!, 0);
+      r.setEnd(w.nextSibling!, 1);
+      const next = r.getBoundingClientRect();
+      return { lines: rects.length, wordTop: rects[0].top, nextTop: next.top };
+    });
+    expect(m.lines).toBe(1); // 見本の語が折れない
+    expect(Math.abs(m.nextTop - m.wordTop)).toBeLessThan(2); // 続きの文が同じ行から始まる
+  });
+}
+
 // 確かめる対象：本文の語（stats2-course の issue 723）。長押しでちょっと見る（図・名前・定義1文）、押すとひと目。
 //   その語を定める定義の箱の中では結ばない。初めての案内は長押しを一度使うと消える。
 // 想定する故障：長押しのあとの指を放した押し上げでひと目も開く（2つ同時に出る）・送る指の動きで長押しになる・

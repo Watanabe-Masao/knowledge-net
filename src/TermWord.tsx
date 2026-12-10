@@ -336,8 +336,10 @@ export function PeekHint() {
   if (seen) return null;
   return (
     <p className={st.hint} data-testid="peek-hint">
-      <span className={st.hintWord}>波線の語</span>は、長押しでちょっと見られる（押すとくわしく）。式は長押しで TeX
-      のコピーと画像の保存。
+      <span className={st.hintText}>
+        <span className={st.hintWord}>波線の語</span>は、長押しでちょっと見られる（押すとくわしく）。式は長押しで TeX
+        のコピーと画像の保存。
+      </span>
       <button type="button" className={st.hintX} aria-label="案内を閉じる" onClick={() => markHintSeen(true)}>
         ×
       </button>
