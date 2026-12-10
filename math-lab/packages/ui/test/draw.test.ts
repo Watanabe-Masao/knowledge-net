@@ -308,6 +308,7 @@ describe("drawData（D3b：散布図・折れ線）", () => {
     expect(refY(a)).toBeCloseTo(refY(b), 5);
     const c = drawData({ type: "line", series: [{ label: "A", values: [80, 100, 120, 100] }], zero: true, ref: 100 });
     expect(refY(c)).not.toBeCloseTo(refY(a), 0); // max なしなら値に合わせて変わる（max が効いていることの対照）
+    expect(words(a)).toContain("基準の値（100）"); // 何の線かは凡例に（線の上の字は点の値と重なった）
   });
   it("折れ線：幾何平均の率と、長い横軸の名前が図に収まる", () => {
     expect(words(drawData({ type: "line", series: [{ label: "実際", values: [80, 100, 90] }], geom: true }))).toContain(
