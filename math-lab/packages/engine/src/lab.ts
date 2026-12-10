@@ -171,7 +171,7 @@ export function poissonPmf(lambda: number, kmax: number): number[] {
   return Array.from({ length: kmax + 1 }, (_, k) => Math.exp(-lambda + k * Math.log(lambda) - lnFact(k)));
 }
 
-/** 標準正規分布の累積 Φ(z)。誤差関数の近似（Abramowitz–Stegun 7.1.26。誤差 1.5×10⁻⁷ 以下。教材の旧版のラボと同じ式） */
+/** 標準正規分布の累積 Φ(z)。誤差関数の近似（Abramowitz–Stegun 7.1.26。誤差 1.5×10⁻⁷ 以下。教材の HTML のラボと同じ式） */
 export function normalCdf(z: number): number {
   if (!Number.isFinite(z)) return z > 0 ? 1 : 0;
   const x = Math.abs(z) / Math.SQRT2,

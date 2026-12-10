@@ -179,7 +179,7 @@ export function Media({ figures, labs, context, open = false }: MediaProps) {
       {lab &&
         sceneSupported(lab.play) &&
         createPortal(
-          /* JS の部品で描く（旧版のラボの iframe にしない。issue 192）。解説・触るは面の中に入れず、全画面のページで開く（実験室と同じ骨組み。issue 188 07・モック 07-2・07-5）。
+          /* JS の部品で描く（HTML のラボの iframe にしない。issue 192）。解説・触るは面の中に入れず、全画面のページで開く（実験室と同じ骨組み。issue 188 07・モック 07-2・07-5）。
            面（シート）の中は位置の基準が変わるので、body に出す。← で閉じて元の所へ戻る */
           <section
             className={`${s.page} ${s.mediaPage}`}
