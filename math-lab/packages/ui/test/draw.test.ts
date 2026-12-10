@@ -288,6 +288,30 @@ describe("drawData（D3b：散布図・折れ線）", () => {
   // 確かめる対象：2つの図の目盛りをそろえる max と、基準の点線 ref（指数の 100。stats2-course の issue 780 の R6-20）。
   // 想定する故障：max が効かず図ごとに縦の範囲が値に合わせて変わる（同じ 100 が違う高さに出て、基準の付け替えを見比べられない）・
   //   ref の線が値の範囲の外で描かれない。見つけ方：値の範囲の違う2つの図で、100 の点線の高さが同じかを読む
+  // 確かめる対象：同じ値の区間で、先の線があとの線に隠れない（太さの入れ子。stats2-course の issue 780 の R6-R3-08）と、
+  //   基準の点線に値の字が乗らない（R6-R3-09）。
+  // 想定する故障：全部の線が同じ太さで、あとの線が先の線を覆う（A店の線が3月まで見えなかった）・点線の高さの点の字が点線に重なる。
+  // 見つけ方：線の太さを順に読む（先が太い）。点線の高さにある点の値の字が、点の下にある
+  it("折れ線：先の線ほど太く、基準の点線の上の点の字は下に出す", () => {
+    const svg = drawData({
+      type: "line",
+      series: [
+        { label: "A", values: [80, 100, 120, 100] },
+        { label: "B", values: [80, 100, 120, 160] },
+      ],
+      zero: true,
+      max: 220,
+      ref: 100,
+    });
+    const widths = [...svg.matchAll(/<polyline [^>]*stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(widths[0]).toBeGreaterThan(widths[1]!);
+    const refY = Number(/<line x1="16" y1="([\d.]+)" x2="344"[^>]*stroke-dasharray="3 3"/.exec(svg)![1]);
+    for (const m of svg.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*font-weight="bold"[^>]*>(\d+)<\/text>/g))
+      expect(
+        refY >= Number(m[1]) - 13 && refY <= Number(m[1]) + 2,
+        `値 ${m[2]} の字（基線 ${m[1]}・高さ約12）が点線 ${refY} に重なる`,
+      ).toBe(false);
+  });
   it("折れ線：max をそろえると、値の違う2つの図で基準の100が同じ高さ", () => {
     const refY = (svg: string) =>
       Number(/<line x1="16" y1="([\d.]+)" x2="344"[^>]*stroke-dasharray="3 3"/.exec(svg)![1]);

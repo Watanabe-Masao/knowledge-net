@@ -257,19 +257,26 @@ export function drawLine(sp: LineSpec, theme: Theme = "file"): string {
     const v = all[k]!.values[i]!,
       py = Y(v);
     if (py + 19 > base - 6) return true;
+    // 基準の点線（ref）に値の字が乗るときは、点の下に出す（基準の付け替えの図で「80」が点線に重なった。stats2-course の issue 780 の R6-R3-09）
+    if (sp.ref !== undefined && Math.abs(py - 13 - Y(sp.ref)) < 8) return false;
     return !all.some((o, j) => {
       const u = o.values[i];
       return j !== k && u !== undefined && Number.isFinite(u) && u > v && py - Y(u) < 18;
     });
   };
+  // 太さの入れ子：実線の系列が2つ以上あるときは、先の系列ほど太く描き、あとの細い線を上に重ねる。値が同じ区間でも両方の色が見える
+  // （指数の図で、3月まで同じ値のA店の線がB店の線の下に隠れた。stats2-course の issue 780 の R6-R3-08。半円の図の review761 に続く2例目）
+  const solid = series.length,
+    widthOf = (k: number) => (k < solid && solid > 1 ? 2.5 + 2 * (solid - 1 - k) : 2.5);
   all.forEach((s, k) => {
-    const col = colors[k % 3]!;
+    const col = colors[k % 3]!,
+      w = widthOf(k);
     const pts = s.values.map((v, i) => [X(i), Y(v), i] as const).filter(([, , i]) => Number.isFinite(s.values[i]));
     c.add(
-      `<polyline points="${pts.map(([px, py]) => `${f1(px)},${f1(py)}`).join(" ")}" fill="none"${c.paint({ stroke: col })} stroke-width="2.5"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""} stroke-linejoin="round"/>`,
+      `<polyline points="${pts.map(([px, py]) => `${f1(px)},${f1(py)}`).join(" ")}" fill="none"${c.paint({ stroke: col })} stroke-width="${w}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""} stroke-linejoin="round"/>`,
     );
     pts.forEach(([px, py, i]) => {
-      c.circle(px, py, 4, col);
+      c.circle(px, py, 4 + (w - 2.5) / 2, col);
       if (k === 0 || (s.show_values ?? true))
         c.add(
           `<text x="${f1(px)}" y="${f1(above(k, i) ? py - 9 : py + 19)}" font-size="${c.fs(12)}"${c.paint({ fill: "ink", stroke: c.halo })} text-anchor="middle" font-weight="bold" stroke-width="4" paint-order="stroke">${esc(num(Number(s.values[i]!.toFixed(2))))}</text>`,
@@ -286,7 +293,7 @@ export function drawLine(sp: LineSpec, theme: Theme = "file"): string {
   });
   y = base + 32;
   all.forEach((s, k) => {
-    c.line(10, y - 4, 30, y - 4, colors[k % 3]!, 2.5, s.dash);
+    c.line(10, y - 4, 30, y - 4, colors[k % 3]!, widthOf(k), s.dash);
     y = c.para(36, y, s.label ?? "", 316, 12, "ink-2");
   });
   if (sp.ref !== undefined) {
