@@ -28,5 +28,8 @@ export default defineConfig({
       },
     ],
   },
+  // CSS は1つのファイルにまとめる（実験室・作業台を開くときに読む形にしたら、部品の CSS が別のファイルに分かれて
+  // base.css より前に読まれ、ボタンなどの決まりが上書きされた。CSS は小さいので、分けずに前と同じ順で読む）
+  build: { cssCodeSplit: false },
   test: { include: ["tests/unit/**/*.test.ts"] },
 });

@@ -10,10 +10,11 @@
     "./experiment": "./src/Experiment.tsx",
     "./workspace": "./src/Workspace.tsx",
     "./tokens.json": "./tokens.json",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css"
   },
   "sideEffects": [
-    "*.css"
+    "**/*.css"
   ],
   "peerDependencies": {
     "@radix-ui/react-toggle-group": "1.2.1",
