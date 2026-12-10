@@ -305,6 +305,17 @@ describe("drawData（D3b：散布図・折れ線）", () => {
     });
     const widths = [...svg.matchAll(/<polyline [^>]*stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
     expect(widths[0]).toBeGreaterThan(widths[1]!);
+    // 重ならない線は同じ太さ（R6-R4-01：金額の図で、離れた2本のうち先の線だけが太く、強調に見えた）
+    const apart = drawData({
+      type: "line",
+      series: [
+        { label: "A", values: [400, 500, 600, 500] },
+        { label: "B", values: [100, 125, 150, 200] },
+      ],
+      zero: true,
+    });
+    const w2 = [...apart.matchAll(/<polyline [^>]*stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(w2[0]).toBe(w2[1]);
     const refY = Number(/<line x1="16" y1="([\d.]+)" x2="344"[^>]*stroke-dasharray="3 3"/.exec(svg)![1]);
     for (const m of svg.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*font-weight="bold"[^>]*>(\d+)<\/text>/g))
       expect(
