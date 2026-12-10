@@ -247,8 +247,8 @@ export function drawLine(sp: LineSpec, theme: Theme = "file"): string {
   const Y = (v: number) => base - ((v - lo) / (hi - lo)) * (base - top);
   c.line(16, base, W - 16, base, "ink-2", 1);
   if (sp.ref !== undefined) {
+    // 値の字は線の上に重ねない（左端の点の値と重なった。stats2-course の issue 780）。何の線かは凡例に書く
     c.line(16, Y(sp.ref), W - 16, Y(sp.ref), "ink-2", 1, "3 3");
-    c.text(16, Y(sp.ref) - 4, num(sp.ref), 11, "ink-2", "start");
   }
   const colors = ["data-1", "data-hi", "data-2"];
   // 値の字の位置：ふだんは点の上。同じ時点のほかの線の点が上に近く（18px 以内）にあって字が重なるときだけ、低い方の点の字を下に出す。
@@ -289,6 +289,10 @@ export function drawLine(sp: LineSpec, theme: Theme = "file"): string {
     c.line(10, y - 4, 30, y - 4, colors[k % 3]!, 2.5, s.dash);
     y = c.para(36, y, s.label ?? "", 316, 12, "ink-2");
   });
+  if (sp.ref !== undefined) {
+    c.line(10, y - 4, 30, y - 4, "ink-2", 1, "3 3");
+    y = c.para(36, y, `基準の値（${num(sp.ref)}）`, 316, 12, "ink-2");
+  }
   if (sp.note) y = c.para(8, y + 4, sp.note, 344, 12.5, "ink-2");
   return c.done(y + 6, `折れ線（${labels.join("・")}）`);
 }
