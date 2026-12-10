@@ -18,7 +18,8 @@ import {
   type ReactNode,
 } from "react";
 import katex from "katex";
-import { FigImage, FullView, Lightbox, Muted } from "@math-lab/ui";
+import { FigImage, FullView, Lightbox, Muted, sceneSupported, type ScenePlay } from "@math-lab/ui";
+import { ScenePage } from "./ScenePage";
 import type { Book, BookBlock, BookChapter, Network } from "./data";
 import { Icon } from "./Shell";
 import st from "./BookPage.module.css";
@@ -491,7 +492,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
       </p>
     );
   if (b.t === "fig") return <Figure src={b.src} dark={b.dark} caption={b.caption} id={b.id} w={b.w} h={b.h} />;
-  if (b.t === "lab") return <Lab name={b.name} url={b.url} task={b.task} />;
+  if (b.t === "lab") return <Lab name={b.name} url={b.url} task={b.task} play={b.play} />;
   if (b.t === "problem") return null;
   if (b.t === "code") return <Code lang={b.lang} code={b.code} />;
   if (b.kind === "toggle")
@@ -767,25 +768,45 @@ function Code({ lang, code }: { lang: string; code: string }) {
   );
 }
 
-function Lab({ name, url, task }: { name?: string; url: string; task?: string }) {
+/** 動く図の欄（stats2-course の issue 792）。部品で描けるモードなら「触る」で、知識ネットワークと同じページ（ScenePage）を開く。
+ *  描けないモードは、移行が済むまで HTML のラボを下の面で開く（9つのモードは計算エンジンの準備待ち。issue 799） */
+function Lab({ name, url, task, play }: { name?: string; url: string; task?: string; play?: ScenePlay }) {
+  const [open, setOpen] = useState(false);
+  const native = sceneSupported(play);
   return (
-    <div className={st.labCard} data-testid="book-lab">
+    <div className={st.labCard} data-testid="book-lab" data-native={native ? "" : undefined}>
       <p className={st.labHead}>
         <Icon name="lab" size={16} />
-        値を動かして確かめる（なくても読める）
+        {native ? "触って確かめる（なくても読める）" : "値を動かして確かめる（なくても読める）"}
       </p>
       {task && (
         <p className={st.labTask}>
           <Inline text={task} />
         </p>
       )}
-      <button
-        type="button"
-        className={st.quiet}
-        onClick={() => dispatchEvent(new CustomEvent("kn:open-lab", { detail: { url, title: name ?? "ラボ" } }))}
-      >
-        {name ?? "ラボ"}を開く
-      </button>
+      {native ? (
+        <button type="button" className={st.quiet} onClick={() => setOpen(true)} data-testid="book-lab-touch">
+          触る
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={st.quiet}
+          onClick={() => dispatchEvent(new CustomEvent("kn:open-lab", { detail: { url, title: name ?? "ラボ" } }))}
+        >
+          {name ?? "ラボ"}を開く
+        </button>
+      )}
+      {native && open && (
+        <ScenePage
+          play={play!}
+          kind="check"
+          title={name}
+          label="触る"
+          testid="book-scene"
+          onClose={() => setOpen(false)}
+        />
+      )}
     </div>
   );
 }
