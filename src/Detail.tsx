@@ -2,20 +2,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Media, relationParts } from "./Relation";
 import { RelDig, RelMap } from "./RelMap";
-import {
-  Button,
-  Card,
-  Disclosure,
-  Formula,
-  Muted,
-  Segmented,
-  Workspace,
-  TableWorkspace,
-  CurveWorkspace,
-  DataWorkspace,
-  subPlain,
-  subText,
-} from "@math-lab/ui";
+import { Button, Card, Disclosure, Formula, Muted, Segmented, subPlain, subText } from "@math-lab/ui";
+import { Workspace, TableWorkspace, CurveWorkspace, DataWorkspace } from "./lazyParts";
 import katex from "katex";
 import st from "./Detail.module.css";
 import { kindName, readingOf } from "./kinds";

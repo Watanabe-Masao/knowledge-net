@@ -22,6 +22,12 @@
       "@math-lab/ui": [
         "./math-lab/packages/ui/src/index.ts"
       ],
+      "@math-lab/ui/experiment": [
+        "./math-lab/packages/ui/src/Experiment.tsx"
+      ],
+      "@math-lab/ui/workspace": [
+        "./math-lab/packages/ui/src/Workspace.tsx"
+      ],
       "@math-lab/engine": [
         "./math-lab/packages/engine/src/index.ts"
       ]
