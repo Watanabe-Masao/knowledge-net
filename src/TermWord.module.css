@@ -85,6 +85,11 @@
   font-size: var(--fs-small);
   color: var(--ink-2);
 }
+/* 文は1つの箱に入れて流す（flex の中で語と文が別の列になり、「波線／の語」と折れていた。stats2-course の包括レビュー ST-07） */
+.hintText {
+  flex: 1;
+  min-width: 0;
+}
 .hintWord {
   text-decoration: underline wavy var(--line-strong);
   text-decoration-thickness: 1px;
