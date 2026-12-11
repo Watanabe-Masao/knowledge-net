@@ -42,7 +42,7 @@ test("解説：段ごとに状態が進み、注目する数が光り、最後�
 // 見つけ方：N を 20 → 21 にすると補正が手の値 (21−5)/(21−1)＝0.8。N を 5 に下げると当たり K（初めは6）が 5 に下がり、補正は 0。
 test("触る：帯で N を変えると数がその場で変わり、上限が追う", async ({ page }) => {
   const panel = await open(page);
-  await panel.getByRole("radio", { name: /確かめる/ }).click();
+  await panel.getByRole("radio", { name: /触る/ }).click();
   await expect(panel.locator("iframe")).toHaveCount(0);
   await expect(stat(panel, "fpc")).toHaveText("0.789"); // (20−5)/19
   await page.getByTestId("q-chip-N").click();
@@ -63,10 +63,7 @@ test("正規分布の確かめる：端は入れ替わらず確率は 100% 以�
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./?src=sample/stats2.json&c=stats2%3ATERM-normal");
-  await page
-    .getByTestId("detail")
-    .getByRole("radio", { name: /確かめる/ })
-    .click();
+  await page.getByTestId("detail").getByRole("radio", { name: /触る/ }).click();
   const scene = page.getByTestId("scene");
   await expect(scene).toBeVisible();
   await expect(page.getByTestId("q-chip-a")).toBeVisible();
@@ -129,7 +126,7 @@ test("触る：質的データの図を部品で描き、図の切り替えと�
     .getByRole("button", { name: /と 帯グラフ を比べる/ })
     .click();
   const panel = page.getByTestId("edge-panel");
-  await panel.getByRole("radio", { name: /確かめる/ }).click();
+  await panel.getByRole("radio", { name: /触る/ }).click();
   await expect(panel.locator("iframe")).toHaveCount(0);
   await expect(page.getByTestId("scene")).toBeVisible();
   await page.getByRole("radio", { name: "円" }).click();
@@ -173,7 +170,7 @@ test("触る：図をつなげるを部品で描き、値のつまみが外れ�
     .getByRole("button", { name: /と ヒストグラム を比べる/ })
     .click();
   const panel = page.getByTestId("edge-panel");
-  await panel.getByRole("radio", { name: /確かめる/ }).click();
+  await panel.getByRole("radio", { name: /触る/ }).click();
   await expect(panel.locator("iframe")).toHaveCount(0);
   const qs = (k: string) => page.locator(`[data-testid=scene-stats] [data-key="${k}"] dd`);
   await expect(qs("outliers")).toHaveText("1");

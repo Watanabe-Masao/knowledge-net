@@ -20,12 +20,12 @@ export function ScenePage({
   title?: string;
   purpose?: string;
   testid: string;
-  /** 題の下の呼び名。省くと 解説／確かめる（知識ネットワークの切り替えの呼び名。src/Relation.tsx の LABEL） */
+  /** 題の下の呼び名。省くと 解説／触る（知識ネットワークの切り替えと教科書の欄の呼び名） */
   label?: string;
   onClose: () => void;
   children?: ReactNode;
 }) {
-  const name = label ?? (kind === "tour" ? "解説" : "確かめる");
+  const name = label ?? (kind === "tour" ? "解説" : "触る");
   return createPortal(
     <section className={`${s.page} ${s.mediaPage}`} data-testid={testid} data-native="" role="region" aria-label={name}>
       <div className={s.pageHead}>
