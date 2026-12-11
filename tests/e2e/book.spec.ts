@@ -137,6 +137,43 @@ test("教科書：動く図の欄は play があれば「触る」で部品の�
   expect(Math.abs(after - before)).toBeLessThan(2);
 });
 
+// 確かめる対象：本文の数の印（kn-book 改訂7）を、照合（Assure）が読む属性の span で文字のまま出す。stats2-course の issue 799。
+// 想定する故障：印を概念の語（TermWord）として読み、属性が落ちる・文字が消える・括弧ごと出る。
+// 見つけ方：見本の最初の md に def（書式・読み替えつき）と data（番号つき）の印を差し込み、span の属性と文字を測る。
+// 検出の確かめ（2026-12-11）：印を概念の語として描く形にすると落ちることを見た。
+test("教科書：本文の数の印は、照合が読む属性の span で文字のまま出る", async ({ page }) => {
+  const book = structuredClone(BOOK);
+  const ch = book.chapters.find((c: { id: string }) => c.id === "CH-08");
+  const md = (function find(o: unknown): { md: string } | undefined {
+    if (Array.isArray(o))
+      for (const v of o) {
+        const r = find(v);
+        if (r) return r;
+      }
+    else if (o && typeof o === "object") {
+      if ((o as { t?: string }).t === "md") return o as { md: string };
+      for (const v of Object.values(o)) {
+        const r = find(v);
+        if (r) return r;
+      }
+    }
+    return undefined;
+  })(ch.sections[0].blocks)!;
+  md.md = "全体は[[def:stats2:t:chain@pct:1@r1=w1; r2=w2|12.5]]%増え、2回目は[[data:rates@1|−10]]%。" + md.md;
+  await serve(page, book);
+  await page.goto(`./?${SRC}&b=CH-08&bs=${ch.sections[0].id}`);
+  const d = page.locator("[data-def]").first();
+  await expect(d).toHaveText("12.5");
+  await expect(d).toHaveAttribute("data-def", "stats2:t:chain");
+  await expect(d).toHaveAttribute("data-fmt", "pct:1");
+  await expect(d).toHaveAttribute("data-args", "r1=w1; r2=w2");
+  const v = page.locator("[data-data]").first();
+  await expect(v).toHaveText("−10");
+  await expect(v).toHaveAttribute("data-data", "rates");
+  await expect(v).toHaveAttribute("data-at", "1");
+  await expect(page.getByText("[[def:")).toHaveCount(0);
+});
+
 // 確かめる対象：節の印つきの URL で開くとその節から読め、前に公開した印（s-4）も章の moved で今の節へ送られる。単元のページから章へ行き来できる。
 // 想定する故障：?bs を読まない・節を名前の印に替えて前の URL が切れる（stats2-course の issue 719 の R-01）・単元のページに章への入口がない・章から戻ると単元のページを失う。
 test("教科書：節の URL で直接開き、単元 U06 のページから章へ行き、戻ると単元のページ", async ({ page }) => {
