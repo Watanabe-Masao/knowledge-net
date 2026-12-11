@@ -24,6 +24,7 @@ import {
   type SceneState,
 } from "./sceneCore";
 import { MODES2 } from "./SceneModes2";
+import { MODES_BOOK } from "./SceneModesBook";
 import { SceneView } from "./SceneViews";
 export type { SceneState, TourStep, ScenePlay } from "./sceneCore";
 import type { ScenePlay, TourStep } from "./sceneCore";
@@ -226,7 +227,7 @@ export const MODES: Record<string, ModeDef> = {
   },
 };
 
-Object.assign(MODES, MODES2); // 離散の分布でない場面（値の表・同時分布・z得点・連続の分布・並び）
+Object.assign(MODES, MODES2, MODES_BOOK); // 離散の分布でない場面（値の表・同時分布・z得点・連続の分布・並び）
 
 /** モードのつまみ（状態で数が変わるものは、その状態で） */
 export const fieldsOf = (d: ModeDef, st: SceneState): FieldDef[] =>
@@ -248,7 +249,8 @@ export const sceneKeys = (mode: string, st: SceneState = {}): string[] => {
 };
 
 /** 状態から図の数を出す（画面と同じ計算。テストで使う） */
-export const drawScene = (mode: string, st: SceneState, kmax?: number, dec = 3) => MODES[mode]?.draw(st, { kmax, dec });
+export const drawScene = (mode: string, st: SceneState, kmax?: number, dec = 3, book?: ScenePlay["book"]) =>
+  MODES[mode]?.draw(st, { kmax, dec, book });
 
 export const sceneSupported = (play?: ScenePlay) =>
   !!play && [play.mode, ...(play.modes ?? [])].every((m) => m in MODES);
@@ -260,15 +262,18 @@ export function Scene({
   kmax,
   decimals = 3,
   focus,
+  book,
 }: {
   mode: string;
   state: SceneState;
   kmax?: number;
   decimals?: number;
   focus?: string;
+  /** 数を求める定義の本（版の play.book。Assure の束で数を出すモードが使う） */
+  book?: ScenePlay["book"];
 }) {
   const def = MODES[mode];
-  const d = useMemo(() => def?.draw(state, { kmax, dec: decimals }), [def, state, kmax, decimals]);
+  const d = useMemo(() => def?.draw(state, { kmax, dec: decimals, book }), [def, state, kmax, decimals, book]);
   if (!def || !d) return null;
   const two = (d.series?.length ?? 0) > 1;
   return (
@@ -395,6 +400,7 @@ export function Tour({ play, onDone }: { play: ScenePlay; onDone?: () => void })
           kmax={play.kmax}
           decimals={play.decimals}
           focus={step.gist ? undefined : step.focus}
+          book={play.book}
         />
       )}
       <div className={s.tourNav}>
@@ -471,7 +477,7 @@ export function Explore({ play }: { play: ScenePlay }) {
           <Rich text={play.task} />
         </p>
       )}
-      <Scene mode={mode} state={cur} decimals={play.decimals} />
+      <Scene mode={mode} state={cur} decimals={play.decimals} book={play.book} />
       {def.toggles?.map((t) => (
         <Seg
           key={t.key}
