@@ -106,6 +106,8 @@
 | 19 | 2026-11-28 | 概念に任意の `curve_workspace`（連続の分布の作業台＝パターン3：formula・family・vary・lo・hi・dir・mean・initial）を足した（stats2-course の issue 608）。任意 |
 | 20 | 2026-12-04 | 概念に任意の `data_workspace`（データの作業台・パターン4：主役の式の番号と、データの場面 sets〔id・name・unit・values 1〜20 個・lo・hi・step〕）（stats2-course の issue 673）。任意 |
 | 21 | 2026-12-05 | 概念の `chart` の kind に分類ごとの量と割合の図 `bars`（棒グラフ）・`bands`（帯グラフ）・`pie`（円グラフ）を足し、`bars`・`parts`・`cats`・`total`・`mark_extremes`・`decimals` を足した。`rows` は箱ひげ図の行に加えて帯グラフの行（[全体の名前, [度数, …]]）も書ける（stats2-course の issue 696：図表を目的で分ける）。任意の値を足すだけ。画面を先に公開する |
+| 22 | 2026-12-11 | ラボへの参照の `play` に任意の `book`（場面の数を求める定義の本。Assure の定義の本の形）。画面は Assure の束の show で数を出す（stats2-course の issue 799 の S4。教科書の動く図の9つのモードを、計算エンジンに新しい計算を足さずに描く）。任意 |
+| 23 | 2026-12-11 | 改訂22 の `play.book` を外した（Tally・Assure を凍結。渡辺さん 2026-12-11。stats2-course の issue 799）。書いた教材はない |
 
 ## 教科書の型 kn-book（芯とは別の改訂番号）
 
@@ -117,3 +119,5 @@
 | 4 | 2026-12-06 | 図（fig）に任意の `w`・`h`（SVG の大きさ）。画面は読み込む前に場所をとる（遅れて届く図で読む所がずれない。stats2-course の issue 723・724） |
 | 5 | 2026-12-09 | 部品に `code`（lang：excel・r・python、code：そのままコピーして動く式・コード。結果は塊に書かず、本文で1回言う。教材の build が動かして照らす）を足した（stats2-course の issue 760）。読めない画面では部品ごと出ないので、画面を先に公開する |
 | 6 | 2026-12-11 | 動く図の欄（lab）に任意の `play`（知識ネットワークのラボへの参照の play と同じ形）。画面は部品で描けるモードなら「触る」で全画面のページ（ScenePage）を開き、描けなければ今までどおり url の HTML のラボを開く（stats2-course の issue 792）。任意 |
+| 7 | 2026-12-11 | 本文（md）の数の印：`[[def:定義の id@書式|文字]]`（定義の本で求めた数。書式は Assure の num:d・pct:d・pctabs:d。同じ定義を別のデータに当てるときは `@書式@名前=データ; …`）と `[[data:名前|文字]]`（元のデータ。並びの1つは `[[data:名前@番号|文字]]`）。画面は文字をそのまま、照合（Assure）が読む印の span（data-def・data-fmt・data-args・data-data・data-at）で出す（stats2-course の issue 799）。読めない画面では `[[def:…|…]]` が概念の語として扱われ、知らない id として文字だけになる |
+| 8 | 2026-12-11 | 改訂7 の本文の数の印（`[[def:…]]`・`[[data:…]]`）を外した（Tally・Assure を凍結。渡辺さん 2026-12-11。stats2-course の issue 799）。画面は印を span にしない |
