@@ -1,0 +1,5 @@
+{
+  "note": "Assure の結び付けの束の写し（stats2-course の issue 799 の S4）。元は Watanabe-Masao/assure の dist/。手で直さない。版を上げるときは元の dist/ をそのまま写し、版と sha256 をここに書く（教材の docs/sync-lock.json と同じ版にそろえる）",
+  "assure": "e88bb31",
+  "assure-bind.mjs": "9c0a958b23c89591915835a73d0ccf9668e89594130f227b631c55dcfe27c83d"
+}
