@@ -76,6 +76,67 @@ test("教科書：路線図から目次 → 第8章。ラボなしで読め、�
   expect(Math.abs(after - before)).toBeLessThan(2);
 });
 
+// 確かめる対象：動く図の欄に部品で描ける play があれば「触る」で全画面のページ（知識ネットワークと同じ ScenePage）を開き、HTML のラボを読み込まない。
+//   ← で閉じると同じ節の位置に戻る。play のない欄は今までどおり HTML のラボを開く（上のテスト）。stats2-course の issue 792。
+// 想定する故障：書き出しの play を読まない（iframe のまま）・ページが面の中で切れる・閉じると上に戻る（画面の原則 3）。
+// 検出の確かめ（2026-12-11）：欄がいつも HTML のラボを開く形にすると落ちることを見た。
+// 見つけ方：見本の中央値の節の欄に、見本の関係が持つ pmf の play を差し込み（page.route）、開いた後の iframe の数・ページの大きさ・閉じた後の位置を測る。
+test("教科書：動く図の欄は play があれば「触る」で部品のページを開き、閉じると同じ所", async ({ page }) => {
+  const book = structuredClone(BOOK);
+  const net = JSON.parse(readFileSync(new URL("../../public/sample/stats2.json", import.meta.url), "utf8"));
+  const play = (function find(o: unknown): unknown {
+    if (Array.isArray(o))
+      for (const v of o) {
+        const r = find(v);
+        if (r) return r;
+      }
+    else if (o && typeof o === "object") {
+      const p = (o as { play?: { mode?: string } }).play;
+      if (p?.mode === "pmf") return p;
+      for (const v of Object.values(o)) {
+        const r = find(v);
+        if (r) return r;
+      }
+    }
+    return undefined;
+  })(net);
+  expect(play).toBeTruthy();
+  let put = 0;
+  (function walk(o: unknown) {
+    if (Array.isArray(o)) o.forEach(walk);
+    else if (o && typeof o === "object") {
+      const b = o as { t?: string; play?: unknown };
+      if (b.t === "lab" && !put) {
+        b.play = play;
+        put++;
+      }
+      Object.values(o).forEach(walk);
+    }
+  })(book.chapters.find((c: { id: string }) => c.id === "CH-08"));
+  expect(put).toBe(1);
+  await serve(page, book);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
+  const lab = page.getByTestId("book-lab").first();
+  await lab.scrollIntoViewIfNeeded();
+  const touch = lab.getByTestId("book-lab-touch");
+  await expect(touch).toHaveText("触る");
+  expect((await touch.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const before = await lab.evaluate((e) => e.getBoundingClientRect().top);
+  await touch.click();
+  const pg = page.getByTestId("book-scene");
+  await expect(pg).toBeVisible();
+  const b = (await pg.boundingBox())!;
+  expect(b.width).toBeGreaterThanOrEqual(389);
+  expect(b.height).toBeGreaterThanOrEqual(843);
+  await expect(pg.locator(".pageTitle, [class*=pageTitle]").first()).toContainText("触る");
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByTestId("media-back").click();
+  await expect(pg).toHaveCount(0);
+  const after = await lab.evaluate((e) => e.getBoundingClientRect().top);
+  expect(Math.abs(after - before)).toBeLessThan(2);
+});
+
 // 確かめる対象：節の印つきの URL で開くとその節から読め、前に公開した印（s-4）も章の moved で今の節へ送られる。単元のページから章へ行き来できる。
 // 想定する故障：?bs を読まない・節を名前の印に替えて前の URL が切れる（stats2-course の issue 719 の R-01）・単元のページに章への入口がない・章から戻ると単元のページを失う。
 test("教科書：節の URL で直接開き、単元 U06 のページから章へ行き、戻ると単元のページ", async ({ page }) => {

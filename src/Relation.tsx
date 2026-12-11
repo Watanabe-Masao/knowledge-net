@@ -3,17 +3,14 @@
 // 図・解説（解説付き再生）・触る（確かめるラボ）は同時に並べず、切り替えて1つだけ出す。ラボは選んだときだけ読み込む。
 // 手触り：切り替えと前後の図は change() で、変わる所（この欄）だけを短くつなぐ。
 import { Fragment, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   Badge,
   Badges as BadgeRow,
   Bars,
   Button,
-  Explore,
   FigImage,
   Lightbox,
   Segmented,
-  Tour,
   change,
   sceneSupported,
   subText,
@@ -23,6 +20,7 @@ import s from "./Relation.module.css";
 import { Icon } from "./Shell";
 import { KIND_VAR, KindMark, kindName, readingOf } from "./kinds";
 import Conditions from "./Conditions";
+import { ScenePage } from "./ScenePage";
 import { kindOf, MODES, type ChartDist, type FigRef, type LabRef, type Network, type Relation } from "./data";
 
 const short = (t?: string) => (t ? t.split("（")[0] : "");
@@ -176,61 +174,31 @@ export function Media({ figures, labs, context, open = false }: MediaProps) {
           </div>
         </div>
       )}
-      {lab &&
-        sceneSupported(lab.play) &&
-        createPortal(
-          /* JS の部品で描く（HTML のラボの iframe にしない。issue 192）。解説・触るは面の中に入れず、全画面のページで開く（実験室と同じ骨組み。issue 188 07・モック 07-2・07-5）。
-           面（シート）の中は位置の基準が変わるので、body に出す。← で閉じて元の所へ戻る */
-          <section
-            className={`${s.page} ${s.mediaPage}`}
-            data-testid={`labs-${context}`}
-            data-native=""
-            role="region"
-            aria-label={value === "tour" ? "解説" : "確かめる"}
-          >
-            <div className={s.pageHead}>
-              <button
-                type="button"
-                className={s.back}
-                onClick={() => choose("")}
-                aria-label="戻る"
-                data-testid="media-back"
-              >
-                ←
-              </button>
-              {/* 題はラボの名前（短く）。何をするか（目的の文）は本文の最初に置く（前は目的の文がそのまま3行の題になった。2026-11-25） */}
-              <div className={s.pageTitle}>
-                <b>{lab.title ?? (value === "tour" ? "解説" : "確かめる")}</b>
-                <span>{value === "tour" ? "解説" : "確かめる"}</span>
-              </div>
-            </div>
-            <div className={s.pageBody}>
-              {lab.purpose && (
-                <p className={s.purpose} data-testid="media-purpose">
-                  {lab.purpose}
-                </p>
-              )}
-              {value === "tour" ? (
-                <Tour key={lab.url} play={lab.play!} onDone={() => choose("")} />
-              ) : (
-                <Explore key={lab.url} play={lab.play!} />
-              )}
-              {value === "check" && checks.length > 1 && (
-                <div className={s.row}>
-                  {checks.map(
-                    (c, i) =>
-                      i !== ci && (
-                        <Button key={c.url} variant="quiet" onClick={() => setCi(i)}>
-                          ほかの版
-                        </Button>
-                      ),
-                  )}
-                </div>
+      {lab && sceneSupported(lab.play) && (
+        /* JS の部品で描く（HTML のラボの iframe にしない。issue 192）。教科書の欄と同じページ（src/ScenePage.tsx） */
+        <ScenePage
+          key={lab.url}
+          play={lab.play!}
+          kind={value === "tour" ? "tour" : "check"}
+          title={lab.title}
+          purpose={lab.purpose}
+          testid={`labs-${context}`}
+          onClose={() => choose("")}
+        >
+          {value === "check" && checks.length > 1 && (
+            <div className={s.row}>
+              {checks.map(
+                (c, i) =>
+                  i !== ci && (
+                    <Button key={c.url} variant="quiet" onClick={() => setCi(i)}>
+                      ほかの版
+                    </Button>
+                  ),
               )}
             </div>
-          </section>,
-          document.body,
-        )}
+          )}
+        </ScenePage>
+      )}
       {lab && !sceneSupported(lab.play) && (
         <div className={`${s.media} ${s.lab}`} data-testid={`labs-${context}`}>
           {lab.purpose && <p className={s.purpose}>{lab.purpose}</p>}

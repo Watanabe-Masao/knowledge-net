@@ -1,6 +1,7 @@
 // 教材が書き出したデータ（kn-schema v2）を読み、検査して、1つのネットワークにまとめる。
 // 型は schema/kn-schema-v2.json（v1 は M7 で外した。stats2-course #267）。Ajv でそのまま検査する。下の TypeScript の型はそれを写したもの。
 // 読んだあとで画面の形に写す（toScreen：条件の行を文の一覧と区分に分ける・学ぶ順の足すを前提知識の行にする）。
+import type { ScenePlay } from "@math-lab/ui";
 import Ajv2020 from "ajv/dist/2020";
 import screenKinds from "./screen-kinds.json";
 import schemaV2 from "../schema/kn-schema-v2.json";
@@ -784,7 +785,7 @@ export type BookBlock =
   | { t: "note"; md: string }
   | { t: "box"; kind: string; title?: string; blocks: BookBlock[] }
   | { t: "fig"; id: string; src: string; dark?: string; caption?: string; w?: number; h?: number }
-  | { t: "lab"; id: string; name?: string; url: string; task?: string }
+  | { t: "lab"; id: string; name?: string; url: string; task?: string; play?: ScenePlay } // play：動く図で描く形（kn-book 改訂6。stats2-course の issue 792）
   | { t: "problem"; id: string }
   | { t: "code"; lang: "excel" | "r" | "python"; code: string };
 export type BookSection = { id: string; title: string; no?: string; lead?: string; from?: string; blocks: BookBlock[] };
