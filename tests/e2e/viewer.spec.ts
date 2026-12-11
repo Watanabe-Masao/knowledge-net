@@ -337,7 +337,7 @@ test("切り替えの印は選んだ項目の上に滑って重なる", async ({
   await fullSheet(page);
   const media = page.getByTestId("media-concept");
   const mark = media.getByTestId("segmented-mark");
-  for (const name of [/確かめる/, /解説/, /図/]) {
+  for (const name of [/触る/, /解説/, /図/]) {
     const item = media.getByRole("radio", { name });
     await item.click();
     await expect(async () => {
