@@ -61,8 +61,8 @@ export const openLab = (url: string, title?: string) =>
   window.dispatchEvent(new CustomEvent("kn:open-lab", { detail: { url, title } }));
 
 type MediaKey = "fig" | "tour" | "check";
-// 「解説」は答えを見せる・「確かめる」は自分で動かす（教材の CLAUDE.md「使い所と切り分け」の呼び名。前は「操作」で、何をするのかが分からなかった。2026-11-25）
-const LABEL: Record<MediaKey, string> = { fig: "図", tour: "解説", check: "確かめる" };
+// 「解説」は答えを見せる・「触る」は自分で動かす（教材の CLAUDE.md「使い所と切り分け」の呼び名。前は「操作」→「確かめる」（2026-11-25）。教科書の動く図とそろえて「触る」にした。渡辺さん 2026-12-11）
+const LABEL: Record<MediaKey, string> = { fig: "図", tour: "解説", check: "触る" }; // 呼び名は教科書の動く図と同じ（渡辺さん 2026-12-11。stats2-course の issue 792）
 /** 図・解説・操作の印（下のタブと同じ線の印。絵文字は使わない。UI レビュー「カラー設定」） */
 const MEDIA_ICON: Record<MediaKey, "figure" | "play" | "lab"> = { fig: "figure", tour: "play", check: "lab" };
 
@@ -101,7 +101,7 @@ export function Media({ figures, labs, context, open = false }: MediaProps) {
         <Segmented
           value={value}
           onChange={choose}
-          label="図・解説・確かめる"
+          label="図・解説・触る"
           items={have.map((k) => ({
             value: k,
             label: (

@@ -699,7 +699,7 @@ test("概念・関係のページの中身が 390px から横にはみ出さな�
   const d = page.getByTestId("detail");
   await openTab(d, "関係");
   await d.getByTestId("rel-stats2:REL-perm-to-comb").click();
-  await page.locator("[data-testid^=media-panel-]").getByRole("radio", { name: "確かめる" }).click();
+  await page.locator("[data-testid^=media-panel-]").getByRole("radio", { name: "触る" }).click();
   await expect(page.locator("[class*=_paths_]").first()).toBeVisible(); // 帯の並べ方が出た
   await expect.poll(over, "ラボが横にはみ出す").toEqual([]);
 });
@@ -710,7 +710,7 @@ test("概念・関係のページの中身が 390px から横にはみ出さな�
 test("ラボの札は短い名前：標準化ラボは 平均・σ・値 と A・B", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./?src=sample/stats2.json&c=stats2%3ATERM-data-std");
-  await page.getByTestId("media-concept").getByRole("radio", { name: "確かめる" }).click();
+  await page.getByTestId("media-concept").getByRole("radio", { name: "触る" }).click();
   await expect(page.locator("[data-testid^=q-chip-]")).toHaveText([
     /^平均A \d/,
     /^σA \d/,
@@ -773,7 +773,7 @@ test("成立条件から、仮定を持つ主張の欄を開ける（平均に�
 // 見つけ方：概念のページの「確かめる」から開き、並びの中の文字と印の実寸・凡例・札の数を測る。既存のテストは並べて数える（数え方ラボ）だけを見ていた。
 test("並びを書き出す：成功・失敗は線の印で、凡例と札ごとの確率がある", async ({ page }) => {
   await page.goto(URL);
-  await page.getByTestId("media-concept").getByRole("radio", { name: "確かめる" }).click();
+  await page.getByTestId("media-concept").getByRole("radio", { name: "触る" }).click();
   const v = page.getByTestId("scene-paths");
   await expect(v).toBeVisible();
   expect(await v.innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
