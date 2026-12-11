@@ -20,8 +20,6 @@ export type ScenePlay = {
   kmax?: number;
   decimals?: number;
   steps?: TourStep[];
-  /** 場面の数を求める定義の本（kn-schema 改訂22。Assure の定義の本の形）。数は Assure の束の show で出す（stats2-course の issue 799） */
-  book?: { definitions: unknown[] };
 };
 
 export type Stat = { key: string; label: string; value: string };
@@ -52,7 +50,7 @@ export type FieldDef = {
 };
 export type ModeDef = {
   name: string;
-  draw: (st: SceneState, o: { kmax?: number; dec: number; book?: ScenePlay["book"] }) => Drawn;
+  draw: (st: SceneState, o: { kmax?: number; dec: number }) => Drawn;
   /** つまみ。状態で数が変わる（値の表の確率）ときは関数 */ fields: FieldDef[] | ((st: SceneState) => FieldDef[]);
   defaults: SceneState;
   kinds?: boolean;

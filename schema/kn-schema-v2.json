@@ -247,10 +247,6 @@
                   ]
                 }
               },
-              "book": {
-                "type": "object",
-                "description": "この場面の数を求める定義の本（Assure の定義の本の形：definitions の並び。式は Tally の ID の組み合わせ）。画面は Assure の束（math-lab/packages/ui/src/assure）の show で数を出す。教材の原本（stats2-course の content/definitions.yaml）から build が場面のモードの分だけ入れる（改訂22。stats2-course の issue 799 の S4）"
-              },
               "task": {
                 "$ref": "#/$defs/text"
               },
@@ -3439,5 +3435,5 @@
     }
   },
   "$comment": "v2（2026-11-08、#263）。v1 から作った。設計：stats2-course docs/schema-v2-design.md",
-  "x-revision": 22
+  "x-revision": 21
 }

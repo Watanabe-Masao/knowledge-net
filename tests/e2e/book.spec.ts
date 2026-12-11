@@ -137,67 +137,6 @@ test("教科書：動く図の欄は play があれば「触る」で部品の�
   expect(Math.abs(after - before)).toBeLessThan(2);
 });
 
-// 確かめる対象：教科書の動く図の欄が、定義の本つきの play（kn-schema 改訂22）で、教科書のモード（chain）を「触る」の部品で描き、
-//   数を Assure の束で出す。stats2-course の issue 799 の S4。
-// 想定する故障：play.book を部品へ渡し忘れて数が「—」になる・chain が部品で描けると扱われず HTML のラボを開く。
-// 見つけ方：見本の最初の欄に、6.4 の例（80・＋25%・−10%）の play と定義の本を差し込み、開いた後の数を手の計算（2回目のあと 90・全体 12.5%）と照らす。
-test("教科書：定義の本つきの動く図は、数を定義の本から出す（増減を重ねる）", async ({ page }) => {
-  const book = structuredClone(BOOK);
-  const A = (a: object, b: object) => ({ call: "P-ADD", args: [a, b] });
-  const one = { num: "1" };
-  const C = "stats2:scene:chain:";
-  const play = {
-    mode: "chain",
-    set: { x0: 80, r1: 25, r2: -10 },
-    book: {
-      definitions: [
-        { id: `${C}start`, meaning: "最初", expr: { data: "x0" } },
-        {
-          id: `${C}mid`,
-          meaning: "1回目のあと",
-          expr: { call: "P-MUL", args: [{ data: "x0" }, A(one, { data: "r1" })] },
-        },
-        {
-          id: `${C}final`,
-          meaning: "2回目のあと",
-          expr: { call: "P-MUL", args: [{ def: `${C}mid` }, A(one, { data: "r2" })] },
-        },
-        {
-          id: `${C}factor`,
-          meaning: "倍率の積",
-          expr: { call: "P-MUL", args: [A(one, { data: "r1" }), A(one, { data: "r2" })] },
-        },
-        { id: `${C}total`, meaning: "全体", expr: { call: "C-CHAIN-RATE-2", args: [{ data: "r1" }, { data: "r2" }] } },
-        { id: `${C}sum`, meaning: "率の和", expr: A({ data: "r1" }, { data: "r2" }) },
-        { id: `${C}back`, meaning: "戻す率", expr: { call: "C-BACK-RATE", args: [{ data: "r1" }] } },
-      ],
-    },
-  };
-  let put = 0;
-  (function walk(o: unknown) {
-    if (Array.isArray(o)) o.forEach(walk);
-    else if (o && typeof o === "object") {
-      const b = o as { t?: string; play?: unknown };
-      if (b.t === "lab" && !put) {
-        b.play = play;
-        put++;
-      }
-      Object.values(o).forEach(walk);
-    }
-  })(book.chapters.find((c: { id: string }) => c.id === "CH-08"));
-  expect(put).toBe(1);
-  await serve(page, book);
-  await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
-  const lab = page.getByTestId("book-lab").first();
-  await lab.scrollIntoViewIfNeeded();
-  await lab.getByTestId("book-lab-touch").click();
-  const pg = page.getByTestId("book-scene");
-  await expect(pg.getByTestId("scene")).toContainText("90");
-  await expect(pg.getByTestId("scene-stats")).toContainText("12.5%");
-  await expect(pg.getByTestId("scene-stats")).not.toContainText("—");
-  await expect(page.locator("iframe")).toHaveCount(0);
-});
-
 // 確かめる対象：本文の数の印（kn-book 改訂7）を、照合（Assure）が読む属性の span で文字のまま出す。stats2-course の issue 799。
 // 想定する故障：印を概念の語（TermWord）として読み、属性が落ちる・文字が消える・括弧ごと出る。
 // 見つけ方：見本の最初の md に def（書式・読み替えつき）と data（番号つき）の印を差し込み、span の属性と文字を測る。
