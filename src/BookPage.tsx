@@ -961,22 +961,6 @@ function Inline({ text }: { text: string }) {
 
 const p_net = (net: Network | null) => !!net; // 語を引ける（知識ネットワークを読めた）ときだけ案内を出す
 
-/** 本文の数の印（kn-book 改訂7。stats2-course の issue 799）を、照合（Assure）が読む属性にする。
- *  def:定義の id@書式[@名前=データ; …] → data-def・data-fmt（・data-args）、data:名前[@番号] → data-data（・data-at）。印でなければ null */
-export function markAttrs(key: string): Record<string, string> | null {
-  if (key.startsWith("def:")) {
-    const [id, fmt, args] = key.slice(4).split("@");
-    if (!id || !fmt) return null;
-    return { "data-def": id, "data-fmt": fmt, ...(args ? { "data-args": args } : {}) };
-  }
-  if (key.startsWith("data:")) {
-    const [name, at] = key.slice(5).split("@");
-    if (!name) return null;
-    return { "data-data": name, ...(at !== undefined ? { "data-at": at } : {}) };
-  }
-  return null;
-}
-
 function words(text: string): ReactNode {
   const p = text.split(/\[\[([^|\]]+)\|([^\]]+)\]\]/g);
   if (p.length === 1) return text;
@@ -984,10 +968,6 @@ function words(text: string): ReactNode {
     i % 3 === 1 ? (
       x.startsWith("book:") ? (
         <ChapterRef key={i} id={x.slice(5)} text={p[i + 1]!} />
-      ) : markAttrs(x) ? (
-        <span key={i} {...markAttrs(x)}>
-          {p[i + 1]}
-        </span>
       ) : (
         <TermWord key={i} id={x} text={p[i + 1]!} />
       )
