@@ -10,3 +10,5 @@ public/
 *.md
 *.yaml
 *.yml
+# Assure の束の写し（元の dist をそのまま写す。手で直さない。stats2-course の issue 799）
+math-lab/packages/ui/src/assure/
