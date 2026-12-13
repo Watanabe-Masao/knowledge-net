@@ -884,9 +884,7 @@ function Code({ lang, code }: { lang: string; code: string }) {
  *  描けないモードは、移行が済むまで HTML のラボを下の面で開く（9つのモードは計算エンジンの準備待ち。issue 799） */
 function Lab({ name, url, task, play }: { name?: string; url: string; task?: string; play?: ScenePlay }) {
   const [open, setOpen] = useState(false);
-  // 開いたら履歴を1つ積み、← でもブラウザの戻るでも、触るのページだけを閉じる（図の拡大・HTML のラボと同じ。前は履歴を積まず、
-  // ブラウザの戻るで教科書ごと閉じた。stats2-course の issue 850 の 5 で見つけた）
-  const close = useLayerHistory(open, () => setOpen(false));
+  // 触るのページは、開いている間の履歴の層を自分で持つ（src/ScenePage.tsx。stats2-course の issue 850）
   const native = sceneSupported(play);
   return (
     <div className={st.labCard} data-testid="book-lab" data-native={native ? "" : undefined}>
@@ -913,7 +911,14 @@ function Lab({ name, url, task, play }: { name?: string; url: string; task?: str
         </button>
       )}
       {native && open && (
-        <ScenePage play={play!} kind="check" title={name} label="触る" testid="book-scene" onClose={close} />
+        <ScenePage
+          play={play!}
+          kind="check"
+          title={name}
+          label="触る"
+          testid="book-scene"
+          onClose={() => setOpen(false)}
+        />
       )}
     </div>
   );

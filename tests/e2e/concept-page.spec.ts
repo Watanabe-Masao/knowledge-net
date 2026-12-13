@@ -582,6 +582,8 @@ test("前提のつながりを選ぶと、二項分布の式のどの部品で�
 
 // 確かめる対象：解説・触るは全画面のページで開く（モック 07-2・07-5）。想定する故障：面の中に入れたまま（面の高さで切れる）・← で閉じない。
 // 見つけ方：解説のページの大きさが画面いっぱい、← で閉じる。既存の scene.spec は中身（段と数）を見る
+// ブラウザの戻るでも解説のページだけを閉じる（stats2-course の issue 850）。検出の確かめ（2026-12-13）：ScenePage の履歴の層を外すと、
+//   ここと教科書の ROUTES の「触る」の2本で落ちることを見た
 test("解説・触るは全画面のページで開き、← で閉じる", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(URL);
@@ -593,6 +595,20 @@ test("解説・触るは全画面のページで開き、← で閉じる", asyn
   expect(b.height).toBeGreaterThanOrEqual(843);
   await page.getByTestId("media-back").click();
   await expect(pg).toHaveCount(0);
+  // ブラウザの戻るでも、解説のページだけを閉じ、概念のページはそのまま（stats2-course の issue 850。前は概念のページごと戻った）
+  await m.getByRole("radio", { name: /解説/ }).click();
+  await expect(pg).toBeVisible();
+  await page.goBack();
+  await expect(pg).toHaveCount(0);
+  await expect(m).toBeVisible();
+  // ← で閉じたあとに、履歴に解説の分が残らない（次の戻るで解説が開き直さない）
+  await m.getByRole("radio", { name: /解説/ }).click();
+  await page.getByTestId("media-back").click();
+  await expect(pg).toHaveCount(0);
+  const at = page.url();
+  await page.goBack();
+  await expect(pg).toHaveCount(0);
+  expect(page.url()).not.toBe(at);
 });
 
 // 確かめる対象：原本の文の「_」の下付き（r_xy・z）を、概念のページで下付きの字として描く（stats2-course #483 の B）。
