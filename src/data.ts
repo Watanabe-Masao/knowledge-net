@@ -803,26 +803,29 @@ export type BookChapter = {
 };
 export type Book = { schema: "kn-book-v1"; course: string; id: string; title: string; chapters: BookChapter[] };
 
-/** 教科書を読む。読めない・ない教材は null（本文の画面だけが出ないで、ほかの画面は使える） */
-export async function loadBook(): Promise<Book | null> {
+/** 教科書を読んだ結果。教材が教科書を出していない（none）と、出しているのに読めなかった（failed：通信・形）を分ける。
+ *  読めなかったとき、URL が教科書を指していれば、画面は知らせと「読み込み直す」を出す（画面の原則 9。stats2-course の issue 839） */
+export type BookLoad = { book: Book } | { book: null; why: "none" | "failed" };
+/** 教科書を読む。読めない・ない教材は book が null（本文の画面だけが出ないで、ほかの画面は使える） */
+export async function loadBook(): Promise<BookLoad> {
   try {
     const reg = (await (await fetch("courses.json", { cache: "no-cache" })).json()) as {
       courses: { id: string; book?: string }[];
     };
     const url = reg.courses.find((c) => c.book)?.book;
-    if (!url) return null;
+    if (!url) return { book: null, why: "none" };
     const r = await fetch(url, { cache: "no-cache" });
-    if (!r.ok) return null;
+    if (!r.ok) return { book: null, why: "failed" };
     const b = (await r.json()) as Book;
     // 型（知らない項目を拒む指定だけを外した写し）に合わない教科書は読まない。路線図などほかの画面は巻き込まない
     // （前は schema の名前と chapters が配列かだけを見ていた。レビュー v0.5 の V05-13）
     if (!validateReadBook(b)) {
       console.warn("教科書の形が型に合わないので読まない", validateReadBook.errors?.slice(0, 3));
-      return null;
+      return { book: null, why: "failed" };
     }
-    return b;
+    return { book: b };
   } catch {
-    return null;
+    return { book: null, why: "failed" };
   }
 }
 /** 単元の原稿の節を出す章（単元のページから「教科書で読む」。原稿は1つで、章と単元の両方から読む） */
