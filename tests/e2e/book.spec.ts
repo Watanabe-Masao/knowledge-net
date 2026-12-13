@@ -718,6 +718,33 @@ test("教科書：章の一覧へ・目次の焦点・式のキーボードと�
 });
 
 // 確かめる対象：型に合わない教科書は読まず、路線図などほかの画面は出る（レビュー v0.5 の V05-13）
+// 確かめる対象：教科書・単元のページ（全画面の面 FullView）を開いている間、キーボードの焦点が後ろの路線図に入らない。閉じると後ろへ戻れる。
+// 想定する故障：面を body の上に重ねるだけで後ろを inert にしない。Tab が後ろの検索の欄・概念のボタンを先に回る
+//   （第1章で最初の答えまで 255 回。stats2-course の issue 839）。閉じたあとに inert が残り、路線図が押せなくなる。
+// 見つけ方：章を URL で開いて Tab を10回押し、焦点が毎回 fullview の中にあるか。閉じたあと、路線図の検索の欄に焦点を入れられるか。
+// 既存との違い：「目次の焦点」の試験は面の中の焦点の行き先だけを見る。ここは面の外へ漏れないことを見る。
+// 検出の確かめ（2026-12-13）：FullView の inert の処理を外すと、1回目の Tab で焦点が後ろの検索の欄へ行き、落ちることを見た
+test("教科書：全画面の面を開いている間、Tab の焦点は後ろの路線図に入らず、閉じると戻れる", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08`);
+  await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press("Tab");
+    const inside = await page.evaluate(() => !!document.activeElement?.closest("[data-testid=fullview]"));
+    expect(inside, `${i + 1} 回目の Tab`).toBe(true);
+  }
+  // 単元のページ（同じ FullView）も同じ
+  await page.goto(`./?${SRC}&u=stats2:U06`);
+  await expect(page.getByTestId("fullview")).toBeVisible();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => !!document.activeElement?.closest("[data-testid=fullview]"))).toBe(true);
+  // 閉じると、後ろの inert は外れる
+  await page.getByTestId("fullview").getByRole("button", { name: "戻る" }).click();
+  await expect(page.getByTestId("fullview")).toHaveCount(0);
+  expect(await page.evaluate(() => document.querySelectorAll("body [inert]").length)).toBe(0);
+});
+
 test("教科書：型に合わない教科書は入口だけ出ず、路線図はそのまま", async ({ page }) => {
   const bad = JSON.parse(JSON.stringify(BOOK));
   delete bad.chapters[0].title; // 章の題がない
