@@ -146,8 +146,9 @@ const POS = "kn:book-pos";
 type Pos = { ch: string; sec: string; off: number; k?: string; open?: number[] };
 /** 今の履歴の項目の印（App が積むときに付ける。共有の URL で直接開いた項目には、章を開いたときに付ける） */
 const entryKey = (): string | undefined => (history.state as { k?: string } | null)?.k;
-/** 残した位置は章ごとに1つ（章 → 別の章 → 戻る、で前の章の位置が残る）。前は1つの欄だけで、別の章を開いた時点で消し、
- *  別の章から寄り道すると上書きして、戻ると開いていた答えと読む位置が消えた（stats2-course の issue 817 の G7-01） */
+/** 残した位置は履歴の項目ごとに1つ（章と、項目の印 k の組）。前は1つの欄だけで、別の章を開いた時点で消し、別の章から
+ *  寄り道すると上書きして、戻ると開いていた答えと読む位置が消えた（stats2-course の issue 817 の G7-01）。章ごとの欄にすると、
+ *  同じ章を目次から開き直したときに前の項目の位置を消してしまうので、項目ごとにする（G7 の審査の提案） */
 const readAll = (): Record<string, Pos> => {
   try {
     const v = JSON.parse(sessionStorage.getItem(POS) ?? "null");
@@ -163,13 +164,29 @@ const writeAll = (all: Record<string, Pos>) => {
     /* 残せない端末では節の頭から */
   }
 };
-const savePos = (v: Pos) => writeAll({ ...readAll(), [v.ch]: v });
-const loadPos = (ch: string): Pos | null => readAll()[ch] ?? null;
-/** 使った位置は、その章に戻ったときだけ消す（後で目次から同じ節へ移ったときに、昔の位置へ送らない） */
-const dropPos = (ch: string) => {
+const posKey = (ch: string, k: string | undefined) => `${ch}|${k ?? ""}`;
+const KEEP = 30; // 残す項目の数の上限（古いものから捨てる。この画面の間だけの記録）
+const savePos = (v: Pos) => {
   const all = readAll();
-  if (!(ch in all)) return;
-  delete all[ch];
+  const key = posKey(v.ch, v.k);
+  delete all[key]; // 入れ直して新しい順の最後へ
+  all[key] = v;
+  const keys = Object.keys(all);
+  for (const old of keys.slice(0, Math.max(0, keys.length - KEEP))) delete all[old];
+  writeAll(all);
+};
+/** 今の履歴の項目で、この章に残した位置 */
+const loadPos = (ch: string): Pos | null => {
+  const all = readAll();
+  // 印を覚える前に離れたとき（開いた直後）は印なしで残っている。そのときは URL の節で照らす（下の back）
+  return all[posKey(ch, entryKey())] ?? all[posKey(ch, undefined)] ?? null;
+};
+/** 使った位置は、その項目に戻って使ったときだけ消す（後で目次から同じ節へ移ったときに、昔の位置へ送らない） */
+const dropPos = (v: Pos) => {
+  const all = readAll();
+  const key = posKey(v.ch, v.k);
+  if (!(key in all)) return;
+  delete all[key];
   writeAll(all);
 };
 
@@ -256,8 +273,8 @@ function Chapter({
   useLayoutEffect(() => {
     // 前に公開した節の印は、章の moved で今の節へ送る（stats2-course の issue 719 の R-01）
     const pos = loadPos(ch.id); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
-    // 残した位置は、この章に戻ったときの1回だけ使う。ほかの章の位置は消さない（G7-01）
-    if (pos) dropPos(ch.id);
+    // 残した位置は、この項目に戻ったときの1回だけ使う。ほかの章・ほかの項目の位置は消さない（G7-01）
+    if (pos) dropPos(pos);
     // 戻ってきたのが、離れたときと同じ履歴の項目なら、URL の節によらず離れた所へ（本文の語のひと目から離れたときは、
     // 履歴の項目の URL の節が古いことがある。レビュー v0.5 の V05-03）
     const back = !!pos && pos.ch === ch.id && (pos.k ? pos.k === entryKey() : pos.sec === section);
