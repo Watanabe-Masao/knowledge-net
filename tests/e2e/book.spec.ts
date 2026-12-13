@@ -649,7 +649,10 @@ test("教科書：本文の章の参照は、押すとその章（準備中は�
 // 想定する故障：写した TeX が表示と違う・画像が空・MathJax の読み込みに失敗して保存が押せないまま・式を押しただけでカードが出る。
 // 見つけ方：クリップボードの中身・ダウンロードしたファイルの頭（PNG の印）と、白い地に黒い字の画素があるか。
 // 検出の確かめ（2026-12-06）：絵の板に式を描かないようにすると（透明の PNG）、黒い字の画素の数で落ちた
-test("教科書：式を長押しすると TeX をコピー・画像で保存", async ({ page, context }) => {
+test("教科書：式を長押しすると TeX をコピー・画像で保存", async ({ page, context, browserName }) => {
+  // WebKit の Playwright はクリップボードの許可（clipboard-write）を持たないので、写した中身を読む試験は chromium だけ。
+  // コピーできないときの道（TeX の欄）は WebKit でも「章の一覧へ・目次の焦点・…」の試験が見る
+  test.skip(browserName === "webkit", "WebKit の Playwright にはクリップボードの許可がない");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -880,7 +883,12 @@ test("教科書：章の一覧へ・目次の焦点・式のキーボードと�
 // 見つけ方：章を URL で開いて Tab を10回押し、焦点が毎回 fullview の中にあるか。閉じたあと、路線図の検索の欄に焦点を入れられるか。
 // 既存との違い：「目次の焦点」の試験は面の中の焦点の行き先だけを見る。ここは面の外へ漏れないことを見る。
 // 検出の確かめ（2026-12-13）：FullView の inert の処理を外すと、1回目の Tab で焦点が後ろの検索の欄へ行き、落ちることを見た
-test("教科書：全画面の面を開いている間、Tab の焦点は後ろの路線図に入らず、閉じると戻れる", async ({ page }) => {
+test("教科書：全画面の面を開いている間、Tab の焦点は後ろの路線図に入らず、閉じると戻れる", async ({
+  page,
+  browserName,
+}) => {
+  // WebKit（Safari）は既定で Tab がボタン・リンクに止まらない（Mac の設定。iPhone には Tab がない）ので、この試験は chromium だけ
+  test.skip(browserName === "webkit", "WebKit は既定で Tab がボタンに止まらない");
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08`);
@@ -1148,7 +1156,11 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
 test("教科書：コードの塊はふだん閉じていて、開くと折り返して画面の中に収まり、コピーは code だけを写し、写した印は時間で消えない", async ({
   page,
   context,
+  browserName,
 }) => {
+  // WebKit の Playwright はクリップボードの許可（clipboard-write）を持たないので、写した中身を読む試験は chromium だけ。
+  // コピーできないときの道（TeX の欄）は WebKit でも「章の一覧へ・目次の焦点・…」の試験が見る
+  test.skip(browserName === "webkit", "WebKit の Playwright にはクリップボードの許可がない");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const book = structuredClone(BOOK);
   const sec = book.chapters
