@@ -1,12 +1,21 @@
 // 教科書（読む入口。stats2-course の issue 717。渡辺さん 2026-12-05「教科書は読んで筋道をつかむ入口」）。
-// 見本：fixtures/book-stats2.json は教材の build の書き出し（out/site/book/stats2.json。第8章の見本）の写し。教材を公開したら
-//   公開版（stats2-labs の book/stats2.json）から写し直す。型は schema/kn-book-v1.json（照らすのは tests/unit/book-schema.test.ts）。
+// 見本：fixtures/book-stats2.json は教材の公開版（stats2-labs の book/stats2.json）の写しで、版を sample.lock.json に固定する
+//   （npm run sample がずれを止める。取り込みは node scripts/sync-sample.mjs --update。stats2-course の issue 850）。
+//   前は第8章が下書きのころの手の写しで、版の固定がなかった。章の状態（準備中・下書き）に頼る試験は、下の withStatus で読み込みを書き換える。
+//   型は schema/kn-book-v1.json（照らすのは tests/unit/book-schema.test.ts）。
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const SRC = "src=sample/stats2.json";
 const BOOK = JSON.parse(readFileSync(new URL("./fixtures/book-stats2.json", import.meta.url), "utf8"));
 const LAB = "<!doctype html><title>lab</title><p data-testid='stub-lab'>ラボ</p>";
+
+/** 見本の章の状態だけを書き換えた教科書（準備中の章・下書きの章を見る試験のため。公開が進んでも試験の前提が変わらない） */
+const withStatus = (st: Record<string, "planned" | "draft" | "published">) => {
+  const b = JSON.parse(JSON.stringify(BOOK));
+  for (const c of b.chapters) if (st[c.id]) c.status = st[c.id];
+  return b;
+};
 
 async function serve(page: Page, book: unknown = BOOK) {
   await page.route("**/stats2-labs/book/stats2.json", (r) =>
@@ -29,7 +38,7 @@ async function serve(page: Page, book: unknown = BOOK) {
 // 見つけ方：390px で、本文の中の iframe の数（開く前 0）、閉じたあとの節の位置、ページの横幅と押す所の高さ。
 // 検出の確かめ（2026-12-05）：ラボの部品が最初から iframe を出す形にすると「開く前 0」で落ちることを見た
 test("教科書：路線図から目次 → 第8章。ラボなしで読め、ラボは押したときだけ開き、閉じると同じ所", async ({ page }) => {
-  await serve(page);
+  await serve(page, withStatus({ "CH-07": "planned" }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}`);
   await page.getByTestId("route-book").click();
@@ -157,7 +166,7 @@ test("教科書：節の URL で直接開き、単元 U06 のページから章�
 // 想定する故障：帯が章名のままで今の節を見失う・スクロールのたびに URL や履歴を書く・最後の節まで来ても最後の節にならない。
 // 見つけ方：390px で節を順に送り、帯の文字と history.length を見る。検出の確かめ（2026-12-05）：節を決める線の比べを逆にすると、帯の節がずれて落ちた
 test("教科書：上の帯に今の節が出てスクロールについてくる。受け身のスクロールで履歴を積まない", async ({ page }) => {
-  await serve(page);
+  await serve(page, withStatus({ "CH-08": "draft" }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08`);
   const head = page.getByTestId("book-head");
@@ -612,7 +621,7 @@ test("教科書：本文の語は、長押しでちょっと見る・押すと�
 //   単元へ行って戻ると、読んでいた所に戻る。
 // 想定する故障：準備中の章を押すと空の章が開く・長押しで単元の案内が出ない・寄り道から戻ると章の頭に戻る。
 test("教科書：本文の章の参照は、押すとその章（準備中は目次）、長押しで今学べる単元", async ({ page }) => {
-  await serve(page);
+  await serve(page, withStatus({ "CH-07": "planned" }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}`);
   await page.getByTestId("route-book").click();
@@ -640,7 +649,10 @@ test("教科書：本文の章の参照は、押すとその章（準備中は�
 // 想定する故障：写した TeX が表示と違う・画像が空・MathJax の読み込みに失敗して保存が押せないまま・式を押しただけでカードが出る。
 // 見つけ方：クリップボードの中身・ダウンロードしたファイルの頭（PNG の印）と、白い地に黒い字の画素があるか。
 // 検出の確かめ（2026-12-06）：絵の板に式を描かないようにすると（透明の PNG）、黒い字の画素の数で落ちた
-test("教科書：式を長押しすると TeX をコピー・画像で保存", async ({ page, context }) => {
+test("教科書：式を長押しすると TeX をコピー・画像で保存", async ({ page, context, browserName }) => {
+  // WebKit の Playwright はクリップボードの許可（clipboard-write）を持たないので、写した中身を読む試験は chromium だけ。
+  // コピーできないときの道（TeX の欄）は WebKit でも「章の一覧へ・目次の焦点・…」の試験が見る
+  test.skip(browserName === "webkit", "WebKit の Playwright にはクリップボードの許可がない");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -871,7 +883,12 @@ test("教科書：章の一覧へ・目次の焦点・式のキーボードと�
 // 見つけ方：章を URL で開いて Tab を10回押し、焦点が毎回 fullview の中にあるか。閉じたあと、路線図の検索の欄に焦点を入れられるか。
 // 既存との違い：「目次の焦点」の試験は面の中の焦点の行き先だけを見る。ここは面の外へ漏れないことを見る。
 // 検出の確かめ（2026-12-13）：FullView の inert の処理を外すと、1回目の Tab で焦点が後ろの検索の欄へ行き、落ちることを見た
-test("教科書：全画面の面を開いている間、Tab の焦点は後ろの路線図に入らず、閉じると戻れる", async ({ page }) => {
+test("教科書：全画面の面を開いている間、Tab の焦点は後ろの路線図に入らず、閉じると戻れる", async ({
+  page,
+  browserName,
+}) => {
+  // WebKit（Safari）は既定で Tab がボタン・リンクに止まらない（Mac の設定。iPhone には Tab がない）ので、この試験は chromium だけ
+  test.skip(browserName === "webkit", "WebKit は既定で Tab がボタンに止まらない");
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08`);
@@ -1022,7 +1039,7 @@ test("教科書：はみ出す式だけに右の続きの印が付き、端ま�
   await expect(wide).not.toHaveAttribute("data-more");
 
   const tog = page.getByTestId("book-toggle").first();
-  const sum = tog.locator("summary");
+  const sum = tog.locator(":scope > summary"); // 答えの中にコードの塊（折りたたみ）がある章もある
   const turn = () => sum.evaluate((e) => getComputedStyle(e, "::before").transform);
   const closed = await turn();
   expect(closed).not.toBe("none");
@@ -1139,7 +1156,11 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
 test("教科書：コードの塊はふだん閉じていて、開くと折り返して画面の中に収まり、コピーは code だけを写し、写した印は時間で消えない", async ({
   page,
   context,
+  browserName,
 }) => {
+  // WebKit の Playwright はクリップボードの許可（clipboard-write）を持たないので、写した中身を読む試験は chromium だけ。
+  // コピーできないときの道（TeX の欄）は WebKit でも「章の一覧へ・目次の焦点・…」の試験が見る
+  test.skip(browserName === "webkit", "WebKit の Playwright にはクリップボードの許可がない");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const book = structuredClone(BOOK);
   const sec = book.chapters
