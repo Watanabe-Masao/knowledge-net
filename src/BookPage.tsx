@@ -890,14 +890,7 @@ function Lab({ name, url, task, play }: { name?: string; url: string; task?: str
         </button>
       )}
       {native && open && (
-        <ScenePage
-          play={play!}
-          kind="check"
-          title={name}
-          label="触る"
-          testid="book-scene"
-          onClose={close}
-        />
+        <ScenePage play={play!} kind="check" title={name} label="触る" testid="book-scene" onClose={close} />
       )}
     </div>
   );
