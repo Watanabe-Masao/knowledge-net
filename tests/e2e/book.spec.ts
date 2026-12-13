@@ -220,6 +220,31 @@ test("教科書：概念へ寄り道して戻ると、離れたときの所に�
   await expect.poll(() => body.evaluate((e) => e.parentElement!.scrollTop)).toBeLessThan(top0 - 100);
 });
 
+// 確かめる対象：答えを開いたまま寄り道して戻ると、答えは開いたままで、読んでいた所に戻る（画面の原則 3）。
+// 想定する故障：位置（節と節の中の px）だけを残し、開閉を残さない。答えが閉じて戻り、上の高さが変わって残した位置もずれる
+//   （stats2-course の issue 839。第1章の確かめで見つけた）。
+// 見つけ方：8.11 の答えを3つ開き、章末の概念の札を真ん中に出して札から寄り道し、戻ったあとの開閉と札の位置を測る。
+// 既存との違い：すぐ上の試験は開閉のない所の位置だけを見る。ここは開閉と、開閉で変わる高さの上の位置を見る。
+// 検出の確かめ（2026-12-13）：戻ったときに開き直す処理を外すと、開閉と位置の両方で落ちることを見た
+test("教科書：答えを開いたまま寄り道して戻ると、開いたままで、読んでいた所に戻る", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-review`);
+  const toggles = page.getByTestId("book-s-review").getByTestId("book-toggle");
+  for (let i = 0; i < 3; i++) await toggles.nth(i).locator("summary").click();
+  const chips = page.getByTestId("book-concepts");
+  await chips.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const before = await chips.evaluate((e) => e.getBoundingClientRect().top);
+  await chips.getByRole("button").first().click();
+  await expect(page.getByTestId("book-chapter-CH-08")).toHaveCount(0);
+  await page.goBack();
+  await expect(chips).toBeVisible();
+  for (let i = 0; i < 3; i++) expect(await toggles.nth(i).evaluate((d) => (d as HTMLDetailsElement).open)).toBe(true);
+  expect(await toggles.nth(3).evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
+  const after = await chips.evaluate((e) => e.getBoundingClientRect().top);
+  expect(Math.abs(after - before)).toBeLessThan(4);
+});
+
 // 確かめる対象：章の ← で目次へ、目次の ← で路線図へ戻り、もう一度「教科書で読む」で開ける。どの段でも画面が押せる。
 // 想定する故障：← の閉じる動きのあとも同じ面が残る（章 → 目次）と、透明になった面が画面を覆って何も押せない
 //   （iPhone で「戻ると画面が固まります」。stats2-course の issue 721。渡辺さん 2026-12-05）。

@@ -139,7 +139,9 @@ export default function BookPage(p: Props) {
 
 /** 本文の位置（概念・単元へ寄り道して戻ったとき、同じ所から読む。端末のこの画面の間だけ。保存できなくても読める。QD-03） */
 const POS = "kn:book-pos";
-type Pos = { ch: string; sec: string; off: number; k?: string };
+/** open：開いていた折りたたみ（答え・コードの塊）の、章の中での順番。戻ったら位置より先に開き直す。閉じたままだと上の高さが変わり、
+ *  残した位置がずれる（画面の原則 3。前は開閉を残さず、答えを開いて寄り道すると閉じて戻った。stats2-course の issue 839） */
+type Pos = { ch: string; sec: string; off: number; k?: string; open?: number[] };
 /** 今の履歴の項目の印（App が積むときに付ける。共有の URL で直接開いた項目には、章を開いたときに付ける） */
 const entryKey = (): string | undefined => (history.state as { k?: string } | null)?.k;
 const savePos = (v: Pos) => {
@@ -156,6 +158,10 @@ const loadPos = (): Pos | null => {
     return null;
   }
 };
+
+/** 本文の中の開いている折りたたみ（答え・コードの塊）の順番 */
+const openOf = (a: HTMLElement): number[] =>
+  [...a.querySelectorAll("details")].flatMap((d, i) => ((d as HTMLDetailsElement).open ? [i] : []));
 
 const chapterNo = (id: string) => `第${Number(id.replace(/^CH-0?/, "").replace(/[a-z]$/, ""))}章`;
 
@@ -223,6 +229,14 @@ function Chapter({
   const art = useRef<HTMLElement>(null);
   const activeRef = useRef<string | null>(null);
   const here = useRef<{ sec: string; off: number } | null>(null);
+  const openRef = useRef<number[]>([]); // 開いている折りたたみの順番（開け閉めのたびに覚える。離れるときに残す）
+  useEffect(() => {
+    const a = art.current;
+    if (!a) return;
+    const on = () => (openRef.current = openOf(a));
+    a.addEventListener("toggle", on, true); // details の toggle は伝わらないので、捕まえる側で受ける
+    return () => a.removeEventListener("toggle", on, true);
+  }, [ch.id]);
   // 明示の節移動（共有の URL・目次・次の節・同じ章の中の戻る／進む）だけ、その節を上に出す（画面の原則 3）。描く前に送る。
   // 受け身のスクロールは section を書き換えないので、ここは動かない（T-02：前は章が替わったときだけで、同じ章の戻る／進むを取りこぼした）
   useLayoutEffect(() => {
@@ -234,6 +248,10 @@ function Chapter({
     // 履歴の項目の URL の節が古いことがある。レビュー v0.5 の V05-03）
     const back = !!pos && pos.ch === ch.id && (pos.k ? pos.k === entryKey() : pos.sec === section);
     const to = back ? pos!.sec : section ? (ch.moved?.[section] ?? section) : null;
+    if (back && pos!.open?.length) {
+      const ds = art.current?.querySelectorAll("details") ?? [];
+      for (const i of pos!.open) if (ds[i]) (ds[i] as HTMLDetailsElement).open = true;
+    }
     const el = to ? document.getElementById(`book-${to}`) : null;
     const box = art.current?.parentElement;
     if (!el || !box) return;
@@ -283,7 +301,9 @@ function Chapter({
   const keep = () => {
     const h = here.current;
     if (!h) return;
-    savePos({ ch: ch.id, sec: h.sec, off: h.off, k: myKey.current });
+    // 章が外れるときにも呼ばれる（そのときは本文がもうないので、開閉は開け閉めのたびに覚えた所から）
+    if (art.current) openRef.current = openOf(art.current);
+    savePos({ ch: ch.id, sec: h.sec, off: h.off, k: myKey.current, open: openRef.current });
     const u = new URL(location.href);
     if (u.searchParams.get("b") !== ch.id) return; // もう別の項目へ移ったあと（戻る）は書かない
     u.searchParams.set("bs", h.sec);
