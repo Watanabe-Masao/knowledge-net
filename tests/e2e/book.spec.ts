@@ -90,8 +90,9 @@ test("教科書：路線図から目次 → 第8章。ラボなしで読め、�
 // 想定する故障：書き出しの play を読まない（iframe のまま）・ページが面の中で切れる・閉じると上に戻る（画面の原則 3）。
 // 検出の確かめ（2026-12-11）：欄がいつも HTML のラボを開く形にすると落ちることを見た。
 // 見つけ方：見本の中央値の節の欄に、見本の関係が持つ pmf の play を差し込み（page.route）、開いた後の iframe の数・ページの大きさ・閉じた後の位置を測る。
-test("教科書：動く図の欄は play があれば「触る」で部品のページを開き、閉じると同じ所", async ({ page }) => {
-  const book = structuredClone(BOOK);
+/** 第8章の最初の動く図の欄に、画面の部品で描ける play（見本の知識ネットワークにある pmf）を入れた教科書（「触る」の道を見る） */
+function withPlay(base: unknown) {
+  const book = structuredClone(base) as { chapters: { id: string }[] };
   const net = JSON.parse(readFileSync(new URL("../../public/sample/stats2.json", import.meta.url), "utf8"));
   const play = (function find(o: unknown): unknown {
     if (Array.isArray(o))
@@ -121,9 +122,13 @@ test("教科書：動く図の欄は play があれば「触る」で部品の�
       }
       Object.values(o).forEach(walk);
     }
-  })(book.chapters.find((c: { id: string }) => c.id === "CH-08"));
+  })(book.chapters.find((c) => c.id === "CH-08"));
   expect(put).toBe(1);
-  await serve(page, book);
+  return book;
+}
+
+test("教科書：動く図の欄は play があれば「触る」で部品のページを開き、閉じると同じ所", async ({ page }) => {
+  await serve(page, withPlay(BOOK));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
   const lab = page.getByTestId("book-lab").first();
@@ -242,6 +247,8 @@ test("教科書：概念へ寄り道して戻ると、離れたときの所に�
 // 検出の確かめ（2026-12-13）：戻ったときに開き直す処理を外すと7つ全部で落ち、章の作り直し（key）を外すと「別の章へ移る」
 //   「別の章から寄り道」の4つで落ち、残した位置を章ごとの欄にすると「目次から開き直す」で落ち、1つの欄で別の章を開いた時点で消す
 //   元の形（G7-01）にすると「別の章から寄り道」の2つと「目次から開き直す」で落ちることを見た。どの壊し方も、どれかの道で落ちる
+// issue 850 で、練習・ひと目・図の拡大・HTML のラボ・進んでから戻る・読み込み直すの道を足した。検出の確かめ（2026-12-13）：pagehide と
+//   visibilitychange で残す処理を外すと「読み込み直す」の2つで落ちることを見た
 const WITH_CH9 = (() => {
   const b = JSON.parse(JSON.stringify(BOOK));
   const c8 = b.chapters.find((c: { id: string }) => c.id === "CH-08");
@@ -291,7 +298,14 @@ async function leaveAndBack(
   await expect.poll(async () => Math.abs((await y()) - before)).toBeLessThan(4);
 }
 const ch8 = (p: Page) => p.getByTestId("book-chapter-CH-08");
-const ROUTES: { name: string; mark: (p: Page) => Locator; go: (p: Page) => Promise<void>; backs: number }[] = [
+const ROUTES: {
+  name: string;
+  mark: (p: Page) => Locator;
+  go: (p: Page) => Promise<void>;
+  backs: number;
+  back?: (p: Page) => Promise<void>;
+  book?: unknown;
+}[] = [
   {
     name: "概念のカードへ寄り道",
     mark: (p) => ch8(p).getByTestId("book-concepts"),
@@ -325,13 +339,86 @@ const ROUTES: { name: string; mark: (p: Page) => Locator; go: (p: Page) => Promi
     },
     backs: 2,
   },
+  // ここから下は issue 850 の 5（照らし表の I の空き：一覧に入っていなかった移り方）
+  {
+    name: "練習（単元のページ）へ行って戻る",
+    mark: (p) => ch8(p).getByTestId("book-practice"),
+    go: async (p) => {
+      await ch8(p).getByTestId("book-practice").click();
+      await expect(p.getByTestId("unit-page")).toBeVisible();
+    },
+    backs: 1,
+  },
+  {
+    name: "語のひと目を開いて戻る",
+    mark: (p) => ch8(p).getByTestId("book-s-quantile").getByTestId("term-stats2:TERM-quartile").first(),
+    go: async (p) => {
+      await ch8(p).getByTestId("book-s-quantile").getByTestId("term-stats2:TERM-quartile").first().click();
+      await expect(p.getByTestId("glance")).toBeVisible();
+    },
+    backs: 1,
+  },
+  {
+    name: "図を大きくして戻る",
+    mark: (p) => ch8(p).getByTestId("book-fig-FIG-U06-concept").getByRole("button"),
+    go: async (p) => {
+      await ch8(p).getByTestId("book-fig-FIG-U06-concept").getByRole("button").click();
+      await expect(p.getByRole("dialog")).toHaveCount(2);
+    },
+    backs: 1,
+  },
+  {
+    name: "HTML のラボを開いて戻る",
+    mark: (p) => ch8(p).getByTestId("book-s-median").getByTestId("book-lab"),
+    go: async (p) => {
+      await ch8(p).getByTestId("book-s-median").getByTestId("book-lab").getByRole("button").first().click();
+      await expect(p.locator("iframe")).toHaveCount(1);
+    },
+    backs: 1,
+  },
+  {
+    name: "動く図の「触る」を開いてブラウザで戻る",
+    book: withPlay(WITH_CH9),
+    mark: (p) => ch8(p).getByTestId("book-lab-touch").first(),
+    go: async (p) => {
+      await ch8(p).getByTestId("book-lab-touch").first().click();
+      await expect(p.getByTestId("book-scene")).toBeVisible();
+    },
+    backs: 1,
+  },
+  // 同じ章の中の節の移動（目次・次の節）は履歴を積まない（目次の試験が history.length で見る）ので、同じ章の戻る・進むの道はない。
+  // 進むは、寄り道の先へ進み直してから戻る道で見る
+  {
+    name: "概念のカードへ寄り道し、戻る・進む・戻る",
+    mark: (p) => ch8(p).getByTestId("book-concepts"),
+    go: async (p) => {
+      await ch8(p).getByTestId("book-concepts").getByRole("button").first().click();
+      await expect(ch8(p)).toHaveCount(0);
+    },
+    backs: 0,
+    back: async (p) => {
+      await p.goBack();
+      await expect(ch8(p)).toBeVisible();
+      await p.goForward();
+      await expect(ch8(p)).toHaveCount(0);
+      await p.goBack();
+    },
+  },
+  {
+    name: "読み込み直す（裏に回したタブを Safari が読み込み直すのと同じ）",
+    mark: (p) => ch8(p).getByTestId("book-s-review").locator("h2"),
+    go: async (p) => {
+      await p.reload();
+    },
+    backs: 0,
+  },
 ];
 for (const r of ROUTES)
   for (const ids of [[3], [2, 3]])
     test(`教科書：答えを開いたまま離れて戻ると、開いたままで読んでいた所に戻る（${r.name}・${ids.join("と")}）`, async ({
       page,
     }) => {
-      await serve(page, WITH_CH9);
+      await serve(page, r.book ?? WITH_CH9);
       await page.setViewportSize({ width: 390, height: 844 });
       await leaveAndBack(
         page,
@@ -340,10 +427,46 @@ for (const r of ROUTES)
         () => r.go(page),
         async () => {
           for (let i = 0; i < r.backs; i++) await page.goBack();
+          if (r.back) await r.back(page);
         },
       );
     });
 // 目次から同じ章を開き直す：新しく開いた章には前の項目の開閉・位置を持ち込まない。戻ると前の項目は離れたときのまま
+// 確かめる対象：開いた答えを、本文の並びの番号でなく答えの印（節・すぐ前の問い・題）で覚える（stats2-course の issue 850 の 3）。
+// 想定する故障：章が更新されて、開いた答えより前に折りたたみ（答え・コードの塊）が1つ増えると、読み込み直したときに隣の答えが開く。
+// 見つけ方：1回目は見本のまま第8章 8.11 の問3 の答えを開き、読み込み直す前に、8.11 の頭へ折りたたみを1つ足した教科書を返す。
+//   読み込み直したあと、問3 の答えだけが開いていて、足した折りたたみと問2・問4 の答えは閉じていることを見る。
+// 既存との違い：上の ROUTES の「読み込み直す」は同じ教科書のままで、開閉と位置が残ることを見る。ここは章が変わったときの開閉。
+// 検出の確かめ（2026-12-13）：覚える印を本文の並びの番号に戻すと、問3 の答えが開かずに落ちることを見た。開け閉めのときに残す処理
+//   （saveLive）を外すと、読み込み直す前の残した記録の確かめで落ちることを見た
+test("教科書：章が更新されて前に折りたたみが増えても、読み込み直すと同じ問いの答えが開く", async ({ page }) => {
+  const grown = JSON.parse(JSON.stringify(BOOK));
+  const rev = grown.chapters
+    .find((c: { id: string }) => c.id === "CH-08")
+    .sections.find((x: { id: string }) => x.id === "s-review");
+  rev.blocks.unshift({ t: "box", kind: "toggle", title: "足した補足", blocks: [{ t: "md", md: "足した。" }] });
+  let served = BOOK;
+  await serve(page);
+  await page.unroute("**/stats2-labs/book/stats2.json");
+  await page.route("**/stats2-labs/book/stats2.json", (r) => r.fulfill({ json: served }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-review`);
+  const sec = page.getByTestId("book-chapter-CH-08").getByTestId("book-s-review");
+  const ans = (q: string) => sec.locator(`[data-testid=book-box-check]:has-text("${q}") + details`);
+  await expect(ans("問3（計算）")).toHaveCount(1);
+  await ans("問3（計算）").locator(":scope > summary").click();
+  await expect(ans("問3（計算）")).toHaveJSProperty("open", true);
+  // 離れる知らせ（pagehide）を待たずに、開け閉めのときに残している（iPhone の Safari は裏のタブを知らせなしに捨てて読み込み直す。
+  // WebKit の試験で、離れるときだけ残す形では読み込み直しで答えが閉じた）
+  await expect.poll(() => page.evaluate(() => Object.values(sessionStorage).join(""))).toContain("問3（計算）");
+  served = grown;
+  await page.reload();
+  await expect(sec.locator("details").first().locator(":scope > summary")).toHaveText("足した補足");
+  await expect(ans("問3（計算）")).toHaveJSProperty("open", true);
+  for (const q of ["問2（計算）", "問4（説明）"]) await expect(ans(q)).toHaveJSProperty("open", false);
+  await expect(sec.locator("details").first()).toHaveJSProperty("open", false);
+});
+
 test("教科書：答えを開いたまま離れて戻ると、開いたままで読んでいた所に戻る（目次から同じ章を開き直す）", async ({
   page,
 }) => {
