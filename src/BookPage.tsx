@@ -143,7 +143,7 @@ export default function BookPage(p: Props) {
 const POS = "kn:book-pos";
 /** open：開いていた折りたたみ（答え・コードの塊）の、章の中での順番。戻ったら位置より先に開き直す。閉じたままだと上の高さが変わり、
  *  残した位置がずれる（画面の原則 3。前は開閉を残さず、答えを開いて寄り道すると閉じて戻った。stats2-course の issue 839） */
-type Pos = { ch: string; sec: string; off: number; k?: string; open?: number[] };
+type Pos = { ch: string; sec: string; off: number; k?: string; open?: string[] };
 /** 今の履歴の項目の印（App が積むときに付ける。共有の URL で直接開いた項目には、章を開いたときに付ける） */
 const entryKey = (): string | undefined => (history.state as { k?: string } | null)?.k;
 /** 残した位置は履歴の項目ごとに1つ（章と、項目の印 k の組）。前は1つの欄だけで、別の章を開いた時点で消し、別の章から
@@ -190,9 +190,27 @@ const dropPos = (v: Pos) => {
   writeAll(all);
 };
 
-/** 本文の中の開いている折りたたみ（答え・コードの塊）の順番 */
-const openOf = (a: HTMLElement): number[] =>
-  [...a.querySelectorAll("details")].flatMap((d, i) => ((d as HTMLDetailsElement).open ? [i] : []));
+/** 本文の折りたたみ（答え・コードの塊）の印：節の id・すぐ前の問いの題・自分の題・同じ組の中の順。前は本文全体の並びの番号で覚えたので、
+ *  章が更新されて前に答えやコードの塊が増えると、戻ったとき・読み込み直したときに別の答えが開いた（stats2-course の issue 850） */
+const detailKeys = (a: HTMLElement): string[] => {
+  const seen = new Map<string, number>();
+  return [...a.querySelectorAll("details")].map((d) => {
+    const sec = d.closest("section[id^='book-']")?.id ?? "";
+    const prev = d.previousElementSibling;
+    const ask =
+      prev?.getAttribute("data-testid") === "book-box-check" ? (prev.firstElementChild?.textContent ?? "") : "";
+    const own = d.querySelector(":scope > summary")?.textContent ?? "";
+    const base = `${sec}|${ask}|${own}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return `${base}|${n}`;
+  });
+};
+/** 本文の中の開いている折りたたみの印 */
+const openOf = (a: HTMLElement): string[] => {
+  const ks = detailKeys(a);
+  return [...a.querySelectorAll("details")].flatMap((d, i) => ((d as HTMLDetailsElement).open ? [ks[i]] : []));
+};
 
 const chapterNo = (id: string) => `第${Number(id.replace(/^CH-0?/, "").replace(/[a-z]$/, ""))}章`;
 
@@ -260,7 +278,7 @@ function Chapter({
   const art = useRef<HTMLElement>(null);
   const activeRef = useRef<string | null>(null);
   const here = useRef<{ sec: string; off: number } | null>(null);
-  const openRef = useRef<number[]>([]); // 開いている折りたたみの順番（開け閉めのたびに覚える。離れるときに残す）
+  const openRef = useRef<string[]>([]); // 開いている折りたたみの順番（開け閉めのたびに覚える。離れるときに残す）
   useEffect(() => {
     const a = art.current;
     if (!a) return;
@@ -279,9 +297,12 @@ function Chapter({
     // 履歴の項目の URL の節が古いことがある。レビュー v0.5 の V05-03）
     const back = !!pos && pos.ch === ch.id && (pos.k ? pos.k === entryKey() : pos.sec === section);
     const to = back ? pos!.sec : section ? (ch.moved?.[section] ?? section) : null;
-    if (back && pos!.open?.length) {
-      const ds = art.current?.querySelectorAll("details") ?? [];
-      for (const i of pos!.open) if (ds[i]) (ds[i] as HTMLDetailsElement).open = true;
+    if (back && pos!.open?.length && art.current) {
+      const want = new Set(pos!.open.filter((x) => typeof x === "string")); // 前の形（番号）は読まない
+      const ks = detailKeys(art.current);
+      art.current.querySelectorAll("details").forEach((d, i) => {
+        if (want.has(ks[i])) (d as HTMLDetailsElement).open = true;
+      });
     }
     const el = to ? document.getElementById(`book-${to}`) : null;
     const box = art.current?.parentElement;
@@ -354,6 +375,23 @@ function Chapter({
   const keepRef = useRef(keep);
   keepRef.current = keep;
   useEffect(() => () => keepRef.current(), []); // 章が外れるとき（URL を替える前。App の書き込みは子の外れのあと）
+  // 読み込み直し・裏に回る（iPhone の Safari は裏に回したタブを読み込み直すことが多い）でも、読んでいた所と開いた答えを残す
+  // （渡辺さん 2026-12-13 の決定。stats2-course の issue 850）。裏から戻って読み込み直さなかったときは、残した位置を捨てる
+  // （同じ履歴の項目のまま、あとで節を移ったときに古い位置へ送らない）
+  useEffect(() => {
+    const hide = () => keepRef.current();
+    const vis = () => {
+      if (document.visibilityState === "hidden") return keepRef.current();
+      const p = loadPos(ch.id);
+      if (p && p.k === entryKey()) dropPos(p);
+    };
+    window.addEventListener("pagehide", hide);
+    document.addEventListener("visibilitychange", vis);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      document.removeEventListener("visibilitychange", vis);
+    };
+  }, [ch.id]);
   const leave = (go: () => void) => {
     keep();
     go();
@@ -823,6 +861,9 @@ function Code({ lang, code }: { lang: string; code: string }) {
  *  描けないモードは、移行が済むまで HTML のラボを下の面で開く（9つのモードは計算エンジンの準備待ち。issue 799） */
 function Lab({ name, url, task, play }: { name?: string; url: string; task?: string; play?: ScenePlay }) {
   const [open, setOpen] = useState(false);
+  // 開いたら履歴を1つ積み、← でもブラウザの戻るでも、触るのページだけを閉じる（図の拡大・HTML のラボと同じ。前は履歴を積まず、
+  // ブラウザの戻るで教科書ごと閉じた。stats2-course の issue 850 の 5 で見つけた）
+  const close = useLayerHistory(open, () => setOpen(false));
   const native = sceneSupported(play);
   return (
     <div className={st.labCard} data-testid="book-lab" data-native={native ? "" : undefined}>
@@ -855,7 +896,7 @@ function Lab({ name, url, task, play }: { name?: string; url: string; task?: str
           title={name}
           label="触る"
           testid="book-scene"
-          onClose={() => setOpen(false)}
+          onClose={close}
         />
       )}
     </div>
