@@ -1,12 +1,21 @@
 // 教科書（読む入口。stats2-course の issue 717。渡辺さん 2026-12-05「教科書は読んで筋道をつかむ入口」）。
-// 見本：fixtures/book-stats2.json は教材の build の書き出し（out/site/book/stats2.json。第8章の見本）の写し。教材を公開したら
-//   公開版（stats2-labs の book/stats2.json）から写し直す。型は schema/kn-book-v1.json（照らすのは tests/unit/book-schema.test.ts）。
+// 見本：fixtures/book-stats2.json は教材の公開版（stats2-labs の book/stats2.json）の写しで、版を sample.lock.json に固定する
+//   （npm run sample がずれを止める。取り込みは node scripts/sync-sample.mjs --update。stats2-course の issue 850）。
+//   前は第8章が下書きのころの手の写しで、版の固定がなかった。章の状態（準備中・下書き）に頼る試験は、下の withStatus で読み込みを書き換える。
+//   型は schema/kn-book-v1.json（照らすのは tests/unit/book-schema.test.ts）。
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const SRC = "src=sample/stats2.json";
 const BOOK = JSON.parse(readFileSync(new URL("./fixtures/book-stats2.json", import.meta.url), "utf8"));
 const LAB = "<!doctype html><title>lab</title><p data-testid='stub-lab'>ラボ</p>";
+
+/** 見本の章の状態だけを書き換えた教科書（準備中の章・下書きの章を見る試験のため。公開が進んでも試験の前提が変わらない） */
+const withStatus = (st: Record<string, "planned" | "draft" | "published">) => {
+  const b = JSON.parse(JSON.stringify(BOOK));
+  for (const c of b.chapters) if (st[c.id]) c.status = st[c.id];
+  return b;
+};
 
 async function serve(page: Page, book: unknown = BOOK) {
   await page.route("**/stats2-labs/book/stats2.json", (r) =>
@@ -29,7 +38,7 @@ async function serve(page: Page, book: unknown = BOOK) {
 // 見つけ方：390px で、本文の中の iframe の数（開く前 0）、閉じたあとの節の位置、ページの横幅と押す所の高さ。
 // 検出の確かめ（2026-12-05）：ラボの部品が最初から iframe を出す形にすると「開く前 0」で落ちることを見た
 test("教科書：路線図から目次 → 第8章。ラボなしで読め、ラボは押したときだけ開き、閉じると同じ所", async ({ page }) => {
-  await serve(page);
+  await serve(page, withStatus({ "CH-07": "planned" }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}`);
   await page.getByTestId("route-book").click();
@@ -157,7 +166,7 @@ test("教科書：節の URL で直接開き、単元 U06 のページから章�
 // 想定する故障：帯が章名のままで今の節を見失う・スクロールのたびに URL や履歴を書く・最後の節まで来ても最後の節にならない。
 // 見つけ方：390px で節を順に送り、帯の文字と history.length を見る。検出の確かめ（2026-12-05）：節を決める線の比べを逆にすると、帯の節がずれて落ちた
 test("教科書：上の帯に今の節が出てスクロールについてくる。受け身のスクロールで履歴を積まない", async ({ page }) => {
-  await serve(page);
+  await serve(page, withStatus({ "CH-08": "draft" }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08`);
   const head = page.getByTestId("book-head");
@@ -612,7 +621,7 @@ test("教科書：本文の語は、長押しでちょっと見る・押すと�
 //   単元へ行って戻ると、読んでいた所に戻る。
 // 想定する故障：準備中の章を押すと空の章が開く・長押しで単元の案内が出ない・寄り道から戻ると章の頭に戻る。
 test("教科書：本文の章の参照は、押すとその章（準備中は目次）、長押しで今学べる単元", async ({ page }) => {
-  await serve(page);
+  await serve(page, withStatus({ "CH-07": "planned" }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}`);
   await page.getByTestId("route-book").click();
@@ -1022,7 +1031,7 @@ test("教科書：はみ出す式だけに右の続きの印が付き、端ま�
   await expect(wide).not.toHaveAttribute("data-more");
 
   const tog = page.getByTestId("book-toggle").first();
-  const sum = tog.locator("summary");
+  const sum = tog.locator(":scope > summary"); // 答えの中にコードの塊（折りたたみ）がある章もある
   const turn = () => sum.evaluate((e) => getComputedStyle(e, "::before").transform);
   const closed = await turn();
   expect(closed).not.toBe("none");

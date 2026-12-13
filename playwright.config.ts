@@ -17,7 +17,8 @@ export default defineConfig({
     {
       name: "webkit",
       use: { browserName: "webkit", trace: "retain-on-failure" },
-      testMatch: /(relation-map|glance|figure-dark)\.spec\.ts/,
+      // 教科書（book・book-candidate）も：読み手は iPhone の Safari。前は教科書の試験が WebKit で1本も走らなかった（stats2-course の issue 850）
+      testMatch: /(relation-map|glance|figure-dark|book|book-candidate)\.spec\.ts/,
     },
   ],
   webServer: { command: "npx vite preview --port 4173 --strictPort", port: 4173, reuseExistingServer: true },

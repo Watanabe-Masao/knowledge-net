@@ -1,5 +1,11 @@
 {
  "repo": "Watanabe-Masao/stats2-labs",
- "ref": "92458b2fa9bc95d01fc4736a3a63ffa3dfbdd983",
- "file": "net/stats2.json"
+ "samples": {
+  "net": {
+   "ref": "92458b2fa9bc95d01fc4736a3a63ffa3dfbdd983"
+  },
+  "book": {
+   "ref": "7320bd6a7e06a80dfa0d004f526a143f724d7bce"
+  }
+ }
 }
