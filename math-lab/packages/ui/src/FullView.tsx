@@ -1,7 +1,7 @@
 // 全面で開く（ラボを広く使う・別の画面に出さない）。押した所から少し拡大して現れ、← か Esc で元の画面に戻る。
 // 左上は ←（ページを積む形で、どの全画面のページも戻るは ← 1つ。stats2-course の issue 599。前は ✕）。
 // 新しいタブに出すと iPhone では戻り方が分からなくなるので、同じ画面の上に重ねる。動きを減らす設定では、その場で出る。
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useEscapeLayer } from "./layers";
 import { createPortal } from "react-dom";
 import { reduced, tokenMs } from "./motion";
@@ -24,6 +24,21 @@ type Props = {
 
 export function FullView({ title, label, onClose, children, aside, onBack, still, footer }: Props) {
   const [closing, setClosing] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  // 開いている間は、body の中のほかの面（後ろの画面・先に開いた面）を inert にする。キーボードの焦点・読み上げ・押す所から外す。
+  // aria-modal だけでは焦点は外れず、教科書の第1章で最初の答えまで Tab が後ろの路線図を 255 回回った（画面の原則 20。
+  // stats2-course の issue 839）。閉じると元の状態に戻す（面を重ねたとき、前の面が自分で付けた inert を消さない）
+  useEffect(() => {
+    const me = root.current;
+    if (!me) return;
+    const others = [...document.body.children].filter(
+      (e): e is HTMLElement => e !== me && e instanceof HTMLElement && !e.inert,
+    );
+    for (const e of others) e.inert = true;
+    return () => {
+      for (const e of others) e.inert = false;
+    };
+  }, []);
   useEscapeLayer(() => close()); // Esc はいちばん上の面だけ（layers.ts）
   const close = () => {
     if (closing) return;
@@ -56,6 +71,7 @@ export function FullView({ title, label, onClose, children, aside, onBack, still
   });
   return createPortal(
     <div
+      ref={root}
       className={`${s.root}${still ? ` ${s.still}` : ""}${closing ? ` ${s.closing}` : ""}`}
       role="dialog"
       aria-modal="true"
