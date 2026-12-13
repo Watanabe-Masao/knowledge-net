@@ -25,6 +25,13 @@
 .footer {
   margin-top: var(--sp-5);
 }
+.bookFail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+}
 /* 埋め込み（Notion、高さ約320px）：入口の札1枚。名前・短い説明・「拡大表示」（地図は大きく開いた先の関係図。stats2-course #588） */
 .embed {
   padding: 0;

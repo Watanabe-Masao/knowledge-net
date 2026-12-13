@@ -170,9 +170,15 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [net, setNet] = useState<Network | null>(null);
   const [bookData, setBookData] = useState<Book | null>(null);
-  useEffect(() => {
-    loadBook().then(setBookData); // なくても、読めなくても、ほかの画面はそのまま
-  }, []);
+  const [bookFailed, setBookFailed] = useState(false);
+  const readBook = () => {
+    setBookFailed(false);
+    loadBook().then((r) => {
+      setBookData(r.book);
+      setBookFailed(!r.book && r.why === "failed");
+    }); // なくても、読めなくても、ほかの画面はそのまま
+  };
+  useEffect(readBook, []);
   const [errors, setErrors] = useState<string[]>([]);
   const {
     book: bookCh,
@@ -439,6 +445,16 @@ export default function App() {
         {errors.map((e) => (
           <ErrorText key={e}>{e}</ErrorText>
         ))}
+        {/* URL が教科書を指しているのに読めなかったとき：何が起きたかと次の1手（画面の原則 9。前は知らせなく路線図になった。
+            stats2-course の issue 839）。教科書を出していない教材（none）では出さない */}
+        {bookCh && bookFailed ? (
+          <div className={st.bookFail} data-testid="book-load-failed">
+            <ErrorText>
+              教科書を読み込めなかった。通信を確かめて、読み込み直す。路線図や概念のページはこのまま使える。
+            </ErrorText>
+            <Button onClick={readBook}>読み込み直す</Button>
+          </div>
+        ) : null}
         {/* 何も選ばず分類も決めていないときの入口：分類のライブラリ。分類を押すとその分類のページ、語を押すと概念 */}
         {!sel && !group ? (
           <Route

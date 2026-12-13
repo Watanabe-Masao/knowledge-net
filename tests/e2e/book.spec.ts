@@ -736,6 +736,43 @@ test("教科書を読めないときは入口だけ出ず、路線図はその�
   await expect(page.getByTestId("route-book")).toHaveCount(0);
 });
 
+// 確かめる対象：URL が教科書を指しているのに読めなかったとき（通信・形）、知らせと「読み込み直す」が出て、押すと読める。路線図はそのまま。
+//   教材が教科書を出していない（courses.json に book がない）ときは、知らせを出さない。
+// 想定する故障：読めなかったことを「ない」と同じに扱い、知らせなく路線図になる（stats2-course の issue 839。画面の原則 9）。
+//   逆に、教科書を出さない教材でも知らせが出る。読み込み直しても状態が戻らない。
+// 見つけ方：本の JSON を 500 にして ?b=CH-08 で開く → 知らせと路線図。JSON を返すようにして「読み込み直す」→ 章。
+//   courses.json から book を消して ?b=CH-08 → 知らせなし。
+// 既存との違い：すぐ上の2つは URL が教科書を指さないとき（入口だけ出ない）を見る。ここは URL が教科書を指すときを見る。
+// 検出の確かめ（2026-12-13）：知らせの表示を外すと1つ目の確かめで落ちることを見た
+test("教科書：URL が教科書を指すのに読めないときは、知らせと読み込み直す。教科書のない教材では出さない", async ({
+  page,
+}) => {
+  let ok = false;
+  await page.route("**/stats2-labs/book/stats2.json", (r) =>
+    ok ? r.fulfill({ json: BOOK }) : r.fulfill({ status: 500, body: "" }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08`);
+  const fail = page.getByTestId("book-load-failed");
+  await expect(fail).toBeVisible();
+  await expect(fail).toContainText("教科書を読み込めなかった");
+  await expect(page.getByTestId("route")).toBeVisible();
+  ok = true;
+  await fail.getByRole("button", { name: "読み込み直す" }).click();
+  await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
+  await expect(fail).toHaveCount(0);
+  // 教科書を出していない教材
+  await page.route("**/courses.json", async (r) => {
+    const res = await r.fetch();
+    const j = await res.json();
+    for (const c of j.courses) delete c.book;
+    return r.fulfill({ json: j });
+  });
+  await page.goto(`./?${SRC}&b=CH-08`);
+  await expect(page.getByTestId("route")).toBeVisible();
+  await expect(page.getByTestId("book-load-failed")).toHaveCount(0);
+});
+
 // 確かめる対象：コピーを断られて TeX の欄が出て、カードが高くなったときも画面の中に収まる（09 の R-03。制作システム v1.0）。
 // 想定する故障：カードの位置を開いたときの高さでだけ決め、あとで伸びた分が画面の下へはみ出す（Peek の位置の計算が at にだけ依存）。
 // 見つけ方：式の下にカードがちょうど入る所まで送ってから、写せない端末でコピーを押し、カードの下端を測る。既存の試験は欄の中身だけを見ていた。
