@@ -437,7 +437,8 @@ for (const r of ROUTES)
 // 見つけ方：1回目は見本のまま第8章 8.11 の問3 の答えを開き、読み込み直す前に、8.11 の頭へ折りたたみを1つ足した教科書を返す。
 //   読み込み直したあと、問3 の答えだけが開いていて、足した折りたたみと問2・問4 の答えは閉じていることを見る。
 // 既存との違い：上の ROUTES の「読み込み直す」は同じ教科書のままで、開閉と位置が残ることを見る。ここは章が変わったときの開閉。
-// 検出の確かめ（2026-12-13）：覚える印を本文の並びの番号に戻すと、問3 の答えが開かずに落ちることを見た
+// 検出の確かめ（2026-12-13）：覚える印を本文の並びの番号に戻すと、問3 の答えが開かずに落ちることを見た。開け閉めのときに残す処理
+//   （saveLive）を外すと、読み込み直す前の残した記録の確かめで落ちることを見た
 test("教科書：章が更新されて前に折りたたみが増えても、読み込み直すと同じ問いの答えが開く", async ({ page }) => {
   const grown = JSON.parse(JSON.stringify(BOOK));
   const rev = grown.chapters
@@ -455,6 +456,9 @@ test("教科書：章が更新されて前に折りたたみが増えても、�
   await expect(ans("問3（計算）")).toHaveCount(1);
   await ans("問3（計算）").locator(":scope > summary").click();
   await expect(ans("問3（計算）")).toHaveJSProperty("open", true);
+  // 離れる知らせ（pagehide）を待たずに、開け閉めのときに残している（iPhone の Safari は裏のタブを知らせなしに捨てて読み込み直す。
+  // WebKit の試験で、離れるときだけ残す形では読み込み直しで答えが閉じた）
+  await expect.poll(() => page.evaluate(() => Object.values(sessionStorage).join(""))).toContain("問3（計算）");
   served = grown;
   await page.reload();
   await expect(sec.locator("details").first().locator(":scope > summary")).toHaveText("足した補足");

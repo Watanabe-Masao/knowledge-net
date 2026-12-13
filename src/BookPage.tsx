@@ -143,7 +143,7 @@ export default function BookPage(p: Props) {
 const POS = "kn:book-pos";
 /** open：開いていた折りたたみ（答え・コードの塊）の、章の中での順番。戻ったら位置より先に開き直す。閉じたままだと上の高さが変わり、
  *  残した位置がずれる（画面の原則 3。前は開閉を残さず、答えを開いて寄り道すると閉じて戻った。stats2-course の issue 839） */
-type Pos = { ch: string; sec: string; off: number; k?: string; open?: string[] };
+type Pos = { ch: string; sec: string; off: number; k?: string; open?: string[]; live?: boolean };
 /** 今の履歴の項目の印（App が積むときに付ける。共有の URL で直接開いた項目には、章を開いたときに付ける） */
 const entryKey = (): string | undefined => (history.state as { k?: string } | null)?.k;
 /** 残した位置は履歴の項目ごとに1つ（章と、項目の印 k の組）。前は1つの欄だけで、別の章を開いた時点で消し、別の章から
@@ -278,11 +278,18 @@ function Chapter({
   const art = useRef<HTMLElement>(null);
   const activeRef = useRef<string | null>(null);
   const here = useRef<{ sec: string; off: number } | null>(null);
-  const openRef = useRef<string[]>([]); // 開いている折りたたみの順番（開け閉めのたびに覚える。離れるときに残す）
+  const openRef = useRef<string[]>([]);
+  const mounted = useRef(false);
+  // 読みながら残す：開け閉めとスクロールのたびに、読んでいた所と開いた答えを残す（iPhone の Safari は裏に回したタブを、pagehide を
+  // 出さずに捨てて読み込み直すことがある。WebKit の試験で、離れるときだけ残す形では読み込み直しで答えが閉じた。stats2-course の issue 850）
+  const saveLiveRef = useRef<() => void>(() => {}); // 開いている折りたたみの順番（開け閉めのたびに覚える。離れるときに残す）
   useEffect(() => {
     const a = art.current;
     if (!a) return;
-    const on = () => (openRef.current = openOf(a));
+    const on = () => {
+      openRef.current = openOf(a);
+      saveLiveRef.current();
+    };
     a.addEventListener("toggle", on, true); // details の toggle は伝わらないので、捕まえる側で受ける
     return () => a.removeEventListener("toggle", on, true);
   }, [ch.id]);
@@ -290,7 +297,12 @@ function Chapter({
   // 受け身のスクロールは section を書き換えないので、ここは動かない（T-02：前は章が替わったときだけで、同じ章の戻る／進むを取りこぼした）
   useLayoutEffect(() => {
     // 前に公開した節の印は、章の moved で今の節へ送る（stats2-course の issue 719 の R-01）
-    const pos = loadPos(ch.id); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
+    const first = !mounted.current;
+    mounted.current = true;
+    const got = loadPos(ch.id); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
+    // 読みながら残した位置（live）は、開いたとき（読み込み直し・裏から戻って読み込み直した）だけ使う。同じ章の中で節を移ったときに
+    // 使うと、選んだ節でなく読んでいた所へ戻ってしまう
+    const pos = got && got.live && !first ? null : got;
     // 残した位置は、この項目に戻ったときの1回だけ使う。ほかの章・ほかの項目の位置は消さない（G7-01）
     if (pos) dropPos(pos);
     // 戻ってきたのが、離れたときと同じ履歴の項目なら、URL の節によらず離れた所へ（本文の語のひと目から離れたときは、
@@ -329,6 +341,7 @@ function Chapter({
       const el = id ? document.getElementById(`book-${id}`) : null;
       here.current =
         id && el ? { sec: id, off: box.getBoundingClientRect().top - el.getBoundingClientRect().top } : null;
+      saveLiveRef.current();
       // 開いた最初は必ず知らせる（前に読んだ章の節が帯に残らない。録画 2026-12-06：8.11 から目次へ戻り、章を開き直すと頭なのに帯が 8.11 のままだった）
       if (first || id !== activeRef.current) {
         first = false;
@@ -374,16 +387,26 @@ function Chapter({
   }, [ch.id]);
   const keepRef = useRef(keep);
   keepRef.current = keep;
+  saveLiveRef.current = () => {
+    const h = here.current;
+    if (!h || !art.current) return;
+    savePos({
+      ch: ch.id,
+      sec: h.sec,
+      off: h.off,
+      k: myKey.current ?? entryKey(),
+      open: openOf(art.current),
+      live: true,
+    });
+  };
   useEffect(() => () => keepRef.current(), []); // 章が外れるとき（URL を替える前。App の書き込みは子の外れのあと）
   // 読み込み直し・裏に回る（iPhone の Safari は裏に回したタブを読み込み直すことが多い）でも、読んでいた所と開いた答えを残す
-  // （渡辺さん 2026-12-13 の決定。stats2-course の issue 850）。裏から戻って読み込み直さなかったときは、残した位置を捨てる
-  // （同じ履歴の項目のまま、あとで節を移ったときに古い位置へ送らない）
+  // （渡辺さん 2026-12-13 の決定。stats2-course の issue 850）。読みながらも残す（上の saveLive）ので、これは念のため。
+  // 離れるときの keep と違い、読みながらの印（live）で残す（裏から戻って読み込み直さず、同じ項目のまま節を移ったときに古い位置へ送らない）
   useEffect(() => {
-    const hide = () => keepRef.current();
+    const hide = () => saveLiveRef.current();
     const vis = () => {
-      if (document.visibilityState === "hidden") return keepRef.current();
-      const p = loadPos(ch.id);
-      if (p && p.k === entryKey()) dropPos(p);
+      if (document.visibilityState === "hidden") saveLiveRef.current();
     };
     window.addEventListener("pagehide", hide);
     document.addEventListener("visibilitychange", vis);
