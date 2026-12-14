@@ -16,7 +16,7 @@ import Detail, { name } from "./Detail";
 import Panel from "./Panel";
 import PathList from "./PathList";
 import Search from "./Search";
-import { Button, ErrorText, FullView, Muted, Sheet, subText } from "@math-lab/ui";
+import { Button, ErrorText, FullView, Muted, Sheet, subText, useLayerHistory } from "@math-lab/ui";
 import { Experiment } from "./lazyParts";
 import st from "./App.module.css";
 import { chapterOfUnit, learnOrder, load, loadBook, pairOpen, routeOf, trace, type Book, type Network } from "./data";
@@ -78,8 +78,8 @@ function useUrlState() {
     setCards(null);
     setTabRaw("explore");
   };
-  const setExp = (id: string | null, question: string | null = null) => {
-    push.current = true;
+  const setExp = (id: string | null, question: string | null = null, replace = false) => {
+    push.current = !replace;
     setExpRaw(id);
     setQ(id ? question : null);
     setCards(null);
@@ -227,7 +227,10 @@ export default function App() {
   // 下から開く面は1つだけ：2つの概念のページ（edge。関係と比べる）か、比べる相手を選ぶ（pick）
   const [edgeSel, setEdgeRaw] = useState<string | null>(null);
   const [modal, setModalRaw] = useState<"pick" | null>(null);
-  const setEdgeSel = (id: string | null) => {
+  // 2つの概念の面が、選ぶ面の履歴の項目を受け継ぐか（選ぶ面で選んだとき。積むと、戻ったときに何も変わらない1段が残る。issue 868）
+  const [handover, setHandover] = useState(false);
+  const setEdgeSel = (id: string | null, handed = false) => {
+    setHandover(handed);
     setEdgeRaw(id);
     if (id) setModalRaw(null);
   };
@@ -235,6 +238,8 @@ export default function App() {
     setModalRaw(m);
     if (m) setEdgeRaw(null);
   };
+  // 比べる相手を選ぶ面の履歴の層（選んだら、項目を2つの概念の面へ受け継ぐので、Sheet でなくここで持つ。issue 868）
+  const pickLayer = useLayerHistory(modal === "pick", () => setModalRaw(null));
   // 前提をさかのぼる一覧を、このページの中から開いたか（閉じ方を分ける）
   const pathHere = useRef(false);
   // 概念はいつも全画面のページで開く（関係図の上の面はやめた。issue 599）
@@ -583,17 +588,18 @@ export default function App() {
         {modal === "pick" && concept ? (
           // 比べる相手を選ぶ（2つの概念のページへ）。関係のある相手は関係のタブ・地図の線から開くので、ここは探すだけ
           <Sheet
+            routed
             label="比べる概念を選ぶ"
             title={`${concept.name} と比べる`}
-            onClose={() => setModal(null)}
+            onClose={pickLayer}
             data-testid="pick"
           >
             <Muted>選ぶと、2つの概念のページで関係と、定義・条件・反例を並べて見られる。</Muted>
             <Search
               concepts={[...net.concepts.values()].filter((c) => c.id !== concept.id)}
               onPick={(id) => {
-                setModal(null);
-                setEdgeSel(pairOpen(net, concept.id, id));
+                // 選ぶ面の履歴の項目を、2つの概念の面に受け継ぐ（選ぶ面を閉じる戻るを走らせない）
+                setEdgeSel(pairOpen(net, concept.id, id), pickLayer.release());
               }}
             />
           </Sheet>
@@ -617,9 +623,11 @@ export default function App() {
             net={net}
             edgeId={edgeSel}
             onClose={() => setEdgeSel(null)}
-            onSelect={(id) => setSel(id)}
+            onSelect={(id, replace) => setSel(id, replace)}
+            current={sel}
             page={!!concept && !tracing}
-            onQuestion={(x, q) => setExp(x, q)}
+            onQuestion={(x, q, replace) => setExp(x, q, replace)}
+            handover={handover}
           />
         ) : null}
         {concept || group ? null : (

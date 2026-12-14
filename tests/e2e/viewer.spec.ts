@@ -413,6 +413,7 @@ test("説明のシートは指で動かせる：上へ引くと全体、下へ�
 // 比べる（#42）：「ほかの概念と比べる」→ つながりのある概念から相手を選ぶ → そのまま比べる面が開く
 test("ほかの概念と比べる：探して選ぶと2つの概念のページが開く", async ({ page }) => {
   await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
+  const len = await page.evaluate(() => history.length);
   await page.getByRole("button", { name: "ほかの操作" }).click();
   await page.getByRole("menuitem", { name: "ほかの概念と比べる" }).click();
   const pick = page.getByTestId("pick");
@@ -422,13 +423,19 @@ test("ほかの概念と比べる：探して選ぶと2つの概念のページ�
   const p = page.getByTestId("edge-panel");
   await expect(p.getByTestId("gist").first()).toBeVisible(); // 関係のある組は、その関係の説明で開く
   await expect(p.getByTestId("pair-side")).toHaveCount(1);
+  // 選ぶ面の履歴の項目を2つの概念の面が受け継ぐ：履歴は1つだけ増え、戻ると面を開く前の概念のページ（issue 868。
+  // 前は選ぶ面を閉じる戻るが、あとから積んだ面の項目を戻して、面がすぐ閉じた）
+  expect(await page.evaluate(() => history.length)).toBe(len + 1);
+  await page.goBack();
+  await expect(p).toHaveCount(0);
+  await expect(page.getByTestId("detail")).toBeVisible();
 });
 
 // 確かめる対象：下から開く面（Sheet）は、開いている間は履歴を1つ積み、ブラウザの戻るでその面だけを閉じる（stats2-course の issue 868 の S2-05）。
 // 想定する故障：開く側が履歴を積まず、戻るで概念のページごと離れる（独立審査 2026-12-14 で、比べる相手を選ぶ面が履歴＋0）。
 // 見つけ方：概念のページで「ほかの概念と比べる」を開いて history.length が1つ増え、戻るで面だけが消えて概念のページが残る。
 // 既存との違い：教科書の ROUTES は全面・図の拡大の層を見る。ここは Sheet。履歴の層は部品の側にあるので、FullView・Lightbox と同じ道を通る
-// 検出の確かめ（2026-12-14）：Sheet の useLayerHistory を外すと、履歴が増えずに落ちることを見た
+// 検出の確かめ（2026-12-14）：選ぶ面の層を外すと、履歴が増えずに落ちることを見た（選ぶ面の層は今は App が持つ：選んだら2つの概念の面へ受け継ぐため）
 test("ほかの概念と比べる：選ぶ面はブラウザの戻るで面だけを閉じ、概念のページは残る", async ({ page }) => {
   await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
   const len = await page.evaluate(() => history.length);

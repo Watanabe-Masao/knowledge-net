@@ -41,8 +41,14 @@ let seq = 0;
 
 /** open の間、履歴を1つ積む。返す関数で閉じる（積んだ1つを戻すと、close が呼ばれる）。
  *  release：積んだ1つを戻さずに手放す（ひと目から「ページを開く」：積んだ項目をそのページで置き換える。戻すと、置き換える前に
- *  非同期の戻るが走り、開いたページの方を戻してしまう）。手放したら true */
-export function useLayerHistory(open: boolean, close: () => void): (() => void) & { release: () => boolean } {
+ *  非同期の戻るが走り、開いたページの方を戻してしまう）。手放したら true。
+ *  replace：開くとき、履歴を積まずに今の項目を自分の層にする（前の層が release で手放した項目を受け継ぐ。比べる相手を選ぶ面 → 2つの概念の面。
+ *  積むと、戻ったときに何も変わらない1段が残る。stats2-course の issue 868） */
+export function useLayerHistory(
+  open: boolean,
+  close: () => void,
+  replace = false,
+): (() => void) & { release: () => boolean } {
   const pushed = useRef(false);
   const closeRef = useRef(close);
   closeRef.current = close;
@@ -50,7 +56,9 @@ export function useLayerHistory(open: boolean, close: () => void): (() => void) 
     if (!open) return;
     const id = `L${++seq}`;
     const prev = history.state as LayerState;
-    history.pushState({ ...prev, app: true, layer: true, layers: [...layersOf(prev), id] }, "");
+    const st = { ...prev, app: true, layer: true, layers: [...layersOf(prev), id] };
+    if (replace) history.replaceState(st, "");
+    else history.pushState(st, "");
     pushed.current = true;
     const pop = (e: PopStateEvent) => {
       if (!pushed.current || layersOf(e.state).includes(id)) return; // 上に重ねた層の戻る：自分はまだ開いたまま
