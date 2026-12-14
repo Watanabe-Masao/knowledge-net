@@ -5,7 +5,6 @@
 // 概念の地図は関係図の1つ（stats2-course #587・#588。渡辺さん 2026-11-23「こちらに一本化」）：どの入口（検索・ライブラリ・一覧・Notion の 🕸 リンク）から
 // 概念を開いても、その概念の分類の関係図で開く。分類をまたぐ学ぶ順は「前提をさかのぼる」（全画面の一覧）で読む。
 // Notion の埋め込み（高さ約320px）では embed=1：概念の名前と短い説明と「拡大表示 ↗」。
-import { useLayerHistory } from "./useLayerHistory";
 import { GlanceRoot, WithGlance } from "./Glance";
 import Library from "./Library";
 import Route, { rememberStation } from "./Route";
@@ -259,8 +258,7 @@ export default function App() {
   }, [sel]); // 別の概念へ進んだら、線の説明は閉じる
   // ラボを全面で開く：一覧の「大きく開く」と、ラボの中の「大きく開く ↗」（host=kn のときは親に知らせてくる）
   const [full, setFull] = useState<{ url: string; title?: string } | null>(null);
-  // 開いたら履歴を1つ積み、← でもブラウザの戻るでも、ラボだけを閉じる（下のページはそのまま。useLayerHistory）
-  const closeFull = useLayerHistory(!!full, () => setFull(null));
+  // 開いたら履歴を1つ積み、← でもブラウザの戻るでも、ラボだけを閉じる（下のページはそのまま。FullView が履歴の層を持つ）
   useEffect(() => {
     const own = (e: Event) => setFull((e as CustomEvent<{ url: string; title?: string }>).detail);
     const msg = (e: MessageEvent) => {
@@ -604,7 +602,7 @@ export default function App() {
           <FullView
             label="実験室"
             title={full.title ?? "実験室"}
-            onClose={closeFull}
+            onClose={() => setFull(null)}
             aside={
               <a href={full.url} target="_blank" rel="noreferrer">
                 別画面で開く ↗

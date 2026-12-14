@@ -17,6 +17,18 @@ const withStatus = (st: Record<string, "planned" | "draft" | "published">) => {
   return b;
 };
 
+// 写した中身を読むための差し替え（クリップボードの許可は WebKit の Playwright にないので、許可の要る確かめをやめ、
+// writeText に渡した文字を覚えて読む。どちらのブラウザでも同じ確かめが走る。stats2-course の issue 868 の S2-03）
+async function stubClipboard(page: Page) {
+  await page.addInitScript(() => {
+    const copied: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (t: string) => void copied.push(t), readText: async () => copied.at(-1) ?? "" },
+    });
+  });
+}
+
 async function serve(page: Page, book: unknown = BOOK) {
   await page.route("**/stats2-labs/book/stats2.json", (r) =>
     book ? r.fulfill({ json: book }) : r.fulfill({ status: 404, body: "" }),
@@ -165,6 +177,31 @@ test("教科書：節の URL で直接開き、単元 U06 のページから章�
   await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
   await page.goBack();
   await expect(page.getByTestId("unit-page")).toBeVisible();
+});
+
+// 確かめる対象：離れたあとに章が更新されて節の印が移っても（章の moved）、読み込み直すと移った先の節の読んでいた所へ戻る（stats2-course の issue 868 の S2-06）。
+// 想定する故障：URL の節は moved を通すが、覚えた節は通さないので、読み込み直すと節が見つからず章の頭のまま。
+// 見つけ方：8.3 を読んで位置を残し、読み込み直す前に s-median の印を s-med2 に替え moved に s-median: s-med2 を書いた教科書を返す。
+// 既存との違い：上の「節の URL で直接開き…」は URL の印の moved。ここは覚えた位置の印の moved。
+// 検出の確かめ（2026-12-14）：覚えた節に moved を通さない形に戻すと、s-med2 が画面に入らずに落ちることを見た
+test("教科書：読み込み直す前に節の印が移っても、移った先の節へ戻る（覚えた節も moved を通す）", async ({ page }) => {
+  const moved = JSON.parse(JSON.stringify(BOOK));
+  const ch = moved.chapters.find((c: { id: string }) => c.id === "CH-08");
+  ch.sections.find((x: { id: string }) => x.id === "s-median").id = "s-med2";
+  ch.moved = { ...(ch.moved ?? {}), "s-median": "s-med2" };
+  let served = BOOK;
+  await serve(page);
+  await page.unroute("**/stats2-labs/book/stats2.json");
+  await page.route("**/stats2-labs/book/stats2.json", (rt) => rt.fulfill({ json: served }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
+  await expect(page.getByTestId("book-s-median")).toBeInViewport();
+  await page.getByTestId("book-s-median").evaluate((e) => e.scrollIntoView({ block: "start" }));
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => page.evaluate(() => Object.values(sessionStorage).join(""))).toContain("s-median");
+  served = moved;
+  await page.reload();
+  await expect(page.getByTestId("book-s-med2")).toBeInViewport();
 });
 
 // 確かめる対象：上の帯に今読んでいる節が出て、スクロールでついてくる。受け身のスクロールでは履歴を積まない（stats2-course の issue 721 の QD-02）。
@@ -465,6 +502,56 @@ test("教科書：章が更新されて前に折りたたみが増えても、�
   await expect(ans("問3（計算）")).toHaveJSProperty("open", true);
   for (const q of ["問2（計算）", "問4（説明）"]) await expect(ans(q)).toHaveJSProperty("open", false);
   await expect(sec.locator("details").first()).toHaveJSProperty("open", false);
+});
+
+// 確かめる対象：問いに変わらない id があるとき、開いた答えを id で覚える（stats2-course の issue 868 の S2-01）。
+// 想定する故障：題（問2（計算））だけで覚えると、問いを前に足して番号を振り直したとき、新しい問2 が前の題を受け継ぎ、
+//   読者が開いていない答えが開く（独立審査 2026-12-14 で、第8章 8.11 で起きた）。
+// 見つけ方：見本の 8.11 の問いに id を付けた教科書で問2・問3 の答えを開き、読み込み直す前に、前に新しい問い（新しい id・題は問2（計算））を足して
+//   元の問いの番号を1つずつ送った教科書を返す。読み込み直したあと、新しい問2 の答えは閉じている。番号が変わった元の問いは題が変わったので
+//   閉じる（閉じるのは安全な側）。題も id も同じ問い（問4 の前の位置が動いただけの問い）は開いたまま。
+// 既存との違い：上の試験は id のない形で、前に折りたたみが増えたとき。ここは id のある形で番号を振り直したとき。
+// 検出の確かめ（2026-12-14）：印から id を外すと、新しい問2 の答えが開いて落ちることを見た
+test("教科書：問いを前に足して番号を振り直しても、開いていない新しい問いの答えは開かない（問いの id で覚える）", async ({
+  page,
+}) => {
+  const withIds = JSON.parse(JSON.stringify(BOOK));
+  const rev = (b: typeof BOOK) =>
+    b.chapters.find((c: { id: string }) => c.id === "CH-08").sections.find((x: { id: string }) => x.id === "s-review");
+  let n = 0;
+  for (const b of rev(withIds).blocks) if (b.kind === "check") b.id = `q${++n}`;
+  const grown = JSON.parse(JSON.stringify(withIds));
+  const r = rev(grown);
+  for (const b of r.blocks) {
+    const m = b.kind === "check" && /^問(\d+)(.*)$/.exec(b.title);
+    if (m && Number(m[1]) >= 2 && Number(m[1]) <= 3) b.title = `問${Number(m[1]) + 1}${m[2]}`;
+  }
+  const at = r.blocks.findIndex((b: { kind?: string; id?: string }) => b.kind === "check" && b.id === "q2");
+  r.blocks.splice(
+    at,
+    0,
+    { t: "box", kind: "check", id: "q99", title: "問2（計算）", blocks: [{ t: "md", md: "新しく足した問い。" }] },
+    { t: "box", kind: "toggle", title: "答え", blocks: [{ t: "md", md: "新しい問いの答え。" }] },
+  );
+  let served = withIds;
+  await serve(page);
+  await page.unroute("**/stats2-labs/book/stats2.json");
+  await page.route("**/stats2-labs/book/stats2.json", (rt) => rt.fulfill({ json: served }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-review`);
+  const sec = page.getByTestId("book-chapter-CH-08").getByTestId("book-s-review");
+  const ans = (qid: string) => sec.locator(`[data-qid="${qid}"] + details`);
+  for (const q of ["q2", "q4"]) {
+    await ans(q).locator(":scope > summary").click();
+    await expect(ans(q)).toHaveJSProperty("open", true);
+  }
+  await expect.poll(() => page.evaluate(() => Object.values(sessionStorage).join(""))).toContain("問4（説明）");
+  served = grown;
+  await page.reload();
+  await expect(ans("q99")).toHaveCount(1);
+  await expect(ans("q99")).toHaveJSProperty("open", false); // 開いていない新しい問いは開かない
+  await expect(ans("q2")).toHaveJSProperty("open", false); // 題が変わった（問2→問3）ので閉じる
+  await expect(ans("q4")).toHaveJSProperty("open", true); // 題も id も同じ
 });
 
 test("教科書：答えを開いたまま離れて戻ると、開いたままで読んでいた所に戻る（目次から同じ章を開き直す）", async ({
@@ -772,11 +859,8 @@ test("教科書：本文の章の参照は、押すとその章（準備中は�
 // 想定する故障：写した TeX が表示と違う・画像が空・MathJax の読み込みに失敗して保存が押せないまま・式を押しただけでカードが出る。
 // 見つけ方：クリップボードの中身・ダウンロードしたファイルの頭（PNG の印）と、白い地に黒い字の画素があるか。
 // 検出の確かめ（2026-12-06）：絵の板に式を描かないようにすると（透明の PNG）、黒い字の画素の数で落ちた
-test("教科書：式を長押しすると TeX をコピー・画像で保存", async ({ page, context, browserName }) => {
-  // WebKit の Playwright はクリップボードの許可（clipboard-write）を持たないので、写した中身を読む試験は chromium だけ。
-  // コピーできないときの道（TeX の欄）は WebKit でも「章の一覧へ・目次の焦点・…」の試験が見る
-  test.skip(browserName === "webkit", "WebKit の Playwright にはクリップボードの許可がない");
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("教科書：式を長押しすると TeX をコピー・画像で保存", async ({ page }) => {
+  await stubClipboard(page); // 許可でなく差し替えで写した中身を読む（WebKit でも走る。issue 868 の S2-03）
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08&bs=s-mean`);
@@ -1010,13 +1094,22 @@ test("教科書：全画面の面を開いている間、Tab の焦点は後ろ�
   page,
   browserName,
 }) => {
-  // WebKit（Safari）は既定で Tab がボタン・リンクに止まらない（Mac の設定。iPhone には Tab がない）ので、この試験は chromium だけ
-  test.skip(browserName === "webkit", "WebKit は既定で Tab がボタンに止まらない");
+  // 状態の確かめ（開いている間は後ろが inert・閉じたら残らない）はどちらのブラウザでも見る。鍵の確かめ（Tab の行き先）は chromium だけ：
+  // WebKit（Safari）は既定で Tab がボタン・リンクに止まらない（Mac の設定。iPhone には Tab がない）（issue 868 の S2-03）
+  const tab = browserName !== "webkit";
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08`);
   await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
-  for (let i = 0; i < 10; i++) {
+  expect(
+    await page.evaluate(() =>
+      [...document.body.children]
+        .filter((e) => !["SCRIPT", "STYLE", "NOSCRIPT"].includes(e.tagName))
+        .every((e) => e.closest("[data-testid=fullview]") || (e as HTMLElement).inert),
+    ),
+    "開いている間、面のほかは inert",
+  ).toBe(true);
+  for (let i = 0; tab && i < 10; i++) {
     await page.keyboard.press("Tab");
     const inside = await page.evaluate(() => !!document.activeElement?.closest("[data-testid=fullview]"));
     expect(inside, `${i + 1} 回目の Tab`).toBe(true);
@@ -1024,8 +1117,10 @@ test("教科書：全画面の面を開いている間、Tab の焦点は後ろ�
   // 単元のページ（同じ FullView）も同じ
   await page.goto(`./?${SRC}&u=stats2:U06`);
   await expect(page.getByTestId("fullview")).toBeVisible();
-  await page.keyboard.press("Tab");
-  expect(await page.evaluate(() => !!document.activeElement?.closest("[data-testid=fullview]"))).toBe(true);
+  if (tab) {
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest("[data-testid=fullview]"))).toBe(true);
+  }
   // 閉じると、後ろの inert は外れる
   await page.getByTestId("fullview").getByRole("button", { name: "戻る" }).click();
   await expect(page.getByTestId("fullview")).toHaveCount(0);
@@ -1278,13 +1373,8 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
 //   塊を初めから開く（open）と「ふだんは閉じていて」で落ちることを見た
 test("教科書：コードの塊はふだん閉じていて、開くと折り返して画面の中に収まり、コピーは code だけを写し、写した印は時間で消えない", async ({
   page,
-  context,
-  browserName,
 }) => {
-  // WebKit の Playwright はクリップボードの許可（clipboard-write）を持たないので、写した中身を読む試験は chromium だけ。
-  // コピーできないときの道（TeX の欄）は WebKit でも「章の一覧へ・目次の焦点・…」の試験が見る
-  test.skip(browserName === "webkit", "WebKit の Playwright にはクリップボードの許可がない");
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await stubClipboard(page); // 許可でなく差し替えで写した中身を読む（WebKit でも走る。issue 868 の S2-03）
   const book = structuredClone(BOOK);
   const sec = book.chapters
     .find((c: { id: string }) => c.id === "CH-08")

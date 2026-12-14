@@ -66,7 +66,8 @@ export function GlanceRoot({
       {c &&
         createPortal(
           <div className={st.layer}>
-            <Sheet label={`${c.name} のひと目`} title={c.name} onClose={dismiss} data-testid="glance">
+            {/* 履歴の層はひと目が自分で持つ（「開く」で積んだ項目をページで置き換える release のため、Sheet には持たせない） */}
+            <Sheet routed label={`${c.name} のひと目`} title={c.name} onClose={dismiss} data-testid="glance">
               {trail.length > 1 && (
                 <nav className={st.trail} aria-label="たどった語" data-testid="glance-trail">
                   <button

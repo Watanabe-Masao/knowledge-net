@@ -37,7 +37,7 @@ export default function PathList({ net, target, seq, onOpen, onClose }: Props) {
   const cats = new Set(seq.map((id) => net.concepts.get(id)?.category).filter(Boolean));
   let no = 0;
   return (
-    <FullView label="前提をさかのぼる" title={`${here.name}の前提`} onClose={onClose}>
+    <FullView routed label="前提をさかのぼる" title={`${here.name}の前提`} onClose={onClose}>
       <div className={st.page} data-testid="trace">
         <p className={st.lead}>
           {seq.length

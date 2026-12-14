@@ -1,8 +1,8 @@
 // 全面で開く（ラボを広く使う・別の画面に出さない）。押した所から少し拡大して現れ、← か Esc で元の画面に戻る。
 // 左上は ←（ページを積む形で、どの全画面のページも戻るは ← 1つ。stats2-course の issue 599。前は ✕）。
 // 新しいタブに出すと iPhone では戻り方が分からなくなるので、同じ画面の上に重ねる。動きを減らす設定では、その場で出る。
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useEscapeLayer } from "./layers";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEscapeLayer, useLayerHistory } from "./layers";
 import { createPortal } from "react-dom";
 import { reduced, tokenMs } from "./motion";
 import s from "./FullView.module.css";
@@ -20,15 +20,22 @@ type Props = {
   still?: boolean;
   /** 下の帯（学ぶ操作。画面の原則 17）。本文の下に並べ、本文には重ねない（原則 20） */
   footer?: ReactNode;
+  /** URL がこの面を持つ（教科書の章・単元のページなど、開閉を URL の履歴で行う面）。省くと、開いている間は履歴を1つ積み、
+   *  ← でもブラウザの戻るでも、この面だけを閉じる（useLayerHistory。開く側ごとに書くと書き忘れた。stats2-course の issue 868 の S2-05） */
+  routed?: boolean;
 };
 
-export function FullView({ title, label, onClose, children, aside, onBack, still, footer }: Props) {
+export function FullView({ title, label, onClose, children, aside, onBack, still, footer, routed }: Props) {
   const [closing, setClosing] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const layer = useLayerHistory(!routed, onClose);
+  const done = routed ? onClose : layer;
   // 開いている間は、body の中のほかの面（後ろの画面・先に開いた面）を inert にする。キーボードの焦点・読み上げ・押す所から外す。
   // aria-modal だけでは焦点は外れず、教科書の第1章で最初の答えまで Tab が後ろの路線図を 255 回回った（画面の原則 20。
-  // stats2-course の issue 839）。閉じると元の状態に戻す（面を重ねたとき、前の面が自分で付けた inert を消さない）
-  useEffect(() => {
+  // stats2-course の issue 839）。閉じると元の状態に戻す（面を重ねたとき、前の面が自分で付けた inert を消さない）。
+  // 描く前（useLayoutEffect）に付ける：描いたあとの効果では、面が入ってから inert になるまでに1〜2枚描かれ、その間の Tab が後ろの
+  // 検索の欄に入った（独立審査 2026-12-14 の S2-02。chromium で 40 回に1回、試験が落ちた）
+  useLayoutEffect(() => {
     const me = root.current;
     if (!me) return;
     const others = [...document.body.children].filter(
@@ -47,7 +54,7 @@ export function FullView({ title, label, onClose, children, aside, onBack, still
       return;
     }
     if (reduced()) {
-      onClose();
+      done();
       return;
     }
     setClosing(true);
@@ -55,7 +62,7 @@ export function FullView({ title, label, onClose, children, aside, onBack, still
     // 戻さないと、透明の面が画面を覆って何も押せなくなった（stats2-course の issue 721。渡辺さん 2026-12-05「戻ると画面が固まります」）
     setTimeout(
       () => {
-        onClose();
+        done();
         setClosing(false);
       },
       tokenMs("--dur", 200),

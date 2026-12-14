@@ -109,7 +109,7 @@ test("連続の分布の概要の図：正規（塗る範囲）と t（標準正
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [id, params, ends, extra] of [
     ["TERM-normal", "μ＝500・σ＝4", ["488", "512"], "約68%"],
-    ["TERM-t", "自由度 5", ["-4", "4"], "標準正規分布"],
+    ["TERM-t", "自由度 5", ["−4", "4"], "標準正規分布"], // 負の印は本文と同じ「−」（stats2-course の issue 868 の R9C-10）
   ] as const) {
     await page.goto(`./?src=sample/stats2.json&c=stats2%3A${id}`);
     const ch = page.getByTestId("concept-chart");

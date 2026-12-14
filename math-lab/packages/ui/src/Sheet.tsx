@@ -5,20 +5,26 @@
 // - 引いている間は、後ろの暗さを引いた量に合わせる。離すとばね（--ease-spring）で段に止まる
 // - 動きを減らす設定では、すっと動かず段に切り替わるだけ（base.css）
 import { useRef, useState, type HTMLAttributes, type PointerEvent as RPE, type ReactNode } from "react";
-import { useEscapeLayer } from "./layers";
+import { useEscapeLayer, useLayerHistory } from "./layers";
 import s from "./Sheet.module.css";
 
-type Props = { label: string; title: ReactNode; onClose: () => void; children: ReactNode } & Omit<
-  HTMLAttributes<HTMLElement>,
-  "title"
->;
+type Props = {
+  label: string;
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  /** URL がこの面を持つ。省くと、開いている間は履歴を1つ積み、ブラウザの戻るでもこの面だけを閉じる（FullView と同じ。issue 868 の S2-05） */
+  routed?: boolean;
+} & Omit<HTMLAttributes<HTMLElement>, "title">;
 
 const vh = () => (typeof window === "undefined" ? 800 : window.innerHeight);
 export const HALF = 0.55;
 const fullH = () => vh() - 40;
 const halfH = () => Math.round(vh() * HALF);
 
-export function Sheet({ label, title, onClose, children, ...rest }: Props) {
+export function Sheet({ label, title, onClose, children, routed, ...rest }: Props) {
+  const layer = useLayerHistory(!routed, onClose);
+  const done = routed ? onClose : layer;
   const [full, setFull] = useState(false);
   const [drag, setDrag] = useState<{ h: number; down: number } | null>(null);
   const [closing, setClosing] = useState(false);
@@ -32,11 +38,11 @@ export function Sheet({ label, title, onClose, children, ...rest }: Props) {
     if (closing) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
-      onClose();
+      done();
       return;
     }
     setClosing(true);
-    setTimeout(onClose, parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dur")) || 200);
+    setTimeout(done, parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dur")) || 200);
   }
 
   const onDown = (e: RPE) => {
