@@ -4,7 +4,7 @@
 // 関係のない組も同じページで、「まだ関係が書かれていない」と並べて見るを出す（空でも次の1手。画面の原則 9）
 import { RelationOpen, relationParts } from "./Relation";
 import s from "./Relation.module.css";
-import { Button, Disclosure, Muted, Row, Sheet, subText } from "@math-lab/ui";
+import { Button, Disclosure, Muted, Row, Sheet, subText, useLayerHistory } from "@math-lab/ui";
 import { name } from "./Detail";
 import { compare, parsePair, type Network } from "./data";
 
@@ -66,14 +66,24 @@ type Props = {
   net: Network;
   edgeId: string;
   onClose: () => void;
-  onSelect: (id: string) => void;
+  /** 概念へ進む。replace：この面の履歴の項目を、進む先のページで置き換える（戻ると面を開く前の所） */
+  onSelect: (id: string, replace?: boolean) => void;
+  /** 今開いている概念（その概念の名前を押したら、進まずにこの面を閉じる） */
+  current?: string | null;
+  /** 前の面（比べる相手を選ぶ面）が手放した履歴の項目を受け継ぐ（積まない） */
+  handover?: boolean;
   /** 概念のページ（全画面）から開いたとき：面を重ねず、全画面のページで開く（← で概念へ戻る。stats2-course #188 07a） */ page?: boolean;
-  /** 次の1手：この関係を確かめる実験室の問いを開く */
-  onQuestion?: (experiment: string, question: string) => void;
+  /** 次の1手：この関係を確かめる実験室の問いを開く。replace：この面の履歴の項目を実験室で置き換える */
+  onQuestion?: (experiment: string, question: string, replace?: boolean) => void;
 };
 
-export default function Panel({ net, edgeId, onClose, onSelect, page, onQuestion }: Props) {
+export default function Panel({ net, edgeId, onClose, onSelect, current, handover, page, onQuestion }: Props) {
   const found = resolveEdge(net, edgeId);
+  // 履歴の層はこの面が持つ（全画面のページの形でも、下から開く面の形でも。stats2-course の issue 868）：開くと同じ URL の履歴を1つ積み、
+  // ← でもブラウザの戻るでも、この面だけを閉じる（前は全画面のページの形で履歴を積まず、ブラウザの戻るで概念のページごと離れた。
+  // 独立審査 2026-12-14 の S2-05）。概念へ進むときは、積んだ項目を進む先のページで置き換える（ひと目の「開く」と同じ。戻ると面を開く前の所）
+  const layer = useLayerHistory(!!found, onClose, handover);
+  const go = (c: string) => (c === current ? layer() : onSelect(c, layer.release()));
   if (!found) return null;
   const next = found.rel ? questionsForRelation(net, found.rel.id)[0] : undefined;
   const pair = found.pair;
@@ -85,7 +95,7 @@ export default function Panel({ net, edgeId, onClose, onSelect, page, onQuestion
   const body = pair ? (
     <>
       {found.rel ? (
-        <RelationOpen net={net} r={found.rel} context={`panel-${found.rel.id}`} titled={!page} onTerm={onSelect} />
+        <RelationOpen net={net} r={found.rel} context={`panel-${found.rel.id}`} titled={!page} onTerm={go} />
       ) : (
         <section className={s.block} data-testid="pair-none">
           <span className={s.lab}>関係</span>
@@ -99,7 +109,7 @@ export default function Panel({ net, edgeId, onClose, onSelect, page, onQuestion
     return (
       <section className={s.page} data-testid="edge-panel" data-detent="full" role="region" aria-label="関係の説明">
         <div className={s.pageHead}>
-          <button type="button" className={s.back} onClick={onClose} aria-label="概念へ戻る" data-testid="edge-back">
+          <button type="button" className={s.back} onClick={layer} aria-label="概念へ戻る" data-testid="edge-back">
             ←
           </button>
           <div className={s.pageTitle}>
@@ -117,7 +127,7 @@ export default function Panel({ net, edgeId, onClose, onSelect, page, onQuestion
                     {found.rel ? "→" : "・"}
                   </span>
                 ) : null}
-                <button type="button" className={s.endsName} onClick={() => onSelect(c)}>
+                <button type="button" className={s.endsName} onClick={() => go(c)}>
                   {name(net, c)}
                 </button>
               </span>
@@ -130,7 +140,7 @@ export default function Panel({ net, edgeId, onClose, onSelect, page, onQuestion
             <Button
               variant="primary"
               className={s.pageCta}
-              onClick={() => onQuestion(next.x, next.id)}
+              onClick={() => onQuestion(next.x, next.id, layer.release())}
               data-testid="edge-next"
             >
               この関係を実験室で確かめる
@@ -144,9 +154,10 @@ export default function Panel({ net, edgeId, onClose, onSelect, page, onQuestion
     );
   return (
     <Sheet
+      routed
       label="関係の説明"
       data-testid="edge-panel"
-      onClose={onClose}
+      onClose={layer}
       title={found.rel ? "関係" : pair ? title : "導出"}
     >
       {pair ? (
@@ -154,7 +165,7 @@ export default function Panel({ net, edgeId, onClose, onSelect, page, onQuestion
           {body}
           <Row>
             {pair.map((c) => (
-              <Button key={c} onClick={() => onSelect(c)}>
+              <Button key={c} onClick={() => go(c)}>
                 {name(net, c)} へ
               </Button>
             ))}
@@ -171,7 +182,7 @@ export default function Panel({ net, edgeId, onClose, onSelect, page, onQuestion
           </ol>
           <Muted>条件：{found.der!.conditions.join("／")}</Muted>
           <Row>
-            <Button onClick={() => onSelect(found.der!.conclusion)}>{name(net, found.der!.conclusion)} へ</Button>
+            <Button onClick={() => go(found.der!.conclusion)}>{name(net, found.der!.conclusion)} へ</Button>
           </Row>
         </>
       )}

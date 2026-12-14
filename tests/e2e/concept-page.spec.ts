@@ -322,6 +322,49 @@ test("読むときは全画面のページ：画面の下まで覆い、次の1�
   expect(errs).toEqual([]);
 });
 
+// 確かめる対象：概念のページから開いた関係の面（全画面のページの形）は、ブラウザの戻るでその面だけを閉じる。面から別の概念へ進むと、
+//   面の項目は進む先のページで置き換わり、戻ると面を開く前の概念のページ（stats2-course の issue 868。独立審査 2026-12-14 の S2-05 の残り）。
+// 想定する故障：面が履歴を積まず、ブラウザの戻るで概念のページごと離れる（前の形）。進んだあとに面の項目が残り、戻ると同じ URL のまま
+//   何も変わらない1段ができる。
+// 見つけ方：二項分布の関係の面を開いて history.length が1つ増え、戻るで面だけが消えて二項分布のまま。もう一度開いて超幾何分布へ進み、
+//   history.length が増えず、戻ると二項分布の概念のページ（面は閉じている）。
+// 既存との違い：上の試験は面の ← の戻り先。ここはブラウザの戻ると、面から進んだあとの戻る
+// 検出の確かめ（2026-12-14）：Panel の履歴の層を外すと、履歴が増えずに落ちることを見た
+test("関係の面：ブラウザの戻るで面だけを閉じ、面から進んだあとの戻るは面を開く前の概念のページ", async ({ page }) => {
+  const errs = noErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(URL);
+  const d = page.getByTestId("detail");
+  await openTab(d, "概要");
+  await openTab(d, "関係");
+  const open = () =>
+    d
+      .getByTestId("edge-list")
+      .getByRole("button", { name: /と 超幾何分布 を比べる/ })
+      .click();
+  const rel = page.getByTestId("edge-panel");
+  const len = await page.evaluate(() => history.length);
+  await open();
+  await expect(rel).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(len + 1);
+  await page.goBack();
+  await expect(rel).toHaveCount(0);
+  await expect(d).toBeVisible();
+  await expect(page).toHaveURL(/c=stats2%3ATERM-binom/);
+  await open();
+  await expect(rel).toBeVisible();
+  const at = await page.evaluate(() => history.length);
+  await rel.getByTestId("edge-ends").getByRole("button", { name: "超幾何分布" }).click();
+  await expect(page).toHaveURL(/c=stats2%3ATERM-hyper&/);
+  await expect(rel).toHaveCount(0);
+  expect(await page.evaluate(() => history.length), "面の項目を進む先で置き換える").toBe(at);
+  await page.goBack();
+  await expect(page).toHaveURL(/c=stats2%3ATERM-binom/);
+  await expect(rel).toHaveCount(0);
+  await expect(d).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
 // 確かめる対象：関係のページの次の1手（UI レビュー「動線設計」1。stats2-course #224 U5）。
 // 想定する故障：関係のページが行き止まり（下に次の1手がない）・関係が主の問いでなく別の問いを開く・使わない問い（retired）や作成中を出す・
 //   つながる2つの概念へ移れない。
