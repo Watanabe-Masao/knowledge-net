@@ -1,7 +1,7 @@
 {
  "schema": "kn-schema",
  "version": 2,
- "schema_revision": 21,
+ "schema_revision": 23,
  "experiment_revision": 26,
  "course": {
   "id": "stats2",
@@ -8426,7 +8426,7 @@
    "id": "stats2:TERM-iqr",
    "name": "四分位範囲",
    "status": "filled",
-   "version": 2,
+   "version": 3,
    "units": [
     "stats2:U05",
     "stats2:U07"
@@ -8450,6 +8450,7 @@
    "principle": "「外れ値に左右されにくい」は範囲と比べた一般的な性質で、保証されるのは成立条件の個数の条件を満たすときだけ。個数がある程度あれば端の値を使わないので、外れ値1つで大きく変わる範囲（最大値−最小値）と違って、外れ値に左右されにくいばらつきの物差しになる。外れ値を決める柵の物差しに使えるのはこのため（物差しが外れ値自身で伸びない）。その代わり、外側の半分の値の散らばりは表さない。",
    "conditions": {
     "math": [
+     "値の差に、どこでも同じ意味がある",
      "端にある k 個の値だけを、端にある順位を保ったまま変え、ほかの値は変えないとき、k がその側の半分（上半分か下半分）の個数 m＝⌊n/2⌋ の半分より少ない（k＜m/2）なら、Q₃（Q₁）も四分位範囲も変わらない（この教材の四分位数の決め方で。k＝1 なら n≧6）"
     ],
     "data": [
@@ -8524,6 +8525,12 @@
     "note": "（カードの例：20日の売上。本文の例とは別のデータ）上の段の最大の55を65に直すと、範囲は43から53に伸びる。箱の長さ（IQR）はどちらも 32−21.5＝10.5 で動かない。"
    },
    "conditions_detail": [
+    {
+     "text": "値の差に、どこでも同じ意味がある",
+     "scope": "math",
+     "kind": "要件",
+     "outside": "この定義の四分位範囲としては扱えない（段階に付けた点では、点の付け方しだいで Q₃−Q₁ が変わる）。順序だけのデータでは、Q₁・Q₃ の位置の人がどの段階にいるかまでを言う"
+    },
     {
      "text": "端にある k 個の値だけを、端にある順位を保ったまま変え、ほかの値は変えないとき、k がその側の半分（上半分か下半分）の個数 m＝⌊n/2⌋ の半分より少ない（k＜m/2）なら、Q₃（Q₁）も四分位範囲も変わらない（この教材の四分位数の決め方で。k＝1 なら n≧6）",
      "scope": "math",
@@ -9799,6 +9806,7 @@
     "stats2:Q-U07-023",
     "stats2:Q-U07-030",
     "stats2:Q-U07-040",
+    "stats2:Q-U08-012",
     "stats2:Q-U18-011",
     "stats2:Q-U18-023",
     "stats2:Q-U18-040",
@@ -10174,7 +10182,7 @@
    "id": "stats2:TERM-cv",
    "name": "変動係数",
    "status": "filled",
-   "version": 1,
+   "version": 3,
    "units": [
     "stats2:U07"
    ],
@@ -10191,7 +10199,7 @@
    "group": "stats2:GRP-sum-spread",
    "icon": "https://watanabe-masao.github.io/stats2-labs/icons/TERM-cv.svg",
    "definition": "標準偏差を平均で割った値。平均の大きさが違うデータどうしのばらつきを、単位のない数で比べる。この教材では、標準偏差に不偏分散の平方根 s を使い、CV＝s÷x̄ とする。",
-   "principle": "平均の大きい量ほど標準偏差も大きくなりやすいので、標準偏差を平均で割って「平均の何割ほどばらつくか」にそろえる。単位が消えるので、個数と金額のように単位の違うものも比べられる。全部を b 倍（b＞0）しても変わらないが、全部に同じ数を足すと平均だけが動くので変わる。",
+   "principle": "平均の大きい量ほど標準偏差も大きくなりやすいので、標準偏差を平均で割って「平均の何割ほどばらつくか」にそろえる。単位が消えるので、個数と金額のように単位の違うものも比べられる。全部を b 倍（b＞0）しても変わらないが、全部に同じ数を足すと平均だけが動くので、標準偏差が0でなければ変わる。",
    "formulas": [
     {
      "id": "F-cv-def",
@@ -10245,7 +10253,8 @@
       ]
      },
      "tex": "CV=\\dfrac{s}{x̄}",
-     "unverified": true
+     "unverified": true,
+     "review_pending": true
     }
    ],
    "conditions": {
@@ -10255,7 +10264,7 @@
     ],
     "data": [
      "単位に依らずに比べられるのは、0 が「その量が無い」を表す量（比例尺度）のとき。気温℃のような間隔尺度では、0 の置き方で平均が変わり、同じデータでも単位によって CV が変わる",
-     "平均が正でも0に近いと、CV は極端に大きくなる。平均の小さい量の CV は、大きく出やすいことを覚えておく",
+     "平均に比べて標準偏差が大きいと CV は大きくなる。平均と標準偏差を同じ正の倍率で変えても CV は変わらないので、平均が小さいことだけでは CV が大きいとは言えない。0 の位置を人が決めた量では、0 の置き方で平均だけが変わり、標準偏差が正なら、平均を正の側から 0 に近づける置き方ほど CV は大きくなる（全部が同じ値なら CV は 0 だが、比べる物差しにはならない）",
      "2つのデータの CV を比べるときは、同じ決め方の標準偏差（n で割るか n−1 で割るか）で計算する"
     ]
    },
@@ -10325,7 +10334,7 @@
      "scope": "data"
     },
     {
-     "text": "平均が正でも0に近いと、CV は極端に大きくなる。平均の小さい量の CV は、大きく出やすいことを覚えておく",
+     "text": "平均に比べて標準偏差が大きいと CV は大きくなる。平均と標準偏差を同じ正の倍率で変えても CV は変わらないので、平均が小さいことだけでは CV が大きいとは言えない。0 の位置を人が決めた量では、0 の置き方で平均だけが変わり、標準偏差が正なら、平均を正の側から 0 に近づける置き方ほど CV は大きくなる（全部が同じ値なら CV は 0 だが、比べる物差しにはならない）",
      "scope": "data"
     },
     {
@@ -25253,8 +25262,8 @@
    "figures": [
     {
      "id": "FIG-U16-stdnormal",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=65b073d984",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=5f4b2e3978",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=ebd7f990e6",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=7495b840f2",
      "caption": "標準正規分布 N(0, 1)。どの正規分布も、平均を引いて標準偏差で割ると、この形になる。−1〜1 に約68%。"
     }
    ],
@@ -25570,7 +25579,6 @@
     "stats2:Q-U07-026",
     "stats2:Q-U08-001",
     "stats2:Q-U08-005",
-    "stats2:Q-U08-012",
     "stats2:Q-U08-023",
     "stats2:Q-U08-031",
     "stats2:Q-U08-025",
@@ -25583,7 +25591,7 @@
    "group": "stats2:GRP-sum-spread",
    "icon": "https://watanabe-masao.github.io/stats2-labs/icons/TERM-data-sd.svg",
    "definition": "データの分散の0以上の平方根（非負の平方根。全部が同じ値なら0）。手元のデータのばらつきを、元の単位で表す。",
-   "principle": "分散の単位（個²）を平方根で元に戻すので、「平均からおよそこのくらい離れる」を同じ単位で言える。全部の値を b 倍すると |b| 倍になり、同じ数を足しても変わらない。2乗してから平均するので、平均から遠い値ほど大きく効く。",
+   "principle": "分散の単位（個²）を平方根で元に戻すので、「平均からおよそこのくらい離れる」を同じ単位で言える。全部の値を a 倍すると |a| 倍になり、同じ数を足しても変わらない。2乗してから平均するので、平均から遠い値ほど大きく効く。",
    "formulas": [
     {
      "id": "F-data-sd-def",
@@ -25637,7 +25645,7 @@
     ]
    },
    "example": "売場Aの5日の販売数 8, 9, 10, 11, 12 は、分散が2（個²）なので、標準偏差は √2≒1.41個。",
-   "counterexample": "8, 9, 10, 11, 12 の標準偏差は約1.41個だが、最後の12が32だと、平均14・偏差平方和410・分散82 で、標準偏差は約9.06個になる。5日のうち4日は8〜11個にまとまっているのに、1日の値で「ふつうのばらつき」が6倍以上に見える。標準偏差は、外れ値があるとき、多くの日のばらつきを表さない。",
+   "counterexample": "8, 9, 10, 11, 12 の標準偏差は約1.41個だが、最後の12が32だと、平均14・偏差平方和410・分散82 で、標準偏差は約9.06個になる。5日のうち4日は8〜11個にまとまっているのに、1日の値で「ふつうのばらつき」が6倍以上に見える。この32は、この教材の柵（Q₃＋1.5×四分位範囲＝41）の外には出ないが、標準偏差を大きくする。標準偏差は、大きく離れた値があるとき、多くの日のばらつきを表さない。",
    "misconceptions": [
     {
      "misconception": "標準偏差は、平均からのずれの大きさの平均",
@@ -26416,8 +26424,8 @@
     },
     {
      "id": "FIG-U16-stdnormal",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=65b073d984",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=5f4b2e3978",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=ebd7f990e6",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=7495b840f2",
      "caption": "標準正規分布 N(0, 1)。どの正規分布も、平均を引いて標準偏差で割ると、この形になる。−1〜1 に約68%。"
     }
    ]
@@ -27977,14 +27985,14 @@
    "figures": [
     {
      "id": "FIG-LAB-tcf-rel-t-normal-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.svg?v=d17f7562b5",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.dark.svg?v=c4c67627f8",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.svg?v=4206faba2a",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-1.dark.svg?v=f7c351865e",
      "caption": "自由度5の t 分布（実線）は、標準正規分布（点線）より山が低く、裾が厚い。両側5%の点は 2.571 で、正規の 1.96 より外。"
     },
     {
      "id": "FIG-LAB-tcf-rel-t-normal-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.svg?v=3baaf19e9f",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.dark.svg?v=1c29bc5685",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.svg?v=044b96a4bd",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-normal-tour-3.dark.svg?v=f303888adf",
      "caption": "自由度120では 1.98 で、正規の 1.96 との差は 0.02 ほど。図では見分けにくいが、等しくはならない（自由度を限りなく大きくした極限で標準正規分布になる）。"
     }
    ]
@@ -28280,14 +28288,14 @@
    "figures": [
     {
      "id": "FIG-LAB-two-rel-paired-welch-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.svg?v=b921d7282f",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.dark.svg?v=b45ece856a",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.svg?v=2cf78c8b07",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-2.dark.svg?v=334cfdfd7a",
      "caption": "同じ数を、前と後が別々の10店ずつの2群（どちらも標準偏差10）とみてウェルチで区間を作ると、標準誤差は 4.47、区間は −6.40〜12.40 と広がり、0を含む。店ごとの違いが2群のばらつきに残ったまま。"
     },
     {
      "id": "FIG-LAB-two-rel-paired-welch-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.svg?v=44b0b07e7f",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.dark.svg?v=9c50c9fe36",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.svg?v=824d2ed1a8",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-two-rel-paired-welch-tour-3.dark.svg?v=3f568fd4a6",
      "caption": "前と後に相関がなければ、差の標準偏差は √(10²＋10²)≒14.1。区間は −7.09〜13.09 で、自由度が9に減る分、ウェルチより少し広い。10店なら、相関が0.14ほどを超えると対応ありの方が狭い。"
     }
    ]
@@ -28447,14 +28455,14 @@
    "figures": [
     {
      "id": "FIG-LAB-test-rel-pvalue-alpha-tour-2",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.svg?v=952f4fbbed",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.dark.svg?v=aa53886d28",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.svg?v=1044f44d98",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-2.dark.svg?v=9dd9fdff02",
      "caption": "同じデータで、有意水準を1%（境目2.576）にすると、p 値 0.036 は1%より大きく、棄却しない。有意水準は判断の線で、データを見る前に決める数。"
     },
     {
      "id": "FIG-LAB-test-rel-pvalue-alpha-tour-3",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.svg?v=15f9886a12",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.dark.svg?v=a3af140606",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.svg?v=a66502002d",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-test-rel-pvalue-alpha-tour-3.dark.svg?v=cf594c0698",
      "caption": "有意水準を5%に戻し、別の36人で平均が102.6 だったとする。z＝1.3、p 値は 0.194 に変わり、棄却しない。p 値は標本ごとに変わる数。"
     }
    ]
@@ -28882,7 +28890,7 @@
      "id": "FIG-U06-concept",
      "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg?v=4f0048e8bc",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.dark.svg?v=f0809c7cdf",
-     "caption": "10人の購入額（千円）を数直線に積み、平均・中央値・最頻値の位置に線を引いた。17千円の1人が平均を右へ引っ張る"
+     "caption": "10人の購入額（千円）を数直線に積み、平均・中央値・最頻値（最頻値は第8章8.4）の位置に線を引いた。17千円の1人が平均を右へ引っ張る"
     }
    ]
   },
@@ -28905,7 +28913,7 @@
      "id": "FIG-U06-concept",
      "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.svg?v=4f0048e8bc",
      "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U06-concept.dark.svg?v=f0809c7cdf",
-     "caption": "10人の購入額（千円）を数直線に積み、平均・中央値・最頻値の位置に線を引いた。17千円の1人が平均を右へ引っ張る"
+     "caption": "10人の購入額（千円）を数直線に積み、平均・中央値・最頻値（最頻値は第8章8.4）の位置に線を引いた。17千円の1人が平均を右へ引っ張る"
     }
    ]
   },
@@ -30024,8 +30032,8 @@
    "figures": [
     {
      "id": "FIG-U16-stdnormal",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=65b073d984",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=5f4b2e3978",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.svg?v=ebd7f990e6",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-U16-stdnormal.dark.svg?v=7495b840f2",
      "caption": "標準正規分布 N(0, 1)。どの正規分布も、平均を引いて標準偏差で割ると、この形になる。−1〜1 に約68%。"
     }
    ]
@@ -30282,8 +30290,8 @@
    "figures": [
     {
      "id": "FIG-LAB-tcf-rel-t-f-tour-1",
-     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.svg?v=a960e6dcae",
-     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.dark.svg?v=b91d8eb5cd",
+     "url": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.svg?v=ae98d5c9a4",
+     "url_dark": "https://watanabe-masao.github.io/stats2-labs/fig/FIG-LAB-tcf-rel-t-f-tour-1.dark.svg?v=5c57d53fb4",
      "caption": "自由度9の t 分布で、両側5%の点は 2.262。|T| が 2.262 を超える確率が 5%。"
     },
     {

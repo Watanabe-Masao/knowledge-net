@@ -7,7 +7,7 @@ import katex from "katex";
 import FormulaPress, { FormulaName } from "./FormulaPress";
 import { Button, Muted, Sheet, subText } from "@math-lab/ui";
 import { lead, termsIn, type Network } from "./data";
-import { useLayerHistory } from "./useLayerHistory";
+import { layerDepth, useLayerHistory } from "./useLayerHistory";
 import { Terms } from "./Conditions";
 import st from "./Glance.module.css";
 
@@ -116,9 +116,19 @@ export function GlanceRoot({
                 <Button
                   className={st.go}
                   onClick={() => {
+                    const depth = layerDepth();
                     const replace = dismiss.release(); // ひと目の項目を、開くページで置き換える（戻るとひと目の前の所）
                     setTrail([]);
-                    onOpen(c.id, replace);
+                    if (replace && depth > 1) {
+                      // 別の層（実験室の「基本と用語」など）の上で開いたひと目：下の層の項目も残さない。層が積んだ数だけ戻り、
+                      // 戻りきってからページを積む（戻るとひと目を開く前のページ。stats2-course の issue 868 の S2C-01）
+                      const go = () => {
+                        removeEventListener("popstate", go);
+                        onOpen(c.id, false);
+                      };
+                      addEventListener("popstate", go);
+                      history.go(-depth);
+                    } else onOpen(c.id, replace);
                   }}
                   data-testid="glance-open"
                 >
