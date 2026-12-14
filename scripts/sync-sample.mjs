@@ -25,6 +25,30 @@ const readLock = () => {
   return l.samples ?? { net: { ref: l.ref } };
 };
 
+// 見本の組（stats2-course の issue 868 の S2-04）：教科書の見本が結ぶ語と教える語が、知識ネットワークの見本にある。
+// 見本ごとに版を固定するので、片方だけ取り込むと、公開では起きない組（教科書が結ぶ語がネットワークにない）で画面の試験が走った
+// （独立審査 2026-12-14：教科書 7320bd6 が結ぶ語 55 のうち 14 がネットワーク 92458b2 になかった）
+function pairOk() {
+  const net = JSON.parse(readFileSync(SAMPLES.net.dst, "utf8"));
+  const book = JSON.parse(readFileSync(SAMPLES.book.dst, "utf8"));
+  const course = net.course?.id ?? "stats2";
+  const have = new Set((net.concepts ?? []).map((c) => (String(c.id).includes(":") ? c.id : `${course}:${c.id}`)));
+  const want = new Set();
+  for (const m of JSON.stringify(book).matchAll(/\[\[([\w-]+:TERM-[\w-]+)\|/g)) want.add(m[1]);
+  for (const ch of book.chapters ?? [])
+    for (const t of ch.teaches ?? []) want.add(t.includes(":") ? t : `${book.course}:${t}`);
+  const miss = [...want].filter((t) => !have.has(t)).sort();
+  if (miss.length) {
+    console.error(
+      `❌ 教科書の見本が結ぶ・教える語 ${miss.length} が、知識ネットワークの見本にない：${miss.slice(0, 8).join("・")}${miss.length > 8 ? " ほか" : ""}` +
+        `（公開では起きない組。両方を同じ公開の版で取り込む：node scripts/sync-sample.mjs --update）`,
+    );
+    return false;
+  }
+  console.log(`✅ 見本の組：教科書の見本が結ぶ・教える語 ${want.size} は、どれも知識ネットワークの見本にある`);
+  return true;
+}
+
 if (process.argv.includes("--update")) {
   const args = process.argv.slice(process.argv.indexOf("--update") + 1);
   const names = args.filter((a) => a in SAMPLES);
@@ -48,6 +72,7 @@ if (process.argv.includes("--update")) {
     console.log(`取り込んだ：${dst}（${REPO}@${ref.slice(0, 7)} の ${src}）`);
   }
   writeFileSync(LOCK, JSON.stringify({ repo: REPO, samples: lock }, null, 1) + "\n");
+  if (!pairOk()) process.exit(1);
 } else {
   const lock = readLock();
   let bad = false;
@@ -77,5 +102,6 @@ if (process.argv.includes("--update")) {
     }
     console.log(`✅ 見本（${dst}）は ${REPO}@${ref.slice(0, 7)} の公開データと同じ`);
   }
+  if (!pairOk()) bad = true;
   if (bad) process.exit(1);
 }

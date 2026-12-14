@@ -424,6 +424,25 @@ test("ほかの概念と比べる：探して選ぶと2つの概念のページ�
   await expect(p.getByTestId("pair-side")).toHaveCount(1);
 });
 
+// 確かめる対象：下から開く面（Sheet）は、開いている間は履歴を1つ積み、ブラウザの戻るでその面だけを閉じる（stats2-course の issue 868 の S2-05）。
+// 想定する故障：開く側が履歴を積まず、戻るで概念のページごと離れる（独立審査 2026-12-14 で、比べる相手を選ぶ面が履歴＋0）。
+// 見つけ方：概念のページで「ほかの概念と比べる」を開いて history.length が1つ増え、戻るで面だけが消えて概念のページが残る。
+// 既存との違い：教科書の ROUTES は全面・図の拡大の層を見る。ここは Sheet。履歴の層は部品の側にあるので、FullView・Lightbox と同じ道を通る
+// 検出の確かめ（2026-12-14）：Sheet の useLayerHistory を外すと、履歴が増えずに落ちることを見た
+test("ほかの概念と比べる：選ぶ面はブラウザの戻るで面だけを閉じ、概念のページは残る", async ({ page }) => {
+  await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
+  const len = await page.evaluate(() => history.length);
+  await page.getByRole("button", { name: "ほかの操作" }).click();
+  await page.getByRole("menuitem", { name: "ほかの概念と比べる" }).click();
+  const pick = page.getByTestId("pick");
+  await expect(pick).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(len + 1);
+  await page.goBack();
+  await expect(pick).toHaveCount(0);
+  await expect(page.getByTestId("detail")).toBeVisible();
+  expect(page.url()).toContain("TERM-binom");
+});
+
 // 129語の骨格（#105）：全体図を分類で絞ると、その分類の概念と、1本の線でつながる外の点（薄く）だけになる
 // 確かめる対象：探索の入口（分類のライブラリ。試作 2026-11-05）から分類を開き、全部の語の島の地図・骨格の概念へ進めること。
 // 想定する故障：タイルが分類の数だけ出ない・押せる範囲が 44px を下回る・分類を開くとほかの分類の点が混ざる（背景の線が残る）・「全部の語」で語が欠ける。

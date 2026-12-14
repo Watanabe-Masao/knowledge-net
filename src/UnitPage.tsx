@@ -32,7 +32,7 @@ export default function UnitPage({ net, id, onConcept, onExperiment, chapter, on
   // 段のない教材（改訂9 の前）でも、問題は段の名前でまとめて出す
   const loose = [...new Set(probs.map((p) => p.stage))].filter((n) => !stages.some((s) => s.name === n));
   return (
-    <FullView label="単元のページ" title={`U${u.number} ${u.title}`} onClose={onClose}>
+    <FullView routed label="単元のページ" title={`U${u.number} ${u.title}`} onClose={onClose}>
       <div className={st.page} data-testid="unit-page">
         {u.entry && (
           <section className={st.entry} data-testid="unit-entry">

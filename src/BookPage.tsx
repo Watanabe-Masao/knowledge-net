@@ -2,7 +2,6 @@
 // 知識ネットワークと同じ階層の、読むための全画面のページ（画面の原則 20）。本文と静止図だけで読めるようにし、
 // ラボは「値を動かして確かめる」ときだけ、押したときに読み込む（本文の読み込みを待たせない。ラボが読めなくても本文は読める）。
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
-import { useLayerHistory } from "./useLayerHistory";
 import BookToc from "./BookToc";
 import FormulaPress, { FormulaName, SectionFormulas, inlineTexOf } from "./FormulaPress";
 import TermWord, { BookNav, ChapterRef, PeekHint, TermNet } from "./TermWord";
@@ -70,6 +69,7 @@ export default function BookPage(p: Props) {
   );
   return (
     <FullView
+      routed
       still={returning}
       label="教科書"
       title={title}
@@ -190,17 +190,20 @@ const dropPos = (v: Pos) => {
   writeAll(all);
 };
 
-/** 本文の折りたたみ（答え・コードの塊）の印：節の id・すぐ前の問いの題・自分の題・同じ組の中の順。前は本文全体の並びの番号で覚えたので、
- *  章が更新されて前に答えやコードの塊が増えると、戻ったとき・読み込み直したときに別の答えが開いた（stats2-course の issue 850） */
+/** 本文の折りたたみ（答え・コードの塊）の印：節の id・すぐ前の問いの id と題・自分の題・同じ組の中の順。前は本文全体の並びの番号で覚えたので、
+ *  章が更新されて前に答えやコードの塊が増えると、戻ったとき・読み込み直したときに別の答えが開いた（stats2-course の issue 850）。
+ *  題だけで覚えると、問いを前に足して番号を振り直したとき、新しい問いが前の題を受け継いで、読者が開いていない答えが開いた
+ *  （stats2-course の issue 868 の S2-01）。問いに変わらない id があればそれも印に入れる（題を変えたときは閉じる。閉じるのは安全な側） */
 const detailKeys = (a: HTMLElement): string[] => {
   const seen = new Map<string, number>();
   return [...a.querySelectorAll("details")].map((d) => {
     const sec = d.closest("section[id^='book-']")?.id ?? "";
     const prev = d.previousElementSibling;
-    const ask =
-      prev?.getAttribute("data-testid") === "book-box-check" ? (prev.firstElementChild?.textContent ?? "") : "";
+    const isAsk = prev?.getAttribute("data-testid") === "book-box-check";
+    const ask = isAsk ? (prev.firstElementChild?.textContent ?? "") : "";
+    const qid = isAsk ? prev.getAttribute("data-qid") : null;
     const own = d.querySelector(":scope > summary")?.textContent ?? "";
-    const base = `${sec}|${ask}|${own}`;
+    const base = `${sec}|${qid ? `q:${qid}|` : ""}${ask}|${own}`;
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);
     return `${base}|${n}`;
@@ -308,7 +311,9 @@ function Chapter({
     // 戻ってきたのが、離れたときと同じ履歴の項目なら、URL の節によらず離れた所へ（本文の語のひと目から離れたときは、
     // 履歴の項目の URL の節が古いことがある。レビュー v0.5 の V05-03）
     const back = !!pos && pos.ch === ch.id && (pos.k ? pos.k === entryKey() : pos.sec === section);
-    const to = back ? pos!.sec : section ? (ch.moved?.[section] ?? section) : null;
+    // 覚えた節も moved で今の節へ送る（離れたあとに章が更新され、節の印が移った。独立審査 2026-12-14 の S2-06）
+    const at = back ? pos!.sec : section;
+    const to = at ? (ch.moved?.[at] ?? at) : null;
     if (back && pos!.open?.length && art.current) {
       const want = new Set(pos!.open.filter((x) => typeof x === "string")); // 前の形（番号）は読まない
       const ks = detailKeys(art.current);
@@ -618,7 +623,11 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
     );
   if (b.kind === "def") return <DefBox b={b} practice={practice} onUnit={onUnit} />;
   return (
-    <div className={`${st.box} ${st[`box_${b.kind}`] ?? ""}`} data-testid={`book-box-${b.kind}`}>
+    <div
+      className={`${st.box} ${st[`box_${b.kind}`] ?? ""}`}
+      data-testid={`book-box-${b.kind}`}
+      data-qid={b.kind === "check" ? b.id : undefined}
+    >
       {(BOX[b.kind] || b.title) && (
         <p className={st.boxHead}>
           {b.kind === "ask" ? (
@@ -791,7 +800,7 @@ function Figure({
   h?: number;
 }) {
   const [zoom, setZoom] = useState<DOMRect | null>(null);
-  const unzoom = useLayerHistory(!!zoom, () => setZoom(null)); // 戻るで図の拡大だけを閉じる（issue 721）
+  // 戻るで図の拡大だけを閉じる（issue 721。Lightbox が履歴の層を持つ）
   return (
     <figure className={st.figure} data-testid={`book-fig-${id}`}>
       <button
@@ -825,7 +834,7 @@ function Figure({
           caption={caption}
           href={src}
           from={zoom}
-          onClose={unzoom}
+          onClose={() => setZoom(null)}
         />
       )}
     </figure>
