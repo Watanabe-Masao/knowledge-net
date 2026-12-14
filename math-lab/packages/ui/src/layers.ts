@@ -35,8 +35,15 @@ export function useEscapeLayer(onEscape: () => void) {
 //
 // 前は知識ネットワークの src/useLayerHistory.ts にあり、開く側が書いた（書き忘れて、ブラウザの戻るで下のページごと閉じた所が残った。
 // stats2-course の issue 850・868 の S2-05）。今は全面（FullView）・下から開く面（Sheet）・図の拡大（Lightbox）が自分で持つ。
-type LayerState = { app?: boolean; layer?: boolean; layers?: string[] } | null;
+type LayerState = { app?: boolean; layer?: boolean; layers?: string[]; depth?: number } | null;
 const layersOf = (s: unknown) => (s as LayerState)?.layers ?? [];
+
+/** 今の履歴の項目の下に、層が積んだ項目がいくつあるか（今の項目を含む。replace で受け継いだ層は数えない）。
+ *  ひと目を別の層の上で開いて「開く」と、下の層の項目が残って、戻るで何も変わらない1段ができた（stats2-course の issue 868 の S2C-01）。
+ *  開く側は、この数だけ戻ってから新しいページを積む */
+export function layerDepth(): number {
+  return (history.state as LayerState)?.depth ?? 0;
+}
 let seq = 0;
 
 /** open の間、履歴を1つ積む。返す関数で閉じる（積んだ1つを戻すと、close が呼ばれる）。
@@ -56,7 +63,13 @@ export function useLayerHistory(
     if (!open) return;
     const id = `L${++seq}`;
     const prev = history.state as LayerState;
-    const st = { ...prev, app: true, layer: true, layers: [...layersOf(prev), id] };
+    const st = {
+      ...prev,
+      app: true,
+      layer: true,
+      layers: [...layersOf(prev), id],
+      depth: (prev?.depth ?? 0) + (replace ? 0 : 1),
+    };
     if (replace) history.replaceState(st, "");
     else history.pushState(st, "");
     pushed.current = true;

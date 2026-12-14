@@ -560,3 +560,30 @@ test("並び・ばらつきの問い：並びの数と分散の最大を理論�
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errs).toEqual([]);
 });
+
+// 確かめる対象：別の層（実験室の「基本と用語」）の上で開いたひと目から「ページを開く」と、下の層の履歴の項目も残さない。
+// 想定する故障：ひと目の項目だけをページで置き換えるので、「基本と用語」の項目が下に残り、戻るで何も変わらない1段ができる
+// （独立審査その2の S2C-01。2026-12-14）。
+// 見つけ方：二項分布のページ → 実験室 →「基本と用語」→ 関連の「期待値」のひと目 →「ページを開く」。戻る1回で実験室（基本と用語は閉じた）、
+// もう1回で二項分布のページ。
+// 既存との違い：viewer.spec のひと目の「開く」は、層のないページの上で開いたひと目だけを見る
+// 検出の確かめ（2026-12-14）：Glance の「開く」で下の層の数だけ戻る分岐を外すと、2回目の戻るで実験室のままになり落ちることを見た
+test("層の上のひと目 → 開く → 戻る：下の層の1段を残さない", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&c=stats2:TERM-binom`);
+  await page.getByTestId("open-stats2:EXP-binom-p").click();
+  const x = page.getByTestId("experiment");
+  await x.getByRole("button", { name: "基本と用語" }).click();
+  const info = page.getByTestId("exp-info");
+  await info.getByTestId("exp-info-related").getByRole("button", { name: "期待値" }).click();
+  await expect(page.getByTestId("glance")).toBeVisible();
+  await page.getByTestId("glance-open").click();
+  await expect(page.getByTestId("glance")).toHaveCount(0);
+  await expect(page).toHaveURL(/c=stats2%3ATERM-expect/);
+  await page.goBack();
+  await expect(x).toBeVisible();
+  await expect(info).toHaveCount(0);
+  await page.goBack();
+  await expect(x).toHaveCount(0);
+  await expect(page).toHaveURL(/c=stats2%3ATERM-binom/);
+});
