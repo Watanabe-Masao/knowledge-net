@@ -311,6 +311,9 @@ function Chapter({
     // 戻ってきたのが、離れたときと同じ履歴の項目なら、URL の節によらず離れた所へ（本文の語のひと目から離れたときは、
     // 履歴の項目の URL の節が古いことがある。レビュー v0.5 の V05-03）
     const back = !!pos && pos.ch === ch.id && (pos.k ? pos.k === entryKey() : pos.sec === section);
+    // 戻ってきた項目（印が合った）なら、今の項目は自分のもの：印をその場で覚える。setTimeout を待つ間に離れると（戻ってすぐ進む）、
+    // 印なし（「章|」）で残し、あとまで残った（G7R2 の直しの全体の確かめで、読み込み直した × 戻る・進む・戻る で見つかった）
+    if (back && pos!.k && !myKey.current) myKey.current = pos!.k;
     // 覚えた節も moved で今の節へ送る（離れたあとに章が更新され、節の印が移った。独立審査 2026-12-14 の S2-06）
     const at = back ? pos!.sec : section;
     const to = at ? (ch.moved?.[at] ?? at) : null;
