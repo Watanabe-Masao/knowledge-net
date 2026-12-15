@@ -57,11 +57,13 @@ export function useLayerHistory(
   replace = false,
 ): (() => void) & { release: () => boolean } {
   const pushed = useRef(false);
+  const idRef = useRef("");
   const closeRef = useRef(close);
   closeRef.current = close;
   useEffect(() => {
     if (!open) return;
     const id = `L${++seq}`;
+    idRef.current = id;
     const prev = history.state as LayerState;
     const st = {
       ...prev,
@@ -98,6 +100,26 @@ export function useLayerHistory(
     release: () => {
       const was = pushed.current;
       pushed.current = false;
+      // 手放した項目は、開く側のページの項目になる。自分の印と積んだ数（depth）を項目から外す。残すと、そのページから次のひと目を
+      // 「開く」とき、層がもう1段あると数えて2段戻り、1つ前のページの項目まで消した（stats2-course の issue 817 の G7R2-02）
+      const st = history.state as LayerState;
+      if (was && layersOf(st).at(-1) === idRef.current) {
+        const rest = layersOf(st).slice(0, -1);
+        const depth = Math.max(0, (st?.depth ?? 0) - 1);
+        // 項目の印 k も新しくする（下のページの k を写したままだと、2つの項目が同じ印になる。教科書は k で項目を見分ける）
+        const next: Record<string, unknown> = {
+          ...st,
+          layers: rest,
+          depth,
+          k: Math.random().toString(36).slice(2, 10),
+        };
+        if (!rest.length) {
+          delete next.layer;
+          delete next.layers;
+          delete next.depth;
+        }
+        history.replaceState(next, "");
+      }
       return was;
     },
   });

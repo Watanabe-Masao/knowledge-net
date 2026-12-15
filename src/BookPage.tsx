@@ -311,6 +311,9 @@ function Chapter({
     // 戻ってきたのが、離れたときと同じ履歴の項目なら、URL の節によらず離れた所へ（本文の語のひと目から離れたときは、
     // 履歴の項目の URL の節が古いことがある。レビュー v0.5 の V05-03）
     const back = !!pos && pos.ch === ch.id && (pos.k ? pos.k === entryKey() : pos.sec === section);
+    // 戻ってきた項目（印が合った）なら、今の項目は自分のもの：印をその場で覚える。setTimeout を待つ間に離れると（戻ってすぐ進む）、
+    // 印なし（「章|」）で残し、あとまで残った（G7R2 の直しの全体の確かめで、読み込み直した × 戻る・進む・戻る で見つかった）
+    if (back && pos!.k && !myKey.current) myKey.current = pos!.k;
     // 覚えた節も moved で今の節へ送る（離れたあとに章が更新され、節の印が移った。独立審査 2026-12-14 の S2-06）
     const at = back ? pos!.sec : section;
     const to = at ? (ch.moved?.[at] ?? at) : null;
@@ -321,8 +324,14 @@ function Chapter({
         if (want.has(ks[i])) (d as HTMLDetailsElement).open = true;
       });
     }
+    // 開き直した答えも、離れるときに残す一覧に入れる。開け閉めのたびにだけ覚えると、読み込み直して開き直したあと触らずに離れたとき、
+    // 章が外れてから残す道（ひと目の「開く」・戻る・進む）が空の一覧で上書きし、戻ると答えが全部閉じた（stats2-course の issue 817 の G7R2-01）
+    if (art.current) openRef.current = openOf(art.current);
     const el = to ? document.getElementById(`book-${to}`) : null;
     const box = art.current?.parentElement;
+    // 節を指さずに別の章を開いた（本文の「第5章」など）：章の頭から。読む面は章が替わっても同じなので、送り量が前の章のまま残り、
+    // 移った先の章が途中から開いた（stats2-course の issue 817 の G7R2-03）
+    if (!el && box && first && !back) box.scrollTop = 0;
     if (!el || !box) return;
     toSection(box, el, back ? pos!.off : -GAP);
   }, [ch.id, section]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -382,27 +391,33 @@ function Chapter({
   // この章の履歴の項目の印。App が履歴に積むのは子の効果のあとなので、少し待ってから覚える
   // （離れたときに今の項目の印を使うと、戻るで先に目次の項目へ移ったあとの印になり、目次から章を開き直すと昔の位置へ送った）
   const myKey = useRef<string | undefined>(undefined);
+  const wroteBare = useRef(false); // 印を覚える前に、印なし（「章|」）で残したか
+  // 今の項目に印を付けて覚える。印なしで残した分は、印つきに移す（印なしの残りは、あとで同じ章を開いた別の項目が拾う。
+  // G7R2 の2件目の候補2。記録に「CH-09|」が残っていた）
+  const ownKey = () => {
+    if (myKey.current) return;
+    if (!entryKey())
+      history.replaceState({ ...(history.state as object | null), k: Math.random().toString(36).slice(2, 10) }, "");
+    myKey.current = entryKey();
+    if (wroteBare.current) {
+      wroteBare.current = false;
+      dropPos({ ch: ch.id, sec: "", off: 0 });
+      saveLiveRef.current();
+    }
+  };
   useEffect(() => {
-    const t = setTimeout(() => {
-      if (!entryKey())
-        history.replaceState({ ...(history.state as object | null), k: Math.random().toString(36).slice(2, 10) }, "");
-      myKey.current = entryKey();
-    });
+    const t = setTimeout(ownKey);
     return () => clearTimeout(t);
-  }, [ch.id]);
+  }, [ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const keepRef = useRef(keep);
   keepRef.current = keep;
   saveLiveRef.current = () => {
     const h = here.current;
     if (!h || !art.current) return;
-    savePos({
-      ch: ch.id,
-      sec: h.sec,
-      off: h.off,
-      k: myKey.current ?? entryKey(),
-      open: openOf(art.current),
-      live: true,
-    });
+    openRef.current = openOf(art.current); // 画面から読んだ一覧を、離れるときに残す一覧にもする（出どころを1つに。G7R2-01）
+    const k = myKey.current ?? entryKey();
+    if (!k) wroteBare.current = true;
+    savePos({ ch: ch.id, sec: h.sec, off: h.off, k, open: openRef.current, live: true });
   };
   useEffect(() => () => keepRef.current(), []); // 章が外れるとき（URL を替える前。App の書き込みは子の外れのあと）
   // 読み込み直し・裏に回る（iPhone の Safari は裏に回したタブを読み込み直すことが多い）でも、読んでいた所と開いた答えを残す
@@ -421,6 +436,7 @@ function Chapter({
     };
   }, [ch.id]);
   const leave = (go: () => void) => {
+    ownKey(); // 印を付ける前（開いた直後）に離れても、この項目の印で残す（G7R2 の2件目の候補1）
     keep();
     go();
   };

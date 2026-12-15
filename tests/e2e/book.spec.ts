@@ -314,26 +314,52 @@ async function leaveAndBack(
   mark: Locator,
   go: () => Promise<void>,
   back: () => Promise<void>,
+  opt: { close?: number[]; reload?: boolean; fromToc?: boolean } = {},
 ) {
-  await page.goto(`./?${SRC}&b=CH-08&bs=s-review`);
+  if (opt.fromToc) {
+    // 目次から開いた章（アプリの中の履歴の項目。ブラウザの戻る・章の ← で目次へ出られる）
+    await page.goto(`./?${SRC}`);
+    await page.getByTestId("route-book").click();
+    await page.getByTestId("book-ch-CH-08").click();
+  } else await page.goto(`./?${SRC}&b=CH-08&bs=s-review`);
   const answers = page.getByTestId("book-chapter-CH-08").getByTestId("book-s-review").locator("details");
   const read = () => answers.evaluateAll((ds) => ds.map((d) => (d as HTMLDetailsElement).open));
   await expect(answers).toHaveCount(11);
   await page.evaluate(() => document.fonts.ready);
   for (const i of ids) await answers.nth(i).locator("summary").click();
-  const wanted = [...Array(11)].map((_, i) => ids.includes(i));
+  for (const i of opt.close ?? []) await answers.nth(i).locator("summary").click(); // 開いてから閉じた答えは、閉じたまま戻る
+  const wanted = [...Array(11)].map((_, i) => ids.includes(i) && !(opt.close ?? []).includes(i));
   await expect.poll(read).toEqual(wanted);
   await mark.evaluate((e) => e.scrollIntoView({ block: "center" }));
   await expect(mark).toBeInViewport();
   const y = () => mark.evaluate((e) => e.getBoundingClientRect().top);
   const before = await y();
+  if (opt.reload) {
+    // 状態の出どころ：読み込み直して、画面が開き直した答えと位置（利用者は何も触らずに次の道で離れる。G7R2-01）
+    await page.reload();
+    await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
+    await expect.poll(read).toEqual(wanted);
+    await expect.poll(async () => Math.abs((await y()) - before)).toBeLessThan(4);
+  }
   await go();
   await back();
   await expect(page.getByTestId("book-chapter-CH-08")).toBeVisible();
   await expect.poll(read).toEqual(wanted); // 開いた答えは開いたまま、開いていない答え（1つ目・2つ目など）は閉じたまま
   await expect(mark).toBeInViewport();
   await expect.poll(async () => Math.abs((await y()) - before)).toBeLessThan(4);
+  // 印のない残り（「章|」）を残さない（あとで同じ章を開いた別の項目が拾う。G7R2 の2件目の候補2）
+  await expect
+    .poll(() => page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem("kn:book-pos") ?? "{}"))))
+    .not.toContain("CH-08|");
 }
+/** 移った先・開き直した章は、章の頭から（前の章の送り量を持ち越さない。G7R2-03） */
+const atTop = async (p: Page, id: string) =>
+  expect
+    .poll(
+      () => p.getByTestId(`book-chapter-${id}`).evaluate((e) => e.parentElement!.scrollTop),
+      `${id} の読む面の送り量`,
+    )
+    .toBe(0);
 const ch8 = (p: Page) => p.getByTestId("book-chapter-CH-08");
 const ROUTES: {
   name: string;
@@ -342,6 +368,7 @@ const ROUTES: {
   backs: number;
   back?: (p: Page) => Promise<void>;
   book?: unknown;
+  from?: "toc";
 }[] = [
   {
     name: "概念のカードへ寄り道",
@@ -359,6 +386,7 @@ const ROUTES: {
       await ch8(p).getByTestId("ref-CH-09").first().click();
       await expect(p.getByTestId("book-chapter-CH-09")).toBeVisible();
       await noneOpen(p, "CH-09");
+      await atTop(p, "CH-09");
     },
     backs: 1,
   },
@@ -370,6 +398,7 @@ const ROUTES: {
       const c9 = p.getByTestId("book-chapter-CH-09");
       await expect(c9).toBeVisible();
       await noneOpen(p, "CH-09");
+      await atTop(p, "CH-09");
       await c9.getByTestId("book-concepts").evaluate((e) => e.scrollIntoView({ block: "center" }));
       await c9.getByTestId("book-concepts").getByRole("button").first().click();
       await expect(c9).toHaveCount(0);
@@ -394,6 +423,42 @@ const ROUTES: {
       await expect(p.getByTestId("glance")).toBeVisible();
     },
     backs: 1,
+  },
+  {
+    name: "語のひと目から「開く」で概念のページへ行って戻る",
+    mark: (p) => ch8(p).getByTestId("book-s-quantile").getByTestId("term-stats2:TERM-quartile").first(),
+    go: async (p) => {
+      await ch8(p).getByTestId("book-s-quantile").getByTestId("term-stats2:TERM-quartile").first().click();
+      await p.getByTestId("glance").getByTestId("glance-open").click();
+      await expect(ch8(p)).toHaveCount(0);
+    },
+    backs: 1,
+  },
+  {
+    name: "ブラウザの戻るで目次へ出て、進む",
+    from: "toc",
+    mark: (p) => ch8(p).getByTestId("book-s-review").locator("h2"),
+    go: async (p) => {
+      await p.goBack();
+      await expect(p.getByTestId("book-toc")).toBeVisible();
+    },
+    backs: 0,
+    back: async (p) => {
+      await p.goForward();
+    },
+  },
+  {
+    name: "章の ← で目次へ出て、進む",
+    from: "toc",
+    mark: (p) => ch8(p).getByTestId("book-s-review").locator("h2"),
+    go: async (p) => {
+      await p.getByTestId("fullview").getByRole("button").first().click();
+      await expect(p.getByTestId("book-toc")).toBeVisible();
+    },
+    backs: 0,
+    back: async (p) => {
+      await p.goForward();
+    },
   },
   {
     name: "図を大きくして戻る",
@@ -450,24 +515,80 @@ const ROUTES: {
     backs: 0,
   },
 ];
+// 掛け合わせ（stats2-course の issue 817 の G7R2。渡辺さん 2026-12-15）：状態の出どころ（新しく開いた／読み込み直した）×
+// 離れ方（上の ROUTES の全部）× 開閉（2つ開く／2つ開いて1つ閉じる）。たまたま見つかった道を足すのでなく、組を全部当てる。
+// 検出の確かめ（2026-12-15。chromium）：開き直した答えを、離れるときに残す一覧に入れる直し（G7R2-01）を外すと、「読み込み直した」×
+//   「ひと目の『開く』」「戻るで目次→進む」「章の ← →進む」の6つ（審査で見つかった3つの道 × 開閉2つ）だけが落ちる。移った先を章の頭に
+//   する直し（G7R2-03）を外すと「別の章へ移る」「別の章からさらに寄り道」の8つが落ちる。印なしの残りを印つきに移す直しを外すと
+//   「新しく開いた」の4つが落ちる（印なしの残りの確かめ）
+const STARTS = [
+  { name: "新しく開いた", reload: false },
+  { name: "読み込み直した", reload: true },
+];
+const OPENS = [
+  { name: "問3と問4", ids: [2, 3], close: [] as number[] },
+  { name: "問3と問4を開いて問3を閉じた", ids: [2, 3], close: [2] },
+];
 for (const r of ROUTES)
-  for (const ids of [[3], [2, 3]])
-    test(`教科書：答えを開いたまま離れて戻ると、開いたままで読んでいた所に戻る（${r.name}・${ids.join("と")}）`, async ({
-      page,
-    }) => {
-      await serve(page, r.book ?? WITH_CH9);
-      await page.setViewportSize({ width: 390, height: 844 });
-      await leaveAndBack(
+  for (const st of STARTS)
+    for (const o of OPENS)
+      test(`教科書：答えを開いたまま離れて戻ると、開いたままで読んでいた所に戻る（${st.name}・${r.name}・${o.name}）`, async ({
         page,
-        ids,
-        r.mark(page),
-        () => r.go(page),
-        async () => {
-          for (let i = 0; i < r.backs; i++) await page.goBack();
-          if (r.back) await r.back(page);
-        },
-      );
-    });
+      }) => {
+        await serve(page, r.book ?? WITH_CH9);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await leaveAndBack(
+          page,
+          o.ids,
+          r.mark(page),
+          () => r.go(page),
+          async () => {
+            for (let i = 0; i < r.backs; i++) await page.goBack();
+            if (r.back) await r.back(page);
+          },
+          { close: o.close, reload: st.reload, fromToc: r.from === "toc" },
+        );
+      });
+
+// 確かめる対象：開いた直後（履歴の項目に印を付ける前）に別の章へ移っても、その項目の印で残し、戻ると開いた答えが残る（G7R2 の2件目の候補1）。
+// 想定する故障：印を付ける前に離れると印なし（「章|」）で残り、あとで同じ章を開いた別の項目がその開閉・位置を拾う。
+// 見つけ方：時計を止めて（印を付ける setTimeout を走らせずに）節の URL で章を開き、答えを開いて第9章へ移る。離れた時点で印なしの残りがなく、
+//   時計を進めて戻ると答えが残る。
+// 既存との違い：上の掛け合わせは、開いてから人が操作する（印はもう付いている）
+// 検出の確かめ（2026-12-15）：離れるときに印を付ける処理（leave の ownKey）を外すと、離れた時点の印なしの残りの確かめで落ちることを見た
+test("教科書：章を開いた直後（印を付ける前）に別の章へ移っても、戻ると答えが残り、印なしの残りがない", async ({
+  page,
+}) => {
+  await serve(page, WITH_CH9);
+  await page.setViewportSize({ width: 390, height: 844 });
+  // 印を付ける setTimeout を止めておく（時計を止めてから、節の URL で章を開く。節へ送って読んでいる所を覚えるのは時計によらない）
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 60_000)); // install だけでは時間が流れる
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-review`);
+  await expect(ch8(page)).toBeVisible();
+  await ch8(page).getByTestId("book-s-review").locator("details").nth(3).locator("summary").click();
+  await ch8(page).getByTestId("ref-CH-09").first().click();
+  await expect(page.getByTestId("book-chapter-CH-09")).toBeVisible();
+  // 離れた時点で、第8章はこの項目の印で残っている（印なしで残すと、戻る前に同じ章を開いた別の項目が拾える）
+  expect(
+    await page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem("kn:book-pos") ?? "{}"))),
+  ).not.toContain("CH-08|");
+  await page.clock.runFor(1000);
+  await expect(page.getByTestId("book-chapter-CH-09")).toBeVisible();
+  await page.goBack();
+
+  await expect(ch8(page)).toBeVisible();
+  await expect
+    .poll(() =>
+      ch8(page)
+        .getByTestId("book-s-review")
+        .locator("details")
+        .evaluateAll((ds) => ds.map((d) => (d as HTMLDetailsElement).open)),
+    )
+    .toEqual([...Array(11)].map((_, i) => i === 3));
+  const keys = await page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem("kn:book-pos") ?? "{}")));
+  expect(keys).not.toContain("CH-08|");
+});
 // 目次から同じ章を開き直す：新しく開いた章には前の項目の開閉・位置を持ち込まない。戻ると前の項目は離れたときのまま
 // 確かめる対象：開いた答えを、本文の並びの番号でなく答えの印（節・すぐ前の問い・題）で覚える（stats2-course の issue 850 の 3）。
 // 想定する故障：章が更新されて、開いた答えより前に折りたたみ（答え・コードの塊）が1つ増えると、読み込み直したときに隣の答えが開く。
@@ -574,6 +695,7 @@ test("教科書：答えを開いたまま離れて戻ると、開いたまま�
       await page.getByTestId("book-toc").getByTestId("book-ch-CH-08").click();
       await expect(ch8(page)).toBeVisible();
       await noneOpen(page, "CH-08"); // 前の項目の開閉を持ち込まない
+      await atTop(page, "CH-08"); // 前の項目の位置も持ち込まない（目次から開くと章の頭）
     },
     async () => {
       // 前の項目（最初に開いた第8章）まで戻る

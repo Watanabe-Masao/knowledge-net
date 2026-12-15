@@ -64,6 +64,31 @@ test("ひと目の中の語で次のひと目、‹ で戻り、「ページを�
   await expect(page.getByTestId("detail").locator("h2")).toHaveText("期待値");
 });
 
+// 確かめる対象：ひと目の「開く」で入ったページから、さらにひと目の「開く」で進んでも、戻る1回で1つずつ前のページへ戻る。
+// 想定する故障：ひと目の「開く」がひと目の項目をページで置き換えるとき、層の印と積んだ数（depth）を項目に残し、次の「開く」が
+//   層がもう1段あると数えて2段戻り、1つ前のページの項目を消す（stats2-course の issue 817 の G7R2-02。PR 491 で入った後戻り）。
+// 見つけ方：分散 → 期待値（ひと目の「開く」）→ 確率変数（そのページのひと目の「開く」）→ 戻る1回で期待値、もう1回で分散。
+// 既存との違い：上はひと目の「開く」を1回だけ。viewer-lab の「層の上のひと目」は、下に本当の層（基本と用語）があるときの1段を見る
+// 検出の確かめ（2026-12-15）：release で項目から自分の層の印と数を外す処理を外すと、戻る1回目で分散へ飛んで落ちることを見た
+test("ひと目の「開く」を続けても、戻るで1つずつ前のページへ（層の数を項目に残さない）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(at("stats2:TERM-var"));
+  const d = page.getByTestId("detail");
+  const g = page.getByTestId("glance");
+  await openTab(d, "概要");
+  await d.getByTestId("word-stats2:TERM-expect").first().click();
+  await g.getByTestId("glance-open").click();
+  await expect(d.locator("h2")).toHaveText("期待値");
+  await openTab(d, "概要");
+  await d.getByTestId("word-stats2:TERM-rv").first().click();
+  await g.getByTestId("glance-open").click();
+  await expect(d.locator("h2")).toHaveText("確率変数");
+  await page.goBack();
+  await expect(d.locator("h2")).toHaveText("期待値");
+  await page.goBack();
+  await expect(d.locator("h2")).toHaveText("分散");
+});
+
 // 確かめる対象：ひと目が、概念のページ（全画面）の外の、画面いっぱいの固定の層に出て、一番上で押せる（2026-11-25 の実機の録画）。
 // 想定する故障：iPhone の実機で、ページの送る面がひと目の上に描かれ、ひと目が見えないまま押せる（2回目に押すと見えない「ページを開く」が押され、別の概念へ移る）。
 //   chromium・webkit の見立てでは描かれ方の違いが起きないので、置き場所（ページの外・body の直下の固定の層）と、真ん中の点がひと目であることを見る。
