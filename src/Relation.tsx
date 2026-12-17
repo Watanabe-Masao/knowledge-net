@@ -122,7 +122,7 @@ export function Media({ figures, labs, context, open = false }: MediaProps) {
               aria-label={`図を大きく見る：${f.caption ?? f.id}`}
               onClick={(e) => setZoom(e.currentTarget.querySelector("img")!.getBoundingClientRect())}
             >
-              <FigImage src={f.url} srcDark={f.url_dark} alt={f.caption ?? f.id} loading="lazy" />
+              <FigImage src={f.url} srcDark={f.url_dark} alt={f.caption ?? f.id} />
             </button>
             {figures!.map(
               (x) =>

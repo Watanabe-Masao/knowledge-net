@@ -829,7 +829,9 @@ function Figure({
           src={src}
           srcDark={dark}
           alt={caption ?? id}
-          loading="lazy"
+          // 図は、ページを開いたときに全部読み込む（lazy にしない）。lazy では、送って近づくまで白い枠のまま見え、
+          // 届いた所で図が出る（触っていない間に画面が変わる。画面の原則 1）。Safari の「PDF で保存」には図が1枚も写らなかった
+          // （stats2-course の issue 901。2026-12-17 の iPhone の録画）。図は SVG で小さく、1章に数枚なので、先に読んでも重くない
           // 大きさが分かる図は、届く前から場所をとる（遅れて届く図で本文がずれ、戻った所・長押しのカードがずれた。
           // Safari には送りの位置の補正がない。stats2-course の issue 723・724）
           width={w}
