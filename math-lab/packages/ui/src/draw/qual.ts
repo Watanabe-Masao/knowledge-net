@@ -5,7 +5,10 @@
 import { Canvas, esc, f1, num, wrap, type Theme } from "./svg";
 
 /** 分類の色の順（帯・円で共通。figures.py の bands の BLUE・SOFT・ORANGE・VIOLET に AQUA を足した） */
-export const CAT_COLORS = ["data-1", "data-1-soft", "data-hi", "data-2", "data-3"] as const;
+// 強調の色（data-hi：注目する値）と、注目しない色（data-1-soft）は分類に使わない。1つの色に意味は1つ（画面の原則 8）。
+// 第11章で、帯グラフのパン（data-hi）が、すぐ前のクロス集計表の「割る数」の塗りと同じ色になった（stats2-course の issue 944 の
+// 外部レビュー R04・BLKB-17。2026-12-17）。5つ目（「その他」になりやすい）は中立の灰
+export const CAT_COLORS = ["data-1", "data-2", "data-3", "data-1-soft", "ink-3"] as const;
 const catColor = (j: number) => CAT_COLORS[j % CAT_COLORS.length]!;
 
 /** 数に文字のふちを付けて書く（棒・帯の上でも読めるように） */
