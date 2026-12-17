@@ -6,6 +6,7 @@
 // 検出の確かめ（2026-11-27）：棒の範囲を kmin から始めない形・page でも値の色にする形で、それぞれ落ちることを見た
 import { describe, expect, it } from "vitest";
 import { CAT_COLORS, canDrawDist, drawData, drawDist, five } from "../src/draw";
+import { wrap } from "../src/draw/svg";
 
 const comb = (n: number, k: number) => {
   let r = 1;
@@ -457,5 +458,24 @@ describe("drawData（分類の量と割合：棒・帯・円）", () => {
     );
     expect(hs.map((h) => Math.round((h / hs[1]!) * 100))).toEqual([50, 100, 25]);
     expect(svg).toContain("最大 40冊 ÷ 最小 10冊 ≒ 4.0倍");
+  });
+});
+
+// 確かめる対象：図の字の折り返し（wrap）。想定する故障：行頭に来た閉じ括弧を前の行に戻して、図の右へはみ出す（第7章の帯の
+// 「…100%）」が切れた）・語の途中で折る（第11章の帯の「帯の長／さ」）。stats2-course の issue 945 の再審査 N4。
+// 見つけ方：公開した2つの説明の行を、図と同じ幅・大きさで折り、各行の幅と折れた所を見る。
+// 検出の確かめ（2026-12-17）：前の折り方（閉じ括弧を前の行へ戻す・区切りを探さない）に戻すと、2つとも落ちることを見た
+describe("wrap（図の字の折り返し）", () => {
+  const w = (t: string) => [...t].reduce((s, ch) => s + (ch.codePointAt(0)! < 0x2000 ? 0.55 : 1), 0) * 12.5;
+  it("どの行も幅を越えない（閉じ括弧を前の行へ戻さない）", () => {
+    for (const t of [
+      "全体の大きさ：A店40人、B店90人（帯の長さはどちらも100%）",
+      "年代ごとの人数：20代50人・40代100人・60代50人（帯の長さはどれも100%）",
+    ])
+      for (const l of wrap(t, 344, 12.5)) expect(w(l), l).toBeLessThanOrEqual(344);
+  });
+  it("近くに語の区切りがあれば、そこで折る", () => {
+    const ls = wrap("年代ごとの人数：20代50人・40代100人・60代50人（帯の長さはどれも100%）", 344, 12.5);
+    expect(ls[ls.length - 1]).toBe("（帯の長さはどれも100%）");
   });
 });

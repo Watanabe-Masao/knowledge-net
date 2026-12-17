@@ -39,6 +39,8 @@ describe("図をつなげる（link）", () => {
     const keep = ["mean", "median", "q1", "q3", "iqr", "outliers"];
     for (const w of [5, 20]) expect(keep.map((k) => stat(at(w), k))).toEqual(keep.map((k) => stat(at(10), k)));
     expect([stat(at(10), "modeClass"), stat(at(20), "modeClass")]).toEqual(["20〜30", "20〜40"]);
-    expect((at(20).view as { svg: string }).svg).toContain("柱の高さは度数（どの階級も幅 20）");
+    // 図の字を行をまたいでつなげて見る（折り返しの位置は幅の見積もりで変わる。issue 945 の再審査 N4 で「（」の前で折るようにした）
+    const words = (svg: string) => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join("");
+    expect(words((at(20).view as { svg: string }).svg)).toContain("柱の高さは度数（どの階級も幅 20）");
   });
 });
