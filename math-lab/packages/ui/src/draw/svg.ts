@@ -49,18 +49,31 @@ export function wrap(text: string, width: number, size: number): string[] {
     }
     const tw = [...tok].reduce((s, ch) => s + charW(ch), 0) * size;
     if (cw + tw > width && cur) {
-      lines.push(cur);
-      cur = "";
-      cw = 0;
+      // 語の区切り（、・）」の後か、（「の前）が行の終わりの近く（8字以内）にあれば、そこで折る。「帯の長／さ」のように
+      // 語の途中で折らない（stats2-course の issue 945 の再審査 N4。2026-12-17）
+      const cs = [...cur];
+      let at = -1;
+      for (let k = cs.length - 1; k > 0 && k >= cs.length - 8; k--) {
+        if ("、・）」".includes(cs[k - 1]!) || "（「".includes(cs[k]!)) {
+          at = k;
+          break;
+        }
+      }
+      const rest = at > 0 ? cs.slice(at).join("") : "";
+      lines.push(at > 0 ? cs.slice(0, at).join("") : cur);
+      cur = rest;
+      cw = [...rest].reduce((s, ch) => s + charW(ch), 0) * size;
     }
     cur += tok;
     cw += tw;
   }
   if (cur) lines.push(cur);
   for (let i = 1; i < lines.length; i++) {
-    while (lines[i] && NO_HEAD.includes(lines[i]![0]!) && lines[i - 1]) {
-      lines[i - 1] += lines[i]![0];
-      lines[i] = lines[i]!.slice(1);
+    // 行頭に来た閉じ括弧などは、前の行に戻さず、前の行の最後の字を次の行へ送る（戻すと図の右へはみ出す。第7章の帯の
+    // 「…100%）」の「）」が切れた。issue 945 の再審査 N4）
+    while (lines[i] && NO_HEAD.includes(lines[i]![0]!) && lines[i - 1] && lines[i - 1]!.length > 1) {
+      lines[i] = lines[i - 1]!.slice(-1) + lines[i];
+      lines[i - 1] = lines[i - 1]!.slice(0, -1);
     }
     while (lines[i - 1] && NO_TAIL.includes(lines[i - 1]!.slice(-1))) {
       lines[i] = lines[i - 1]!.slice(-1) + lines[i];

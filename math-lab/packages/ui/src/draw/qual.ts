@@ -173,6 +173,8 @@ export function drawBands(sp: BandsSpec, theme: Theme = "file"): string {
     vals.forEach((v, j) => {
       const w = ((right - left) * v) / n;
       c.rect(x, y, w, bh, catColor(j), 0, 0.85);
+      // 区画の間に地の色の細線（色だけでなく境目でも分ける。色覚によって隣の色が近く見える。issue 945 の再審査 N3）
+      if (j > 0) c.line(x, y, x, y + bh, c.halo, 1.5);
       if (w > 30) label(c, x + w / 2, y + bh / 2 + 5, `${num(Math.round((v / n) * 1000) / 10)}%`, 12.5, "ink", 3);
       x += w;
     });
