@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import katex from "katex";
 import FormulaPress, { FormulaName } from "./FormulaPress";
 import { Button, Muted, Sheet, subText } from "@math-lab/ui";
-import { lead, termsIn, type Network } from "./data";
+import { lead, wordsFor, type Concept, type Network } from "./data";
 import { layerDepth, useLayerHistory } from "./useLayerHistory";
 import { Terms } from "./Conditions";
 import st from "./Glance.module.css";
@@ -111,7 +111,7 @@ export function GlanceRoot({
                   </FormulaPress>
                 </FormulaName.Provider>
               )}
-              <Terms net={net} ids={termsIn(net, text, c.id)} onTerm={open} testPrefix="glance-term" />
+              <Terms net={net} ids={wordsFor(net, leadWords(c), text, c.id)} onTerm={open} testPrefix="glance-term" />
               {c.id !== current && (
                 <Button
                   className={st.go}
@@ -144,10 +144,28 @@ export function GlanceRoot({
 }
 
 /** 文の下に、その文に出る語の札を並べる（押すとひと目）。ひと目の外では何も出さない */
-export function Words({ net, text, self }: { net: Network; text?: string | null; self?: string }) {
+export function Words({
+  net,
+  text,
+  self,
+  set,
+}: {
+  net: Network;
+  text?: string | null;
+  self?: string;
+  /** 教材が決めた札（概念の words の欄。issue 934）。undefined なら文の字の一致で拾う */
+  set?: (string[] | undefined)[];
+}) {
   const open = useGlance();
   if (!open) return null;
-  return <Terms net={net} ids={termsIn(net, text, self)} onTerm={open} testPrefix="word" />;
+  return <Terms net={net} ids={wordsFor(net, set, text, self)} onTerm={open} testPrefix="word" />;
+}
+
+/** ひと目の文（lead：定義1文 → 定義 → 見出しの対応）に合わせた札の欄 */
+function leadWords(c: Concept): (string[] | undefined)[] | undefined {
+  const w = c.words;
+  if (!w) return undefined;
+  return [c.short ? w.short : c.definition ? w.definition : w.correspondence];
 }
 
 /** ひと目を開く関数を、子に渡す（部品の props で用語を受け取る所。実験室の onConcept など） */

@@ -196,6 +196,9 @@ export type Concept = {
   example?: string;
   counterexample?: string;
   misconceptions?: { misconception: string; correction: string; labs?: LabRef[] }[];
+  /** 文の下に並べる語の札（型 v2 の改訂24。stats2-course の issue 934）。教材が文ごとに決めた概念の id。あれば字の一致（termsIn）で
+   *  拾わない（「結論を広げたい範囲で」の「範囲」が、統計量の〈範囲〉に結ばれた）。欄がないなら、その文には札を出さない */
+  words?: ConceptWords;
   sources?: { title: string; locator?: string; url?: string }[];
   units: string[];
   problems: string[];
@@ -282,6 +285,9 @@ export type Unit = {
   entry?: string;
   goal?: string;
   stages?: { id: string; name: string; goal?: string; evidence?: string }[];
+  /** 分かるようになること（goal）の下の語の札（型 v2 の改訂24。issue 934）。あれば字の一致で拾わない */ words?: {
+    goal?: string[];
+  };
   /** 問題の一覧（id・段階の名前・問題文の始め。解いた記録は持たない） */ problems?: {
     id: string;
     stage: string;
@@ -931,6 +937,32 @@ function orderByEdges(edges: LearningEdge[], ids: string[]): string[] {
     }
   }
   return out.length === ids.length ? out : [...out, ...ids.filter((id) => !out.includes(id))];
+}
+
+/** 文ごとの語の札の欄（型 v2 の改訂24。issue 934） */
+export type ConceptWords = {
+  gist?: string[];
+  short?: string[];
+  definition?: string[];
+  correspondence?: string[];
+  principle?: string[];
+  example?: string[];
+  counterexample?: string[];
+  /** 誤解と訂正の組ごと（misconceptions と同じ順） */ misconceptions?: string[][];
+};
+
+/** 文の下の札：教材が決めた札（words）があればそれだけを使い、なければ文の字の一致で拾う（termsIn）。
+ *  決めた札も、自分・この画面にない概念・重なりは外す（教材の古い id で札が押せない物にならないように） */
+export function wordsFor(
+  net: Network,
+  set: (string[] | undefined)[] | undefined,
+  text: string | undefined | null,
+  self?: string,
+): string[] {
+  if (!set) return termsIn(net, text, self);
+  const out: string[] = [];
+  for (const id of set.flat()) if (id && id !== self && net.concepts.has(id) && !out.includes(id)) out.push(id);
+  return out;
 }
 
 /** 文に出る概念の名前を、出た順に重ならないよう拾う（長い名前を先に当てる。自分は除く）。
