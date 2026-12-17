@@ -341,8 +341,33 @@ function Chapter({
     if (!box) return;
     let frame = 0;
     let first = true;
+    // 面の大きさ（読んでいた所を覚えたときの大きさ）。大きさが替わっている間は、送り量が切り詰められても読んでいた所を書き換えず、
+    // 替わり終えたら覚えていた所へ戻す（iPhone でスクリーンショットを撮ると、画面の大きさが一時的に替わり、読む面が章の前の方へ飛んだ。
+    // 渡辺さんの録画 2026-12-17。回転・ツールバーの出入りも同じ形。画面の原則 1）
+    let size = `${box.clientWidth}x${box.clientHeight}`;
+    let settle = 0;
+    const back = () => {
+      const h = here.current;
+      const el = h ? document.getElementById(`book-${h.sec}`) : null;
+      if (h && el) toSection(box, el, h.off);
+    };
+    const ro = new ResizeObserver(() => {
+      const now = `${box.clientWidth}x${box.clientHeight}`;
+      if (now === size) {
+        clearTimeout(settle);
+        back(); // 元の大きさに戻った：覚えていた所へ
+        return;
+      }
+      clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        size = `${box.clientWidth}x${box.clientHeight}`; // 新しい大きさで落ち着いた（回転など）：その大きさで読んでいた所へ
+        back();
+      }, 400);
+    });
+    ro.observe(box);
     const measure = () => {
       frame = 0;
+      if (`${box.clientWidth}x${box.clientHeight}` !== size) return; // 大きさが替わっている間は覚え直さない
       const top = box.getBoundingClientRect().top + 24; // 節の見出しが帯のすぐ下（scroll-margin 8px）に来たら、その節
       let id: string | null = null;
       for (const s of ch.sections ?? []) {
@@ -371,6 +396,8 @@ function Chapter({
     return () => {
       box.removeEventListener("scroll", onScroll);
       if (frame) cancelAnimationFrame(frame);
+      ro.disconnect();
+      clearTimeout(settle);
     };
   }, [ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // 概念・単元へ寄り道するときは、今の節と節の中の位置を残してから行く（戻る ← で同じ所に戻る。QD-03）
