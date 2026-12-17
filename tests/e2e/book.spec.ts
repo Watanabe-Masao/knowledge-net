@@ -139,6 +139,37 @@ function withPlay(base: unknown) {
   return book;
 }
 
+// 確かめる対象：章を開いたとき、本文の図が、送って近づく前から全部読み込まれている（画面の上で、図の画像が届いているか）。
+// 想定する故障：図を lazy で読む形に戻す。送るまで白い枠のまま見え、届いた所で図が出る（触っていない間に画面が変わる。画面の原則 1）。
+//   Safari の「PDF で保存」には図が1枚も写らない（stats2-course の issue 901。2026-12-17 の iPhone の録画で見つけた）。
+// 見つけ方：390px で第8章を開き、送らずに、章の中の全部の図の img が届き終わる（complete で naturalWidth > 0）のを待つ。
+//   一番下の図は画面のずっと下にあることも確かめる（画面に入っている図だけを見る形にならないように）。
+// 既存のテストとの違い：上のテストは、送ったあとに図が見えることを見ている。こちらは、送る前に画面の外の図が届いているかを見る。
+// 検出の確かめ（2026-12-17）：BookPage の図に loading="lazy" を戻すと、画面の外の図が届かず、この待ちで落ちることを見た
+test("教科書：章を開くと、画面の外の図も送る前から読み込まれている（lazy にしない）", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  await page.getByTestId("book-toc").getByTestId("book-ch-CH-08").click();
+  const ch = page.getByTestId("book-chapter-CH-08");
+  const imgs = ch.locator("figure[data-testid^=book-fig-] img");
+  expect(await imgs.count()).toBeGreaterThan(1);
+  const lastTop = await imgs.last().evaluate((el) => el.getBoundingClientRect().top);
+  expect(lastTop).toBeGreaterThan(844 * 2);
+  await expect
+    .poll(
+      () =>
+        imgs.evaluateAll(
+          (els) => (els as HTMLImageElement[]).filter((e) => !(e.complete && e.naturalWidth > 0)).length,
+        ),
+      {
+        timeout: 5000,
+      },
+    )
+    .toBe(0);
+});
+
 test("教科書：動く図の欄は play があれば「触る」で部品のページを開き、閉じると同じ所", async ({ page }) => {
   await serve(page, withPlay(BOOK));
   await page.setViewportSize({ width: 390, height: 844 });
