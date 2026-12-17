@@ -17,7 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import katex from "katex";
-import { FigImage, FullView, Lightbox, Muted, sceneSupported, type ScenePlay } from "@math-lab/ui";
+import { FigImage, FullView, Lightbox, Muted, sceneSupported, subText, type ScenePlay } from "@math-lab/ui";
 import { ScenePage } from "./ScenePage";
 import type { Book, BookBlock, BookChapter, Network } from "./data";
 import { Icon } from "./Shell";
@@ -1128,9 +1128,11 @@ function Inline({ text }: { text: string }) {
 
 const p_net = (net: Network | null) => !!net; // 語を引ける（知識ネットワークを読めた）ときだけ案内を出す
 
+// 文の字の「_」の下付き（f_j・x_{ij}）は、概念のページと同じ部品（subText）で <sub> にする。j のように Unicode の下付きの字がない
+// 添字も、まわりの字（xᵢ）と同じ書体で出す（式の書体 $f_j$ と混ざらない。stats2-course の issue 938）
 function words(text: string): ReactNode {
   const p = text.split(/\[\[([^|\]]+)\|([^\]]+)\]\]/g);
-  if (p.length === 1) return text;
+  if (p.length === 1) return subText(text);
   return p.map((x, i) =>
     i % 3 === 1 ? (
       x.startsWith("book:") ? (
@@ -1139,7 +1141,7 @@ function words(text: string): ReactNode {
         <TermWord key={i} id={x} text={p[i + 1]!} />
       )
     ) : i % 3 === 2 ? null : (
-      x
+      <Fragment key={i}>{subText(x)}</Fragment>
     ),
   );
 }
