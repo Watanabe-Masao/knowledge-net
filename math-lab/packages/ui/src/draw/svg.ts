@@ -72,8 +72,11 @@ export function wrap(text: string, width: number, size: number): string[] {
     // 行頭に来た閉じ括弧などは、前の行に戻さず、前の行の最後の字を次の行へ送る（戻すと図の右へはみ出す。第7章の帯の
     // 「…100%）」の「）」が切れた。issue 945 の再審査 N4）
     while (lines[i] && NO_HEAD.includes(lines[i]![0]!) && lines[i - 1] && lines[i - 1]!.length > 1) {
-      lines[i] = lines[i - 1]!.slice(-1) + lines[i];
-      lines[i - 1] = lines[i - 1]!.slice(0, -1);
+      // 送るのは最後の1字。ただし英数字の並び（100% など）は途中で割らず、並びごと送る
+      const run = /[0-9A-Za-z.,%₀-₉]+$/u.exec(lines[i - 1]!)?.[0];
+      const k = run && run.length < lines[i - 1]!.length ? run.length : 1;
+      lines[i] = lines[i - 1]!.slice(-k) + lines[i];
+      lines[i - 1] = lines[i - 1]!.slice(0, -k);
     }
     while (lines[i - 1] && NO_TAIL.includes(lines[i - 1]!.slice(-1))) {
       lines[i] = lines[i - 1]!.slice(-1) + lines[i];
