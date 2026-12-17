@@ -651,7 +651,8 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
         <Inline text={b.md} />
       </p>
     );
-  if (b.t === "fig") return <Figure src={b.src} dark={b.dark} caption={b.caption} id={b.id} w={b.w} h={b.h} />;
+  if (b.t === "fig")
+    return <Figure src={b.src} dark={b.dark} caption={b.caption} alt={b.alt} id={b.id} w={b.w} h={b.h} />;
   if (b.t === "lab") return <Lab name={b.name} url={b.url} task={b.task} play={b.play} />;
   if (b.t === "problem") return null;
   if (b.t === "code") return <Code lang={b.lang} code={b.code} />;
@@ -831,6 +832,7 @@ function Figure({
   src,
   dark,
   caption,
+  alt,
   id,
   w,
   h,
@@ -838,11 +840,14 @@ function Figure({
   src: string;
   dark?: string;
   caption?: string;
+  alt?: string;
   id: string;
   w?: number;
   h?: number;
 }) {
   const [zoom, setZoom] = useState<DOMRect | null>(null);
+  // 読み上げの代わりの文は、図の中の数まで言う alt を先に（表の図は説明だけでは数が伝わらない。stats2-course の issue 945 の R11）
+  const said = alt ?? caption ?? id;
   // 戻るで図の拡大だけを閉じる（issue 721。Lightbox が履歴の層を持つ）
   return (
     <figure className={st.figure} data-testid={`book-fig-${id}`}>
@@ -855,7 +860,7 @@ function Figure({
         <FigImage
           src={src}
           srcDark={dark}
-          alt={caption ?? id}
+          alt={said}
           // 図は、ページを開いたときに全部読み込む（lazy にしない）。lazy では、送って近づくまで白い枠のまま見え、
           // 届いた所で図が出る（触っていない間に画面が変わる。画面の原則 1）。Safari の「PDF で保存」には図が1枚も写らなかった
           // （stats2-course の issue 901。2026-12-17 の iPhone の録画）。図は SVG で小さく、1章に数枚なので、先に読んでも重くない
@@ -875,7 +880,7 @@ function Figure({
         <Lightbox
           src={src}
           srcDark={dark}
-          alt={caption ?? id}
+          alt={said}
           caption={caption}
           href={src}
           from={zoom}

@@ -790,7 +790,7 @@ export type BookBlock =
   | { t: "md"; md: string }
   | { t: "note"; md: string }
   | { t: "box"; kind: string; title?: string; id?: string; blocks: BookBlock[] }
-  | { t: "fig"; id: string; src: string; dark?: string; caption?: string; w?: number; h?: number }
+  | { t: "fig"; id: string; src: string; dark?: string; caption?: string; alt?: string; w?: number; h?: number }
   | { t: "lab"; id: string; name?: string; url: string; task?: string; play?: ScenePlay } // play：動く図で描く形（kn-book 改訂6。stats2-course の issue 792）
   | { t: "problem"; id: string }
   | { t: "code"; lang: "excel" | "r" | "python"; code: string };

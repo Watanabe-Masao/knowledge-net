@@ -1580,3 +1580,29 @@ test("教科書：コードの塊はふだん閉じていて、開くと折り�
   await page.waitForTimeout(3000);
   await expect(btn).toHaveText("コピーした");
 });
+
+// 確かめる対象：図の読み上げの代わりの文（alt）。表の図は説明（caption）だけでは数が伝わらないので、教材が alt を書いた図は
+// img と拡大の両方の alt に alt を使い、書いていない図は今までどおり caption を使う（stats2-course の issue 945 の R11。kn-book 改訂10）。
+// 想定する故障：alt を読まずに caption のまま（読み上げで数が抜ける）・拡大の側だけ caption に戻る・alt のない図で alt が空になる。
+// 見つけ方：見本の第8章の1枚目の図に alt を差し込み（page.route）、本文と拡大の img の alt を読む。2枚目は caption のまま。
+// 検出の確かめ（2026-12-18）：Figure の alt={said} を alt={caption ?? id} に戻すと、1つ目の確かめで落ちることを見た
+test("教科書：図に alt があれば、本文と拡大の読み上げに使う（ない図は説明のまま）", async ({ page }) => {
+  const b = JSON.parse(JSON.stringify(BOOK));
+  const ch8 = b.chapters.find((c: { id: string }) => c.id === "CH-08");
+  const figs = ch8.sections.flatMap((s: { blocks: { t: string; id: string; caption?: string; alt?: string }[] }) =>
+    s.blocks.filter((x) => x.t === "fig"),
+  );
+  expect(figs.length).toBeGreaterThan(1);
+  figs[0].alt = "読み上げの代わりの文：20代は弁当2人";
+  await serve(page, b);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  await page.getByTestId("book-toc").getByTestId("book-ch-CH-08").click();
+  const ch = page.getByTestId("book-chapter-CH-08");
+  const img = (f: { id: string }) => ch.getByTestId(`book-fig-${f.id}`).locator("img");
+  await expect(img(figs[0])).toHaveAttribute("alt", figs[0].alt);
+  await expect(img(figs[1])).toHaveAttribute("alt", figs[1].caption ?? "");
+  await img(figs[0]).click();
+  await expect(page.locator(`img[alt="${figs[0].alt}"]`)).toHaveCount(2); // 本文と拡大
+});
