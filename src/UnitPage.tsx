@@ -56,7 +56,7 @@ export default function UnitPage({ net, id, onConcept, onExperiment, chapter, on
           <section className={st.block} data-testid="unit-goal">
             <span className={st.lab}>分かるようになること</span>
             <p>{subText(u.goal)}</p>
-            <Words net={net} text={u.goal} />
+            <Words net={net} text={u.goal} set={u.words && [u.words.goal]} />
           </section>
         )}
         <section className={st.block} data-testid="unit-concepts">

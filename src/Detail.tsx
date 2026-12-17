@@ -503,7 +503,12 @@ export default function Detail({
               </p>
             )}
             {/* つまりと定義に出る語（何だっけ。#593）。つまりの下に並べると、問い → つまり → 図 → 定義 の順を崩す */}
-            <Words net={net} text={`${c.gist ?? ""} ${c.definition ?? c.short ?? ""}`} self={c.id} />
+            <Words
+              net={net}
+              text={`${c.gist ?? ""} ${c.definition ?? c.short ?? ""}`}
+              self={c.id}
+              set={c.words && [c.words.gist, c.definition ? c.words.definition : c.words.short]}
+            />
           </section>
         )}
         {/* 見出しは定義のあと（概要の情報階層 stats2-course の issue 188 02 を崩さない）。行は名前だけ（対応の文は見出しのページで読む） */}
@@ -526,7 +531,7 @@ export default function Detail({
         {c.principle && (
           <More title="なぜその形か（原理）">
             <p>{subText(c.principle)}</p>
-            <Words net={net} text={c.principle} self={c.id} />
+            <Words net={net} text={c.principle} self={c.id} set={c.words && [c.words.principle]} />
           </More>
         )}
         {/* 要件の行がなく（math が空。仮定は主張の側。stats2-course #532）手掛かりもない概念には、空の段を置かない */}
@@ -582,14 +587,14 @@ export default function Detail({
                   <div>
                     <b className={st.ok}>例</b>
                     <p>{subText(c.example)}</p>
-                    <Words net={net} text={c.example} self={c.id} />
+                    <Words net={net} text={c.example} self={c.id} set={c.words && [c.words.example]} />
                   </div>
                 )}
                 {c.counterexample && (
                   <div>
                     <b className={st.ng}>反例</b>
                     <p>{subText(c.counterexample)}</p>
-                    <Words net={net} text={c.counterexample} self={c.id} />
+                    <Words net={net} text={c.counterexample} self={c.id} set={c.words && [c.words.counterexample]} />
                     <Media labs={c.counterexample_labs} context="counterexample" />
                   </div>
                 )}
@@ -606,7 +611,12 @@ export default function Detail({
                       <p>
                         <span className={st.ok}>○</span> {m.correction}
                       </p>
-                      <Words net={net} text={`${m.misconception} ${m.correction}`} self={c.id} />
+                      <Words
+                        net={net}
+                        text={`${m.misconception} ${m.correction}`}
+                        self={c.id}
+                        set={c.words && [c.words.misconceptions?.[i]]}
+                      />
                       <Media labs={m.labs} context={`misconception-${i}`} />
                     </Card>
                   </li>
