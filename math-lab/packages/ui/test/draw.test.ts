@@ -5,7 +5,7 @@
 // 既存との違い：教材の figures.py の dist は Python で別に計算していた。ここは画面と教材の両方が使う1つの関数を確かめる。
 // 検出の確かめ（2026-11-27）：棒の範囲を kmin から始めない形・page でも値の色にする形で、それぞれ落ちることを見た
 import { describe, expect, it } from "vitest";
-import { canDrawDist, drawData, drawDist, five } from "../src/draw";
+import { CAT_COLORS, canDrawDist, drawData, drawDist, five } from "../src/draw";
 
 const comb = (n: number, k: number) => {
   let r = 1;
@@ -370,6 +370,14 @@ describe("drawData（D3b：散布図・折れ線）", () => {
 // 見つけ方：扇形の端の点から中心角を測り直して割合と比べる（テストの中で atan2 で別に求める）。帯の幅と色を行ごとに読む。
 // 既存との違い：ヒストグラム（量の階級）の棒と違い、分類の棒・割合の図を確かめる。
 describe("drawData（分類の量と割合：棒・帯・円）", () => {
+  // 確かめる対象：分類の色の並び。想定する故障：強調の色（data-hi）を分類に使い、同じ節の「注目する値」と同じ色になる
+  // （stats2-course の issue 944 の R04・BLKB-17）・色が重なって隣の分類と見分けられない。
+  // 検出の確かめ（2026-12-17）：並びに data-hi を戻すと落ちることを見た
+  it("分類の色に強調の色を使わず、5つまで重ならない", () => {
+    expect(CAT_COLORS).not.toContain("data-hi");
+    expect(new Set(CAT_COLORS).size).toBe(CAT_COLORS.length);
+    expect(CAT_COLORS.length).toBeGreaterThanOrEqual(5);
+  });
   const parts: [string, number][] = [
     ["食品", 45],
     ["日用品", 25],
