@@ -238,6 +238,7 @@ test("教科書：読み込み直す前に節の印が移っても、移った�
 // 確かめる対象：上の帯に今読んでいる節が出て、スクロールでついてくる。受け身のスクロールでは履歴を積まない（stats2-course の issue 721 の QD-02）。
 // 想定する故障：帯が章名のままで今の節を見失う・スクロールのたびに URL や履歴を書く・最後の節まで来ても最後の節にならない。
 // 見つけ方：390px で節を順に送り、帯の文字と history.length を見る。検出の確かめ（2026-12-05）：節を決める線の比べを逆にすると、帯の節がずれて落ちた
+// 読む人の送りは指で起こす（触った印の touchstart を先に出す）。印のない大きな送りは、画面が「触っていないのに飛んだ」として戻す（book-resize.spec の3つ目）
 test("教科書：上の帯に今の節が出てスクロールについてくる。受け身のスクロールで履歴を積まない", async ({ page }) => {
   await serve(page, withStatus({ "CH-08": "draft" }));
   await page.setViewportSize({ width: 390, height: 844 });
@@ -252,14 +253,23 @@ test("教科書：上の帯に今の節が出てスクロールについてく�
     ["s-median", "8.3"],
     ["s-loss", "8.8"],
   ] as const) {
-    await page.getByTestId(`book-${id}`).evaluate((e) => e.scrollIntoView({ block: "start" }));
+    await page
+      .getByTestId(`book-${id}`)
+      .evaluate((e) => (window.dispatchEvent(new Event("touchstart")), e.scrollIntoView({ block: "start" })));
     await expect(page.getByTestId("book-head-sec")).toContainText(no);
   }
-  await page.getByTestId("book-s-mean").evaluate((e) => e.scrollIntoView({ block: "start" })); // 上へ戻っても
+  await page
+    .getByTestId("book-s-mean")
+    .evaluate((e) => (window.dispatchEvent(new Event("touchstart")), e.scrollIntoView({ block: "start" }))); // 上へ戻っても
   await expect(page.getByTestId("book-head-sec")).toContainText("8.2");
   await page
     .getByTestId("book-chapter-CH-08")
-    .evaluate((e) => e.parentElement!.scrollTo(0, e.parentElement!.scrollHeight));
+    .evaluate(
+      (e) => (
+        window.dispatchEvent(new Event("touchstart")),
+        e.parentElement!.scrollTo(0, e.parentElement!.scrollHeight)
+      ),
+    );
   await expect(page.getByTestId("book-head-sec")).toContainText("8.11"); // 最後まで送れば最後の節
   expect(await page.evaluate(() => history.length)).toBe(len);
   expect(page.url()).toBe(url);
@@ -269,7 +279,12 @@ test("教科書：上の帯に今の節が出てスクロールについてく�
   await page.getByTestId("book-ch-CH-08").click();
   await page
     .getByTestId("book-chapter-CH-08")
-    .evaluate((e) => e.parentElement!.scrollTo(0, e.parentElement!.scrollHeight));
+    .evaluate(
+      (e) => (
+        window.dispatchEvent(new Event("touchstart")),
+        e.parentElement!.scrollTo(0, e.parentElement!.scrollHeight)
+      ),
+    );
   await expect(page.getByTestId("book-head-sec")).toContainText("8.11");
   await page.getByTestId("fullview").getByRole("button").first().click();
   await page.getByTestId("book-ch-CH-08").click();

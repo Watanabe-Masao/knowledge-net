@@ -45,3 +45,29 @@ test("教科書：回転して大きさが替わったままでも、読んで�
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(gap, { timeout: 3000 }).toBe(before);
 });
+
+// 確かめる対象：触っていないのに読む面が大きく飛んだら、読んでいた所へ戻す（画面の原則 1）。
+// 想定する故障：iPhone でスクリーンショットを撮ると、大きさの見張り（上の2つ）では拾えない形で、章の最後から章の頭へ飛んだ
+//   （渡辺さんの録画 2026-12-18。第2章 2.5 から目次の所へ）。指で送った・押した直後の大きな送りまで戻すと、読む人の操作を消す。
+// 見つけ方：章の最後まで送り、入力なしで scrollTop を 0 にする（飛び）。読んでいた節の見出しの位置が同じか。ホイールで大きく送ったときは、送った先のまま。
+// 既存との違い：上の2つは大きさが替わる形。ここは大きさが替わらずに送り量だけが替わる形
+// 検出の確かめ（2026-12-18）：BookPage の onScroll の見張り（jump の行）を外すと、1つ目の確かめで落ちることを見た
+test("教科書：触っていないのに飛んだら、読んでいた所へ戻す（指で送ったときはそのまま）", async ({ page }) => {
+  await page.route("**/stats2-labs/book/stats2.json", (r) => r.fulfill({ json: BOOK }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
+  await expect(page.getByTestId("book-s-median")).toBeInViewport();
+  const body = page.getByTestId("book-chapter-CH-08");
+  await page.waitForTimeout(1700); // 開いたときの自分の送りと、開くまでの入力から離れる
+  await body.evaluate((e) => (e.parentElement!.scrollTop = e.parentElement!.scrollHeight)); // 章の最後まで読んだ
+  await page.waitForTimeout(300);
+  const at = await body.evaluate((e) => e.parentElement!.scrollTop);
+  await page.waitForTimeout(1700);
+  await body.evaluate((e) => (e.parentElement!.scrollTop = 0)); // 触っていないのに、頭へ飛んだ
+  await expect.poll(() => body.evaluate((e) => Math.round(e.parentElement!.scrollTop))).toBe(Math.round(at));
+  // 指（ここではホイール）で大きく送ったときは、送った先のまま
+  await page.mouse.move(195, 400);
+  await page.mouse.wheel(0, -20000);
+  await page.waitForTimeout(500);
+  expect(await body.evaluate((e) => e.parentElement!.scrollTop)).toBeLessThan(at - 5000);
+});
