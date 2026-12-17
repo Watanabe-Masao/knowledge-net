@@ -474,6 +474,10 @@ describe("wrap（図の字の折り返し）", () => {
     ])
       for (const l of wrap(t, 344, 12.5)) expect(w(l), l).toBeLessThanOrEqual(344);
   });
+  it("閉じ括弧を次の行へ送るとき、英数字の並び（100%）を割らない", () => {
+    const ls = wrap("全体の大きさ：A店40人、B店90人（帯の長さはどちらも100%）", 344, 12.5);
+    expect(ls.some((l) => l.includes("100%"))).toBe(true);
+  });
   it("近くに語の区切りがあれば、そこで折る", () => {
     const ls = wrap("年代ごとの人数：20代50人・40代100人・60代50人（帯の長さはどれも100%）", 344, 12.5);
     expect(ls[ls.length - 1]).toBe("（帯の長さはどれも100%）");
