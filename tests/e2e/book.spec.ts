@@ -1621,3 +1621,32 @@ test("教科書：図に alt があれば、本文と拡大の読み上げに使
   await img(figs[0]).click();
   await expect(page.locator(`img[alt="${figs[0].alt}"]`)).toHaveCount(2); // 本文と拡大
 });
+
+// 確かめる対象：章の一覧から章を開き、← で一覧へ戻ると、一覧は離れたときの所（画面の原則 3）。
+// 想定する故障：読む面は一覧と章で同じなので、章の送り量が残り、一覧の一番下で出る（渡辺さんの録画 2026-12-18：第6章 6.5 から ← で第26〜35章の所）。
+// 見つけ方：一覧を少し送ってから第8章を開き、章の最後まで読んで ← で戻る。一覧の送り量が離れたときと同じか。新しく開いた一覧は頭から。
+// 検出の確かめ（2026-12-18）：Toc の送り量を残す・戻す所を外すと、1つ目の確かめで落ちることを見た
+test("教科書：章から ← で一覧へ戻ると、一覧は離れたときの所", async ({ page }) => {
+  await serve(page, withStatus({ "CH-08": "draft" }));
+  await page.setViewportSize({ width: 390, height: 360 });
+  await page.goto(`./?${SRC}`);
+  await page.getByTestId("route-book").click();
+  const toc = page.getByTestId("book-toc");
+  const top = () => toc.evaluate((e) => Math.round(e.parentElement!.scrollTop));
+  await expect.poll(top).toBe(0); // 新しく開いた一覧は頭から
+  // 一覧の途中（一番下でない所）まで送る。一番下だと、章の送り量が残る故障でも同じ所に見える
+  await toc.evaluate(
+    (e) =>
+      (e.parentElement!.scrollTop = Math.floor((e.parentElement!.scrollHeight - e.parentElement!.clientHeight) / 2)),
+  );
+  const at = await top();
+  expect(at).toBeGreaterThan(30);
+  await toc.getByTestId("book-ch-CH-08").click();
+  const body = page.getByTestId("book-chapter-CH-08");
+  await body.evaluate(
+    (e) => (window.dispatchEvent(new Event("touchstart")), e.parentElement!.scrollTo(0, e.parentElement!.scrollHeight)),
+  );
+  await page.getByTestId("fullview").getByRole("button").first().click(); // ←
+  await expect(toc).toBeVisible();
+  await expect.poll(top).toBe(at);
+});
