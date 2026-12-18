@@ -59,7 +59,9 @@ test("教科書：触っていないのに飛んだら、読んでいた所へ�
   await expect(page.getByTestId("book-s-median")).toBeInViewport();
   const body = page.getByTestId("book-chapter-CH-08");
   await page.waitForTimeout(1700); // 開いたときの自分の送りと、開くまでの入力から離れる
-  await body.evaluate((e) => (e.parentElement!.scrollTop = e.parentElement!.scrollHeight)); // 章の最後まで読んだ
+  await body.evaluate(
+    (e) => (window.dispatchEvent(new Event("touchmove")), (e.parentElement!.scrollTop = e.parentElement!.scrollHeight)),
+  ); // 指で章の最後まで読んだ
   await page.waitForTimeout(300);
   const at = await body.evaluate((e) => e.parentElement!.scrollTop);
   await page.waitForTimeout(1700);
@@ -70,4 +72,24 @@ test("教科書：触っていないのに飛んだら、読んでいた所へ�
   await page.mouse.wheel(0, -20000);
   await page.waitForTimeout(500);
   expect(await body.evaluate((e) => e.parentElement!.scrollTop)).toBeLessThan(at - 5000);
+});
+
+// 確かめる対象：押しただけ（答えを開く）の直後に、触っていないのに飛んでも、読んでいた所へ戻す（画面の原則 1）。
+// 想定する故障：押した操作を送りと取り違え、押した直後に撮ったスクリーンショットの飛びを戻さない（渡辺さんの録画 2026-12-19。
+//   第4章 4.1 の答えを開いてすぐ撮ると、読む面が上へ飛んだまま）。
+// 見つけ方：答えを押して開き、すぐ（1.5 秒以内）入力なしで頭へ飛ばす。開いたときの所へ戻るか。
+// 検出の確かめ（2026-12-19）：押しただけ（pointerdown）も入力に数える前の形に戻すと落ちることを見た
+test("教科書：答えを押した直後に飛んでも、読んでいた所へ戻す", async ({ page }) => {
+  await page.route("**/stats2-labs/book/stats2.json", (r) => r.fulfill({ json: BOOK }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
+  const body = page.getByTestId("book-chapter-CH-08");
+  const sum = body.locator("details > summary").first();
+  await sum.evaluate((e) => (window.dispatchEvent(new Event("touchmove")), e.scrollIntoView({ block: "center" })));
+  await page.waitForTimeout(1700);
+  await sum.click(); // 押しただけ（送っていない）
+  await page.waitForTimeout(200);
+  const at = await body.evaluate((e) => Math.round(e.parentElement!.scrollTop));
+  await body.evaluate((e) => (e.parentElement!.scrollTop = 0)); // 押した直後に、触っていないのに頭へ飛んだ
+  await expect.poll(() => body.evaluate((e) => Math.round(e.parentElement!.scrollTop))).toBe(at);
 });
