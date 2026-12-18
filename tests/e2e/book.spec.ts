@@ -7,6 +7,11 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const SRC = "src=sample/stats2.json";
+/** 読む人が指で送ったように、その物まで送る（指の動き touchmove を先に起こす）。読む面は、触っていないのに大きく飛んだ送りを
+ *  読んでいた所へ戻すので（BookPage の見張り）、送る操作のない scrollIntoView だけでは戻されることがある（CI で、答えを押した
+ *  あとの送りが戻された。押しただけは送る操作に数えない。stats2-course の issue 901） */
+const readTo = (l: Locator, block: ScrollLogicalPosition) =>
+  l.evaluate((e, b) => (window.dispatchEvent(new Event("touchmove")), e.scrollIntoView({ block: b })), block);
 const BOOK = JSON.parse(readFileSync(new URL("./fixtures/book-stats2.json", import.meta.url), "utf8"));
 const LAB = "<!doctype html><title>lab</title><p data-testid='stub-lab'>ラボ</p>";
 
@@ -227,7 +232,7 @@ test("教科書：読み込み直す前に節の印が移っても、移った�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
   await expect(page.getByTestId("book-s-median")).toBeInViewport();
-  await page.getByTestId("book-s-median").evaluate((e) => e.scrollIntoView({ block: "start" }));
+  await readTo(page.getByTestId("book-s-median"), "start");
   await page.mouse.wheel(0, 120);
   await expect.poll(() => page.evaluate(() => Object.values(sessionStorage).join(""))).toContain("s-median");
   served = moved;
@@ -299,7 +304,7 @@ test("教科書：概念へ寄り道して戻ると、離れたときの所に�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08&bs=s-summary`);
   const chips = page.getByTestId("book-concepts");
-  await chips.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await readTo(chips, "center");
   const before = await chips.evaluate((e) => e.getBoundingClientRect().top);
   await chips.getByRole("button").first().click();
   await expect(page.getByTestId("book-chapter-CH-08")).toHaveCount(0);
@@ -376,7 +381,7 @@ async function leaveAndBack(
   for (const i of opt.close ?? []) await answers.nth(i).locator("summary").click(); // 開いてから閉じた答えは、閉じたまま戻る
   const wanted = [...Array(11)].map((_, i) => ids.includes(i) && !(opt.close ?? []).includes(i));
   await expect.poll(read).toEqual(wanted);
-  await mark.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await readTo(mark, "center");
   await expect(mark).toBeInViewport();
   const y = () => mark.evaluate((e) => e.getBoundingClientRect().top);
   const before = await y();
@@ -445,7 +450,7 @@ const ROUTES: {
       await expect(c9).toBeVisible();
       await noneOpen(p, "CH-09");
       await atTop(p, "CH-09");
-      await c9.getByTestId("book-concepts").evaluate((e) => e.scrollIntoView({ block: "center" }));
+      await readTo(c9.getByTestId("book-concepts"), "center");
       await c9.getByTestId("book-concepts").getByRole("button").first().click();
       await expect(c9).toHaveCount(0);
     },
@@ -798,7 +803,7 @@ test("教科書：練習・ラボ・図の拡大は、← でもブラウザの�
   const back = page.getByTestId("fullview").getByRole("button").first();
   // 練習：画面の ← で閉じる
   const practice = page.getByTestId("book-practice");
-  await practice.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await readTo(practice, "center");
   const top = await practice.evaluate((e) => e.getBoundingClientRect().top);
   await practice.click();
   await expect(page.getByTestId("unit-page")).toBeVisible();
@@ -814,7 +819,7 @@ test("教科書：練習・ラボ・図の拡大は、← でもブラウザの�
   await expect(practice).toBeVisible();
   // ラボ：ブラウザの戻るでラボだけを閉じ、章は同じ所
   const lab = ch.getByTestId("book-s-median").getByTestId("book-lab");
-  await lab.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await readTo(lab, "center");
   const labTop = await lab.evaluate((e) => e.getBoundingClientRect().top);
   await lab.getByRole("button").click();
   await expect(page.locator("iframe")).toHaveCount(1);
@@ -851,8 +856,8 @@ test("教科書：節の目次は読んでいる所から開き、選ばずに�
   await page.getByTestId("route-book").click();
   await page.getByTestId("book-ch-CH-08").click();
   const ch = page.getByTestId("book-chapter-CH-08");
-  await ch.getByTestId("book-s-loss").evaluate((e) => e.scrollIntoView({ block: "start" }));
-  await ch.getByTestId("book-s-loss").evaluate((e) => e.scrollIntoView({ block: "center" })); // 8.8 の途中
+  await readTo(ch.getByTestId("book-s-loss"), "start");
+  await readTo(ch.getByTestId("book-s-loss"), "center"); // 8.8 の途中
   await expect(page.getByTestId("book-head-sec")).toContainText("8.8");
   await ch.evaluate((e) => ((e as HTMLElement & { mark?: number }).mark = 1)); // 描き直されたら消える印
   const scroll = () => ch.evaluate((e) => e.parentElement!.scrollTop);
@@ -959,7 +964,7 @@ test("教科書：本文の語は、長押しでちょっと見る・押すと�
   await page.goto(`./?${SRC}&b=CH-08`);
   await expect(page.getByTestId("peek-hint")).toBeVisible();
   const sec = page.getByTestId("book-s-median");
-  await sec.evaluate((e) => e.scrollIntoView({ block: "start" }));
+  await readTo(sec, "start");
   const defBox = sec.locator("section, div").filter({ hasText: "（メディアン）という" }).last();
   await expect(defBox.getByTestId("term-stats2:TERM-median")).toHaveCount(0); // 定める箱の中では自分に結ばない
   const word = sec.getByTestId("term-stats2:TERM-mean").first();
@@ -1005,7 +1010,7 @@ test("教科書：本文の章の参照は、押すとその章（準備中は�
   await page.getByTestId("route-book").click();
   await page.getByTestId("book-ch-CH-08").click();
   const ref = page.getByTestId("ref-CH-07").first();
-  await ref.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await readTo(ref, "center");
   const top = await ref.evaluate((e) => e.getBoundingClientRect().top);
   await ref.hover({ position: { x: 4, y: 4 } }); // 位置が落ち着くのを待ってから押さえる（図の読み込みで本文がずれる）
   await page.mouse.down();
@@ -1105,7 +1110,7 @@ test("教科書：本文の語のひと目は、Esc・戻るでひと目だけ�
   await page.getByTestId("book-ch-CH-08").click();
   const ch = page.getByTestId("book-chapter-CH-08");
   const word = ch.getByTestId("book-s-quantile").getByTestId("term-stats2:TERM-quartile").first();
-  await word.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await readTo(word, "center");
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState("networkidle");
   const top = await word.evaluate((e) => e.getBoundingClientRect().top);
