@@ -217,9 +217,24 @@ const openOf = (a: HTMLElement): string[] => {
 
 const chapterNo = (id: string) => `第${Number(id.replace(/^CH-0?/, "").replace(/[a-z]$/, ""))}章`;
 
+// 章の一覧の送り量は、その履歴の項目（history.state の tocTop）に残す。読む面は一覧と章で同じなので、章から ← で戻ると
+// 章の送り量が残り、一覧の一番下で出た（渡辺さんの録画 2026-12-18。第6章 6.5 から ← で第26〜35章の所。画面の原則 3）。
+// 一覧を新しく開いた項目（残していない）は頭から
 function Toc({ book, onChapter }: Props) {
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = root.current?.parentElement;
+    if (!box) return;
+    const top = (history.state as { tocTop?: number } | null)?.tocTop;
+    box.scrollTop = typeof top === "number" ? top : 0;
+  }, []);
+  const open = (id: string) => {
+    const box = root.current?.parentElement;
+    if (box) history.replaceState({ ...(history.state as object | null), tocTop: box.scrollTop }, "");
+    onChapter(id);
+  };
   return (
-    <div className={st.page} data-testid="book-toc">
+    <div className={st.page} data-testid="book-toc" ref={root}>
       <Muted as="p">
         読んで筋道をつかむ入口。本文と図だけで読める。値を動かして確かめたいときは、章の中のラボを開く。
       </Muted>
@@ -233,7 +248,7 @@ function Toc({ book, onChapter }: Props) {
             </li>
           ) : (
             <li key={c.id}>
-              <button type="button" className={st.row} onClick={() => onChapter(c.id)} data-testid={`book-ch-${c.id}`}>
+              <button type="button" className={st.row} onClick={() => open(c.id)} data-testid={`book-ch-${c.id}`}>
                 <span className={st.no}>{chapterNo(c.id)}</span>
                 <span className={st.rowName}>{c.title}</span>
                 <span className={st.chev} aria-hidden="true">
