@@ -390,13 +390,24 @@ function Chapter({
     // 拾えない形で、読む面が章の頭へ飛んだ（渡辺さんの録画 2026-12-18。大きさの見張りを入れたあとも起きた）。触った・押した・
     // キーを打った直後（指を離したあとの慣性の送りを含む）と、この画面が自分で送った直後は、飛びとみなさない。
     // 確かめていないこと：Safari の「ページを検索」のように、ページの外の操作で送る飛びも戻してしまう
+    // 送る操作だけを入力に数える：指で動かした（touchmove と、動かしたあとに離した touchend・慣性の送り）・ホイール・キー・
+    // つまみを引く（ボタンを押したままの pointermove）。押しただけ（答えを開く・節を選ぶ）は数えない。押した直後に撮った
+    // スクリーンショットの飛びを、押した操作の送りと取り違えて戻さなかった（渡辺さんの録画 2026-12-19。答えを開いてすぐ撮った）
     let lastInput = 0;
     let lastTop = box.scrollTop;
-    const input = () => {
+    let moved = false;
+    const mark = () => {
       lastInput = performance.now();
     };
-    const kinds = ["touchstart", "touchmove", "touchend", "wheel", "pointerdown", "keydown"] as const;
-    for (const k of kinds) window.addEventListener(k, input, { passive: true, capture: true });
+    const on: [string, (e: Event) => void][] = [
+      ["touchstart", () => (moved = false)],
+      ["touchmove", () => ((moved = true), mark())],
+      ["touchend", () => moved && mark()],
+      ["wheel", mark],
+      ["keydown", mark],
+      ["pointermove", (e) => (e as PointerEvent).buttons && mark()],
+    ];
+    for (const [k, f] of on) window.addEventListener(k, f, { passive: true, capture: true });
     const measure = () => {
       frame = 0;
       if (`${box.clientWidth}x${box.clientHeight}` !== size) return; // 大きさが替わっている間は覚え直さない
@@ -438,7 +449,7 @@ function Chapter({
       if (frame) cancelAnimationFrame(frame);
       ro.disconnect();
       clearTimeout(settle);
-      for (const k of kinds) window.removeEventListener(k, input, { capture: true });
+      for (const [k, f] of on) window.removeEventListener(k, f, { capture: true });
     };
   }, [ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // 概念・単元へ寄り道するときは、今の節と節の中の位置を残してから行く（戻る ← で同じ所に戻る。QD-03）
