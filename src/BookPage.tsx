@@ -252,7 +252,10 @@ function Toc({ book, onChapter }: Props) {
 // 節へ送るのは、読む面（FullView の本文）の scrollTop だけ。scrollIntoView は先祖の面とページ全体も送り、
 // iOS では、概念のページから戻った直後に後ろのページが送られて、読む面が指で動かなくなった（stats2-course の issue 721 の QD-03。渡辺さん 2026-12-05「戻ると画面が固まります」）
 const GAP = 8; // 節の見出しの上に残す余白（.section の scroll-margin-top と同じ）
+// この画面が自分で送った時刻（下の「触っていないのに飛んだ」の見張りが、自分の送りを飛びと取り違えない）
+let sentAt = 0;
 function toSection(box: HTMLElement, el: HTMLElement, off: number) {
+  sentAt = performance.now();
   box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top + off;
 }
 
@@ -331,7 +334,10 @@ function Chapter({
     const box = art.current?.parentElement;
     // 節を指さずに別の章を開いた（本文の「第5章」など）：章の頭から。読む面は章が替わっても同じなので、送り量が前の章のまま残り、
     // 移った先の章が途中から開いた（stats2-course の issue 817 の G7R2-03）
-    if (!el && box && first && !back) box.scrollTop = 0;
+    if (!el && box && first && !back) {
+      sentAt = performance.now();
+      box.scrollTop = 0;
+    }
     if (!el || !box) return;
     toSection(box, el, back ? pos!.off : -GAP);
   }, [ch.id, section]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -365,6 +371,17 @@ function Chapter({
       }, 400);
     });
     ro.observe(box);
+    // 触っていないのに大きく飛んだ送りは、読んでいた所へ戻す（画面の原則 1）。iPhone でスクリーンショットを撮ると、大きさの見張りでは
+    // 拾えない形で、読む面が章の頭へ飛んだ（渡辺さんの録画 2026-12-18。大きさの見張りを入れたあとも起きた）。触った・押した・
+    // キーを打った直後（指を離したあとの慣性の送りを含む）と、この画面が自分で送った直後は、飛びとみなさない。
+    // 確かめていないこと：Safari の「ページを検索」のように、ページの外の操作で送る飛びも戻してしまう
+    let lastInput = 0;
+    let lastTop = box.scrollTop;
+    const input = () => {
+      lastInput = performance.now();
+    };
+    const kinds = ["touchstart", "touchmove", "touchend", "wheel", "pointerdown", "keydown"] as const;
+    for (const k of kinds) window.addEventListener(k, input, { passive: true, capture: true });
     const measure = () => {
       frame = 0;
       if (`${box.clientWidth}x${box.clientHeight}` !== size) return; // 大きさが替わっている間は覚え直さない
@@ -389,6 +406,14 @@ function Chapter({
       }
     };
     const onScroll = () => {
+      const t = performance.now();
+      const jump = Math.abs(box.scrollTop - lastTop) > box.clientHeight / 2;
+      if (jump && t - lastInput > 1500 && t - sentAt > 800 && here.current) {
+        back(); // 読んでいた所を覚え直さずに戻す
+        lastTop = box.scrollTop;
+        return;
+      }
+      lastTop = box.scrollTop;
       if (!frame) frame = requestAnimationFrame(measure);
     };
     measure();
@@ -398,6 +423,7 @@ function Chapter({
       if (frame) cancelAnimationFrame(frame);
       ro.disconnect();
       clearTimeout(settle);
+      for (const k of kinds) window.removeEventListener(k, input, { capture: true });
     };
   }, [ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // 概念・単元へ寄り道するときは、今の節と節の中の位置を残してから行く（戻る ← で同じ所に戻る。QD-03）
