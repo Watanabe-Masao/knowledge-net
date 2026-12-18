@@ -311,7 +311,7 @@
 .row:active,
 .quiet:active,
 .chip:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .rowName {
   font-weight: 600;

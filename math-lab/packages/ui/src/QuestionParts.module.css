@@ -353,7 +353,7 @@
   cursor: default;
 }
 .stepBtn:not(:disabled):active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
   background: var(--accent-soft);
 }
 .seg {

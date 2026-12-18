@@ -15,7 +15,7 @@
     transform var(--dur) var(--ease);
 }
 .btn:active:not(:disabled) {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
   transition-duration: var(--dur-press);
   transition-timing-function: var(--ease);
 } /* 押した返事：少し沈む */

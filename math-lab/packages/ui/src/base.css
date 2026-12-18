@@ -196,3 +196,22 @@ svg {
     font-size: max(16px, 1em) !important;
   }
 }
+
+/* 押した返事は1つ：押すと少し沈む（knowledge-net の docs/decisions.md「使う動き」）。部品ごとに書いていたので、書き忘れた所
+   （目次を開く・語を隠す・次の章・図を大きく見る・案内を閉じる）だけ押したか分からなかった（渡辺さん 2026-12-19
+   「押したか押してないか分かりやすい」）。押せる物の全部に、ここの1か所で当てる。
+   - 沈みは transform ではなく scale の値で書く：部品の変形（回転・位置）と掛け合わさり、消し合わない。部品の `all: unset` に
+     負けないよう、クラス1つより強い指定にする（scale を使う部品はないので、部品の値を上書きしない）。部品の側に残る
+     `scale: var(--press-scale)` は同じ値なので、二重には沈まない
+   - 長押し（data-hold）の間は、上の長押しの沈みだけにする
+   - 図の中（svg の g・path）は沈ませない（拡大の中心が図の原点になり、押した所から飛んで見える）
+   - 文の中の語・リンク（inline）は変形が効かないので、押している間だけ薄く色を敷く（本文の語と同じ） */
+:where(button, summary, a[href], [role="button"]) {
+  transition: scale var(--dur-press) var(--ease);
+}
+:is(button:not(:disabled), summary, a[href], [role="button"]):not(svg *, [data-hold]):active {
+  scale: var(--press-scale);
+}
+:where(a[href]):where(:active) {
+  background-color: var(--accent-soft);
+}

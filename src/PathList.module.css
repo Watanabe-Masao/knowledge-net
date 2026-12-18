@@ -39,7 +39,7 @@
   border-radius: var(--r-s);
 }
 .row:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .no {
   flex: none;

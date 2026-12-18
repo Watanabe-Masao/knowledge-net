@@ -76,7 +76,7 @@
   transition: transform var(--dur) var(--ease);
 }
 .close:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
   transition-duration: var(--dur-press);
 }
 .close:focus-visible,

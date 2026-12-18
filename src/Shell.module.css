@@ -65,10 +65,12 @@
   color: var(--ink-2);
   font-size: 17px;
   cursor: pointer;
-  transition: transform var(--dur-press) var(--ease);
+  transition:
+    transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease);
 }
 .backBtn:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .backBtn:focus-visible {
   outline: 2px solid var(--accent);
@@ -118,7 +120,8 @@
   justify-content: center;
   transition:
     background var(--dur) var(--ease),
-    transform var(--dur-press) var(--ease);
+    transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease);
 }
 .tabs a[aria-current="page"] {
   color: var(--ink);
@@ -126,7 +129,7 @@
   box-shadow: inset 0 2px 0 var(--accent);
 }
 .tabs a:active .tabIcon {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .tabs a:focus-visible {
   outline: 2px solid var(--accent);
@@ -174,10 +177,12 @@
   box-shadow: 0 0 0 1px var(--line);
   color: var(--ink);
   text-decoration: none;
-  transition: transform var(--dur-press) var(--ease);
+  transition:
+    transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease);
 }
 .row:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .row:focus-visible {
   outline: 2px solid var(--accent);
@@ -235,10 +240,12 @@
   border-radius: var(--r-l);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
-  transition: transform var(--dur-press) var(--ease);
+  transition:
+    transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease);
 }
 .labCard:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .labCard:focus-visible {
   outline: 2px solid var(--accent);
@@ -311,7 +318,7 @@
   font-weight: 600;
 }
 .chips button:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
   transition-duration: var(--dur), var(--dur), var(--dur-press);
 }
 .chips button:focus-visible {
@@ -336,7 +343,7 @@ button.row {
   transition: transform var(--dur) var(--ease);
 }
 button.row:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
   transition-duration: var(--dur-press);
 }
 button.row:focus-visible {
@@ -525,7 +532,7 @@ button.qRow:focus-visible {
   outline-offset: 2px;
 }
 button.qRow:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .qRow small {
   display: block;
