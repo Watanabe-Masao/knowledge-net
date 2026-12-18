@@ -198,6 +198,7 @@
   cursor: pointer;
   transition:
     transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease),
     background var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
@@ -211,7 +212,7 @@
 .chip:active,
 .primary:active,
 .secondary:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .choice button:focus-visible,
 .themes button:focus-visible,
@@ -298,6 +299,7 @@
   color: var(--ink-2);
   transition:
     transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease),
     background var(--dur) var(--ease);
 }
 .themes button[aria-checked="true"] {
@@ -374,7 +376,9 @@
   background: var(--surface-2);
   box-shadow: 0 0 0 1px var(--line);
   position: relative;
-  transition: transform var(--dur-press) var(--ease);
+  transition:
+    transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease);
 }
 .chip::before {
   content: "";
@@ -602,6 +606,7 @@
   cursor: pointer;
   transition:
     transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease),
     opacity var(--dur) var(--ease);
 }
 .primary {
@@ -773,7 +778,9 @@
   background: var(--surface-2);
   box-shadow: 0 0 0 1px var(--line);
   cursor: pointer;
-  transition: transform var(--dur-press) var(--ease);
+  transition:
+    transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease);
 }
 .marks button[aria-checked="true"] {
   background: var(--accent-soft);
@@ -782,7 +789,7 @@
   font-weight: 600;
 }
 .marks button:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .marks button:focus-visible {
   outline: 2px solid var(--accent);
@@ -1169,7 +1176,7 @@
   line-height: 1.5;
 }
 .menuItem:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .menuItem:focus-visible {
   outline: 2px solid var(--accent);
@@ -1206,7 +1213,7 @@
   color: var(--accent);
 }
 .scale button:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .scale button:focus-visible {
   outline: 2px solid var(--accent);
@@ -1871,7 +1878,7 @@
   overflow-wrap: anywhere;
 }
 .pkItem:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .pkOn {
   box-shadow: inset 0 0 0 2px var(--accent);
@@ -2140,7 +2147,7 @@
 .wInfo:active,
 .wChoices button:active,
 .wSlot:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .wStatus,
 .wGood,

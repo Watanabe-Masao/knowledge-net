@@ -60,7 +60,7 @@
   outline-offset: 2px;
 }
 .row:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .rowName {
   grid-area: name;

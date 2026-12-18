@@ -1007,7 +1007,7 @@
   white-space: nowrap;
 }
 .catCtl button:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .catCtl button:focus-visible {
   outline: 2px solid var(--accent);

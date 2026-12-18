@@ -42,7 +42,7 @@
     transform var(--dur) var(--ease);
 }
 .item:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
   transition-duration: var(--dur), var(--dur-press);
 }
 .item[data-state="on"] {

@@ -48,12 +48,14 @@
   background: var(--accent-soft);
   box-shadow: 0 0 0 1px var(--accent-line);
   cursor: pointer;
-  transition: transform var(--dur-press) var(--ease);
+  transition:
+    transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease);
 }
 .next:active,
 .station:active,
 .footBtn:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .nextLab {
   font-size: var(--fs-tag);
@@ -238,7 +240,7 @@
   outline-offset: 2px;
 }
 .unitBtn:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .unitTitle {
   flex: 1;

@@ -106,7 +106,7 @@
   font-size: 12.5px;
 }
 .act:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
   transition-duration: var(--dur-press);
 }
 .act:focus-visible {
@@ -283,10 +283,12 @@
   cursor: pointer;
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent-line);
-  transition: transform var(--dur-press) var(--ease);
+  transition:
+    transform var(--dur-press) var(--ease),
+    scale var(--dur-press) var(--ease);
 }
 .expCard:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .expCard:focus-visible {
   outline: 2px solid var(--accent);
@@ -383,7 +385,7 @@
 }
 .qChip:active,
 .qMore:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .qChip:focus-visible,
 .qMore:focus-visible {
@@ -870,7 +872,7 @@
   outline-offset: 2px;
 }
 .nextStation:active {
-  transform: scale(var(--press-scale));
+  scale: var(--press-scale);
 }
 .nextLab {
   grid-area: lab;
