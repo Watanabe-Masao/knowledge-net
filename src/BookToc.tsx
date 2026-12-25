@@ -101,7 +101,7 @@ export default function BookToc({ ch, name, active, open, onClose, onChapters }:
       <EscLayer onEscape={dismiss} />
       <button type="button" className={st.scrim} aria-label="目次を閉じる" onClick={dismiss} tabIndex={-1} />
       <nav className={st.panel} aria-label="この章の節">
-        <div className={st.head}>
+        <div className={st.head} data-bar>
           <span className={st.chTitle}>{name}</span>
           <button type="button" className={st.x} aria-label="目次を閉じる" onClick={dismiss}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

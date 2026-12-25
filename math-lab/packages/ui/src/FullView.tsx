@@ -85,7 +85,7 @@ export function FullView({ title, label, onClose, children, aside, onBack, still
       aria-label={label}
       data-testid="fullview"
     >
-      <header className={s.bar}>
+      <header className={s.bar} data-bar>
         <button type="button" className={s.close} onClick={close} aria-label="戻る">
           ←
         </button>
@@ -94,7 +94,7 @@ export function FullView({ title, label, onClose, children, aside, onBack, still
       </header>
       <div className={s.body}>{children}</div>
       {footer && (
-        <footer className={s.foot} data-testid="fullview-foot">
+        <footer className={s.foot} data-bar data-testid="fullview-foot">
           {footer}
         </footer>
       )}

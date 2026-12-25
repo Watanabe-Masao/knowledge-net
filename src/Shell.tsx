@@ -115,7 +115,7 @@ export function Icon({
 
 export function Header({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
   return (
-    <header className={s.header}>
+    <header className={s.header} data-bar>
       <div className={s.brand}>
         <span className={s.logo}>
           <Icon name="explore" size={22} />
@@ -133,7 +133,7 @@ export function Header({ title, sub, children }: { title: string; sub?: ReactNod
 /** 全画面のページの見出し：「← 題」（ページを積む形。← はブラウザの「戻る」と同じ。stats2-course の issue 599。前はパンくず） */
 export function PageBack({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <nav className={s.pageBack} aria-label="いまいる所" data-testid="page-back">
+    <nav className={s.pageBack} data-bar aria-label="いまいる所" data-testid="page-back">
       <button type="button" className={s.backBtn} onClick={onBack} aria-label="戻る" data-testid="page-back-btn">
         ←
       </button>

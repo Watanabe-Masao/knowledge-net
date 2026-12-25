@@ -184,6 +184,13 @@ svg {
   user-select: none;
   -webkit-touch-callout: none;
 }
+/* 操作の帯（data-bar：画面の上の題と ←、下の操作）の字は選ばせない。長押しで ← と題の字が選ばれ、選んだ印が
+   本文を送っても残った（stats2-course の issue 507。2026-12-25、渡辺さんの画面の録画）。読む文は帯に置かない */
+[data-bar] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 
 /* 入力欄の字は、触る指の端末では 16px 以上（stats2-course の issue 599 の実機の確かめ。2026-11-25）。
    iPhone の Safari は、16px より小さい字の入力欄・選び肢に触れると画面を拡大し、離れても元に戻さない。

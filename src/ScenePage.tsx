@@ -33,7 +33,7 @@ export function ScenePage({
   const close = useLayerHistory(true, onClose);
   return createPortal(
     <section className={`${s.page} ${s.mediaPage}`} data-testid={testid} data-native="" role="region" aria-label={name}>
-      <div className={s.pageHead}>
+      <div className={s.pageHead} data-bar>
         <button type="button" className={s.back} onClick={close} aria-label="戻る" data-testid="media-back">
           ←
         </button>
