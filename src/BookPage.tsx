@@ -17,7 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import katex from "katex";
-import { FigImage, FullView, Lightbox, Muted, sceneSupported, subText, type ScenePlay } from "@math-lab/ui";
+import { FullView, Muted, sceneSupported, subText, ZoomImage, type ScenePlay } from "@math-lab/ui";
 import { ScenePage } from "./ScenePage";
 import type { Book, BookBlock, BookChapter, Network } from "./data";
 import { Icon } from "./Shell";
@@ -902,47 +902,17 @@ function Figure({
   w?: number;
   h?: number;
 }) {
-  const [zoom, setZoom] = useState<DOMRect | null>(null);
   // 読み上げの代わりの文は、図の中の数まで言う alt を先に（表の図は説明だけでは数が伝わらない。stats2-course の issue 945 の R11）
-  const said = alt ?? caption ?? id;
-  // 戻るで図の拡大だけを閉じる（issue 721。Lightbox が履歴の層を持つ）
+  // 図は、ページを開いたときに全部読み込む（lazy にしない）。lazy では、送って近づくまで白い枠のまま見え、
+  // 届いた所で図が出る（触っていない間に画面が変わる。画面の原則 1）。Safari の「PDF で保存」には図が1枚も写らなかった
+  // （stats2-course の issue 901。2026-12-17 の iPhone の録画）。図は SVG で小さく、1章に数枚なので、先に読んでも重くない
   return (
     <figure className={st.figure} data-testid={`book-fig-${id}`}>
-      <button
-        type="button"
-        className={st.zoom}
-        aria-label={`図を大きく見る：${caption ?? id}`}
-        onClick={(e) => setZoom(e.currentTarget.querySelector("img")!.getBoundingClientRect())}
-      >
-        <FigImage
-          src={src}
-          srcDark={dark}
-          alt={said}
-          // 図は、ページを開いたときに全部読み込む（lazy にしない）。lazy では、送って近づくまで白い枠のまま見え、
-          // 届いた所で図が出る（触っていない間に画面が変わる。画面の原則 1）。Safari の「PDF で保存」には図が1枚も写らなかった
-          // （stats2-course の issue 901。2026-12-17 の iPhone の録画）。図は SVG で小さく、1章に数枚なので、先に読んでも重くない
-          // 大きさが分かる図は、届く前から場所をとる（遅れて届く図で本文がずれ、戻った所・長押しのカードがずれた。
-          // Safari には送りの位置の補正がない。stats2-course の issue 723・724）
-          width={w}
-          height={h}
-          style={w && h ? { aspectRatio: `${w} / ${h}` } : undefined}
-        />
-      </button>
+      <ZoomImage src={src} srcDark={dark} alt={alt ?? caption ?? id} caption={caption} w={w} h={h} />
       {caption && (
         <figcaption>
           <Inline text={caption} />
         </figcaption>
-      )}
-      {zoom && (
-        <Lightbox
-          src={src}
-          srcDark={dark}
-          alt={said}
-          caption={caption}
-          href={src}
-          from={zoom}
-          onClose={() => setZoom(null)}
-        />
       )}
     </figure>
   );

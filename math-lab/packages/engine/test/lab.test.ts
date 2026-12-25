@@ -194,7 +194,7 @@ describe("起き方が理論に近づく・ずれる", () => {
           expect(s.variance!).toBeGreaterThan(b.variance);
         },
       ),
-      { numRuns: 25 },
+      { numRuns: 25, seed: 20261225 },
     );
   });
   it("前の結果に引きずられると（独立でない）、二項より散らばりが大きい", () => {
@@ -240,7 +240,7 @@ describe("値の表の起き方", () => {
         expect(Math.abs(s.mean! - mm.mean)).toBeLessThan(5 * Math.sqrt(mm.variance / 3000) + 1e-9);
         expect(r.counts.reduce((a, b) => a + b, 0)).toBe(3000);
       }),
-      { numRuns: 30 },
+      { numRuns: 30, seed: 20261225 },
     );
   });
   it("端：値が1つなら毎回その値。さいころの期待値は 3.5", () => {

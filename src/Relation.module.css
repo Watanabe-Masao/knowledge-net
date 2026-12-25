@@ -62,17 +62,6 @@
 .figure {
   margin: 0;
 }
-.zoom {
-  all: unset;
-  display: block;
-  width: 100%;
-  cursor: zoom-in;
-  border-radius: var(--r-s);
-}
-.zoom:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 /* 図を替えても枠の大きさは変えない（前へ・次へが動かないように）。図は枠の中に収め、説明は2行まで（全文は拡大で） */
 .figure img {
   display: block;

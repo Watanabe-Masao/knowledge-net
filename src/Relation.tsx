@@ -8,12 +8,11 @@ import {
   Badges as BadgeRow,
   Bars,
   Button,
-  FigImage,
-  Lightbox,
   Segmented,
   change,
   sceneSupported,
   subText,
+  ZoomImage,
 } from "@math-lab/ui";
 import { modelPmf, normalDensity, poissonPmf } from "@math-lab/engine";
 import s from "./Relation.module.css";
@@ -86,7 +85,6 @@ export function Media({ figures, labs, context, open = false }: MediaProps) {
   const [value, setValue] = useState<MediaKey | "">(first);
   const [fi, setFi] = useState(0);
   const [ci, setCi] = useState(0);
-  const [zoom, setZoom] = useState<DOMRect | null>(null); // 図を押した位置（そこから広げる）
   const box = useRef<HTMLDivElement>(null);
   if (!have.length) return null;
   const choose = (v: string) => {
@@ -116,14 +114,7 @@ export function Media({ figures, labs, context, open = false }: MediaProps) {
       {value === "fig" && f && (
         <div className={s.media} data-testid={`figures-${context}`}>
           <figure className={s.figure}>
-            <button
-              type="button"
-              className={s.zoom}
-              aria-label={`図を大きく見る：${f.caption ?? f.id}`}
-              onClick={(e) => setZoom(e.currentTarget.querySelector("img")!.getBoundingClientRect())}
-            >
-              <FigImage src={f.url} srcDark={f.url_dark} alt={f.caption ?? f.id} />
-            </button>
+            <ZoomImage src={f.url} srcDark={f.url_dark} alt={f.caption ?? f.id} caption={f.caption} />
             {figures!.map(
               (x) =>
                 x.url !== f.url &&
@@ -137,17 +128,6 @@ export function Media({ figures, labs, context, open = false }: MediaProps) {
                 )),
             )}{" "}
             {/* 次の図をすぐ出せるように */}
-            {zoom && (
-              <Lightbox
-                src={f.url}
-                srcDark={f.url_dark}
-                alt={f.caption ?? f.id}
-                caption={f.caption}
-                href={f.url}
-                from={zoom}
-                onClose={() => setZoom(null)}
-              />
-            )}
             {f.caption && <figcaption className={s.caption}>{f.caption}</figcaption>}
           </figure>
           <div className={s.steps}>

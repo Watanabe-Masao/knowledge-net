@@ -20,6 +20,7 @@ export {
   type ValueTable,
 } from "./Workspace";
 export { Lightbox } from "./Lightbox";
+export { ZoomImage } from "./ZoomImage";
 export { FigImage } from "./FigImage";
 export { FullView } from "./FullView";
 export { layerDepth, useEscapeLayer, useLayerHistory } from "./layers";
