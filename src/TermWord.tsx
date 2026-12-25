@@ -176,7 +176,7 @@ export default function TermWord({ id, text }: { id: string; text: string }) {
 }
 
 /** 章の参照（「第7章」。stats2-course の issue 723）。押すとその章へ（まだ書いていない章は目次へ）。
- *  節の番号まで書いた参照（「第5章5.5」）は、その節へ（issue 507）。番号の節が章になければ、番号は字のまま、章だけをつなぐ。
+ *  節の番号まで書いた参照（「第5章5.5」）は、その節へ（issue 507）。同じ章の中の節の番号だけの参照（「7.2」。教材の build が印を付ける）も同じ（issue 1042）。番号の節が章になければ、番号は字のまま、章だけをつなぐ。
  *  長押しは章の名前と、準備中なら今どの単元で学べるか */
 export function ChapterRef({ id, text }: { id: string; text: string }) {
   const nav = useContext(BookNav);
@@ -209,7 +209,7 @@ export function ChapterRef({ id, text }: { id: string; text: string }) {
       peek={(close) => (
         <div className={st.peekBody}>
           <span className={st.name}>
-            {chText} {ch.title}
+            {chText || `第${Number(id.replace(/^CH-/, ""))}章`} {ch.title}
           </span>
           {sec && (
             <span className={st.short}>

@@ -30,6 +30,8 @@ type Props = {
   chapter: string;
   /** 節（s-2）。開いたときにその節から読む */
   section: string | null;
+  /** 章・節を開いた回数（同じ節をもう一度開いたことが分かる） */
+  hop: number;
   /** 章を開く。節（s-2）があれば、その節から */
   onChapter: (id: string, section?: string) => void;
   onSection: (id: string | null) => void;
@@ -281,6 +283,7 @@ function Chapter({
   book,
   onChapter: goChapter,
   section,
+  hop,
   onSection,
   onConcept: goConcept,
   onUnit: goUnit,
@@ -302,6 +305,7 @@ function Chapter({
   const here = useRef<{ sec: string; off: number } | null>(null);
   const openRef = useRef<string[]>([]);
   const mounted = useRef(false);
+  const hopping = useRef(false); // 同じ章の中の指し（「7.2」）を押して、これから節を移る所か
   // 読みながら残す：開け閉めとスクロールのたびに、読んでいた所と開いた答えを残す（iPhone の Safari は裏に回したタブを、pagehide を
   // 出さずに捨てて読み込み直すことがある。WebKit の試験で、離れるときだけ残す形では読み込み直しで答えが閉じた。stats2-course の issue 850）
   const saveLiveRef = useRef<() => void>(() => {}); // 開いている折りたたみの順番（開け閉めのたびに覚える。離れるときに残す）
@@ -321,7 +325,13 @@ function Chapter({
     // 前に公開した節の印は、章の moved で今の節へ送る（stats2-course の issue 719 の R-01）
     const first = !mounted.current;
     mounted.current = true;
-    const got = loadPos(ch.id); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
+    // 同じ章の中の指しで移る所：まだ前の履歴の項目にいる（App が積むのはこのあと）ので、いま残した位置は使わない・消さない（戻ったときに使う）。
+    // 押して移る所でも開いた最初でもなければ、戻る・進む・目次なので、今の項目の印に合わせる（前の項目の印で位置を残さない）
+    const hopped = hopping.current;
+    hopping.current = false;
+    if (hopped) myKey.current = undefined;
+    else if (!first && entryKey()) myKey.current = entryKey();
+    const got = hopped ? null : loadPos(ch.id); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
     // 読みながら残した位置（live）は、開いたとき（読み込み直し・裏から戻って読み込み直した）だけ使う。同じ章の中で節を移ったときに
     // 使うと、選んだ節でなく読んでいた所へ戻ってしまう
     const pos = got && got.live && !first ? null : got;
@@ -356,7 +366,7 @@ function Chapter({
     }
     if (!el || !box) return;
     toSection(box, el, back ? pos!.off : -GAP);
-  }, [ch.id, section]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ch.id, section, hop]); // eslint-disable-line react-hooks/exhaustive-deps
   // 今読んでいる節：スクロールの面の上端の少し下の線を最後に越えた節。最後まで送ったら最後の節（QD-02）
   useEffect(() => {
     const box = art.current?.parentElement;
@@ -488,7 +498,7 @@ function Chapter({
   useEffect(() => {
     const t = setTimeout(ownKey);
     return () => clearTimeout(t);
-  }, [ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ch.id, hop]); // eslint-disable-line react-hooks/exhaustive-deps
   const keepRef = useRef(keep);
   keepRef.current = keep;
   saveLiveRef.current = () => {
@@ -531,7 +541,14 @@ function Chapter({
   const nav = useMemo(
     () => ({
       chapters: book.chapters,
-      onChapter: (id: string, sec?: string) => leave(() => goChapter(id, sec)),
+      onChapter: (id: string, sec?: string) => {
+        // 同じ章の中の節（「7.2」。issue 1042）：読んでいる節なら、その頭へ送るだけ（履歴に積まない）
+        if (id === ch.id && sec && here.current?.sec === sec) return jump(sec);
+        leave(() => {
+          hopping.current = id === ch.id;
+          goChapter(id, sec);
+        });
+      },
       onUnit,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
