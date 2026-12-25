@@ -647,59 +647,62 @@ export default function Detail({
           {c.id}・版 {c.version}
         </Muted>
       </div>
-      <div className={st.pane} data-testid="tab-formula">
-        <h3 className={st.paneTitle}>式</h3>
-        {c.table_workspace && c.formulas?.[c.table_workspace.formula]?.tree && (
-          <TableWorkspace
-            key={c.id}
-            tables={c.table_workspace.tables}
-            formula={keyed(c.formulas[c.table_workspace.formula]!)}
-            linear={c.table_workspace.linear !== undefined ? keyed(c.formulas[c.table_workspace.linear]!) : undefined}
-            definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
-            onConcept={(id) => net.concepts.has(id) && onSelect(id)}
-            conceptName={(id) => name(net, id)}
-          />
-        )}
-        {c.workspace && c.formulas?.[c.workspace.formula]?.tree && (
-          <Workspace
-            formula={keyed(c.formulas[c.workspace.formula]!)}
-            mean={c.workspace.mean !== undefined ? keyed(c.formulas[c.workspace.mean]!) : undefined}
-            linear={c.workspace.linear !== undefined ? keyed(c.formulas[c.workspace.linear]!) : undefined}
-            vary={c.workspace.vary}
-            over={c.workspace.over}
-            initial={c.workspace.initial}
-            definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
-            onConcept={(id) => net.concepts.has(id) && onSelect(id)}
-            conceptName={(id) => name(net, id)}
-          />
-        )}
-        {c.data_workspace && c.formulas?.[c.data_workspace.formula]?.tree && (
-          <DataWorkspace
-            key={c.id}
-            sets={c.data_workspace.sets}
-            formula={keyed(c.formulas[c.data_workspace.formula]!)}
-            definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
-            onConcept={(id) => net.concepts.has(id) && onSelect(id)}
-            conceptName={(id) => name(net, id)}
-          />
-        )}
-        {c.curve_workspace && c.formulas?.[c.curve_workspace.formula]?.tree && (
-          <CurveWorkspace
-            key={c.id}
-            formula={keyed(c.formulas[c.curve_workspace.formula]!)}
-            family={c.curve_workspace.family}
-            vary={c.curve_workspace.vary}
-            lo={c.curve_workspace.lo}
-            hi={c.curve_workspace.hi}
-            dir={c.curve_workspace.dir}
-            initial={c.curve_workspace.initial}
-            definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
-            onConcept={(id) => net.concepts.has(id) && onSelect(id)}
-            conceptName={(id) => name(net, id)}
-          />
-        )}
-        {formulaList}
-      </div>
+      {/* 式の段：式のある概念だけ（目次の「式」と同じ条件）。中身のない見出しを出さない（式を足せば出る。渡辺さん 2026-12-25） */}
+      {hasFormula && (
+        <div className={st.pane} data-testid="tab-formula">
+          <h3 className={st.paneTitle}>式</h3>
+          {c.table_workspace && c.formulas?.[c.table_workspace.formula]?.tree && (
+            <TableWorkspace
+              key={c.id}
+              tables={c.table_workspace.tables}
+              formula={keyed(c.formulas[c.table_workspace.formula]!)}
+              linear={c.table_workspace.linear !== undefined ? keyed(c.formulas[c.table_workspace.linear]!) : undefined}
+              definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
+              onConcept={(id) => net.concepts.has(id) && onSelect(id)}
+              conceptName={(id) => name(net, id)}
+            />
+          )}
+          {c.workspace && c.formulas?.[c.workspace.formula]?.tree && (
+            <Workspace
+              formula={keyed(c.formulas[c.workspace.formula]!)}
+              mean={c.workspace.mean !== undefined ? keyed(c.formulas[c.workspace.mean]!) : undefined}
+              linear={c.workspace.linear !== undefined ? keyed(c.formulas[c.workspace.linear]!) : undefined}
+              vary={c.workspace.vary}
+              over={c.workspace.over}
+              initial={c.workspace.initial}
+              definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
+              onConcept={(id) => net.concepts.has(id) && onSelect(id)}
+              conceptName={(id) => name(net, id)}
+            />
+          )}
+          {c.data_workspace && c.formulas?.[c.data_workspace.formula]?.tree && (
+            <DataWorkspace
+              key={c.id}
+              sets={c.data_workspace.sets}
+              formula={keyed(c.formulas[c.data_workspace.formula]!)}
+              definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
+              onConcept={(id) => net.concepts.has(id) && onSelect(id)}
+              conceptName={(id) => name(net, id)}
+            />
+          )}
+          {c.curve_workspace && c.formulas?.[c.curve_workspace.formula]?.tree && (
+            <CurveWorkspace
+              key={c.id}
+              formula={keyed(c.formulas[c.curve_workspace.formula]!)}
+              family={c.curve_workspace.family}
+              vary={c.curve_workspace.vary}
+              lo={c.curve_workspace.lo}
+              hi={c.curve_workspace.hi}
+              dir={c.curve_workspace.dir}
+              initial={c.curve_workspace.initial}
+              definitions={(id) => (net.concepts.get(id)?.formulas ?? []).map(keyed)}
+              onConcept={(id) => net.concepts.has(id) && onSelect(id)}
+              conceptName={(id) => name(net, id)}
+            />
+          )}
+          {formulaList}
+        </div>
+      )}
       <div className={st.pane} data-testid="tab-rel">
         <h3 className={st.paneTitle}>関係</h3>
         {/* 前提をさかのぼる（stats2-course の issue 588 の B2）：分類をまたぐ学ぶ順。関係の行と同じ部品で、押すと全画面の一覧。
