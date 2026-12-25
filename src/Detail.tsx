@@ -816,10 +816,12 @@ export default function Detail({
       aria-label={`${c.name} のページ`}
     >
       {/* 上のつまみは外した：戻るは見出しの ← 1つ（ページを積む形。stats2-course の issue 599） */}
-      <div className={st.pageHead}>{head}</div>
+      <div className={st.pageHead} data-bar>
+        {head}
+      </div>
       <div className={st.pageBody}>{rest}</div>
       {lab && (
-        <div className={st.pageBar}>
+        <div className={st.pageBar} data-bar>
           <Button variant="primary" className={st.pageCta} onClick={() => jump("lab")} data-testid="page-cta">
             {LAB_ICON} 実験室で検証
           </Button>

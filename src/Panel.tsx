@@ -108,7 +108,7 @@ export default function Panel({ net, edgeId, onClose, onSelect, current, handove
   if (page && pair)
     return (
       <section className={s.page} data-testid="edge-panel" data-detent="full" role="region" aria-label="関係の説明">
-        <div className={s.pageHead}>
+        <div className={s.pageHead} data-bar>
           <button type="button" className={s.back} onClick={layer} aria-label="概念へ戻る" data-testid="edge-back">
             ←
           </button>
@@ -136,7 +136,7 @@ export default function Panel({ net, edgeId, onClose, onSelect, current, handove
           {body}
         </div>
         {next && onQuestion && (
-          <div className={s.pageBar}>
+          <div className={s.pageBar} data-bar>
             <Button
               variant="primary"
               className={s.pageCta}
