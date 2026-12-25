@@ -1032,7 +1032,7 @@ test("教科書：本文の章の参照は、押すとその章（準備中は�
 // 想定する故障：章の先頭が開く（前の動き。渡辺さん 2026-12-25 の録画）・番号だけ参照の外に残る・ない節の番号を押せる見た目にする。
 // 既存との違い：上の章の参照の試験は、章へ行く・準備中・戻るだけを見て、どの節が開いたかは見ていない。
 // 検出の確かめ（2026-12-25）：参照から節を渡す所を外すと、節の位置で落ちることを見た。
-test("教科書：節の番号まで書いた参照は、押すとその節（節がなければ章だけの参照）", async ({ page }) => {
+test("教科書：節の番号まで書いた参照は、押すとその節が開く", async ({ page }) => {
   await serve(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08&bs=s-mode`);
@@ -1054,15 +1054,14 @@ test("教科書：節の番号まで書いた参照は、押すとその節（�
   await expect
     .poll(async () => Math.abs((await ref.evaluate((e) => e.getBoundingClientRect().top)) - top))
     .toBeLessThan(4);
-
-  // その番号の節が章にないとき
+});
+test("教科書：参照の節の番号が章にないときは、番号は字のまま、章だけをつなぐ", async ({ page }) => {
   const gone = structuredClone(BOOK);
   for (const s of gone.chapters.find((c: { id: string }) => c.id === "CH-07").sections)
     if (s.no === "7.2") s.no = "7.99";
-  await page.unrouteAll();
   await serve(page, gone);
-  await page.reload();
-  await expect(ref).toHaveText("第7章");
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-mode`);
+  await expect(page.getByTestId("book-s-mode").getByTestId("ref-CH-07").first()).toHaveText("第7章");
 });
 
 // 確かめる対象：式の長押し（stats2-course の issue 724）。「TeX をコピー」は表示に使っている TeX をそのまま写し、
