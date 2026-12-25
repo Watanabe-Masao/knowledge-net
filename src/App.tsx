@@ -69,6 +69,9 @@ function useUrlState() {
   // 教科書の章と節（?b=・?bs=。読む入口。stats2-course の issue 717）
   const [book, setBookRaw] = useState<string | null>(init.book);
   const [bsec, setBsec] = useState<string | null>(init.bsec);
+  // 教科書の章・節を開いた回数。同じ章の中の指し（「7.2」）では、行き先の節が前に URL へ書いた節と同じことがあり、章と節だけでは
+  // 移ったことが分からない（送らず、履歴にも積まれない。stats2-course の issue 1042）
+  const [hop, setHop] = useState(0);
   const push = useRef(false);
   const setSel = (id: string | null, replace = false) => {
     push.current = !replace;
@@ -91,14 +94,17 @@ function useUrlState() {
       new URLSearchParams(location.search),
     );
     const url = `${location.pathname}?${p.toString()}`.replace(/\?$/, "");
-    if (url === `${location.pathname}${location.search}`) return;
+    if (url === `${location.pathname}${location.search}`) {
+      push.current = false; // 積まなかった印を、次の置き換えに持ち越さない
+      return;
+    }
     // 概念のページとして開いた所は、履歴に印（page）を残す（戻る・進むで、また全画面のページで開く。issue 596）
     // アプリが積んだ履歴には印（app）を付ける。← は、印があれば履歴を1つ戻し、なければ（共有の URL で直接開いた）路線図へ（issue 599）
     // k：履歴の項目の印（戻ってきたのが、離れたときの同じ項目かを教科書が見分ける。レビュー v0.5 の V05-03）
     if (push.current) history.pushState({ app: true, k: Math.random().toString(36).slice(2, 10) }, "", url);
     else history.replaceState(history.state, "", url);
     push.current = false;
-  }, [sel, view, exp, q, cards, group, layout, tab, unit, pick, book, bsec]);
+  }, [sel, view, exp, q, cards, group, layout, tab, unit, pick, book, bsec, hop]);
   useEffect(() => {
     // 「戻る」：URL から全部の項目を、書き込みと同じ定義で戻す
     const back = () => {
@@ -134,11 +140,13 @@ function useUrlState() {
     push.current = !replace;
     setBookRaw(b);
     setBsec(sec);
+    setHop((n) => n + 1);
   };
   return {
     book,
     setBook,
     bsec,
+    hop,
     setBsec,
     pick,
     setPick,
@@ -183,6 +191,7 @@ export default function App() {
     book: bookCh,
     setBook,
     bsec,
+    hop,
     setBsec,
     pick,
     setPick,
@@ -557,6 +566,7 @@ export default function App() {
             net={net}
             chapter={bookCh}
             section={bsec}
+            hop={hop}
             onChapter={(c, sec) => setBook(c, false, sec)}
             onSection={setBsec}
             onConcept={openPage}

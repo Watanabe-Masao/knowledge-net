@@ -1055,6 +1055,72 @@ test("教科書：節の番号まで書いた参照は、押すとその節が�
     .poll(async () => Math.abs((await ref.evaluate((e) => e.getBoundingClientRect().top)) - top))
     .toBeLessThan(4);
 });
+
+// 確かめる対象：同じ章の中の節の番号だけの参照（「7.7」。教材の build が [[book:CH-07|7.7]] と印を付ける。stats2-course の issue 1042）。
+//   押すとその節が帯のすぐ下に出る。戻ると、2つ続けて移ったあとでも、押した所へ1つずつ戻る。
+// 想定する故障：URL だけ変わって動かない（離れる所を残してから移るので、同じ章だと「残した所へ戻る」が勝つ。試作で起きた）・
+//   URL に前から書いてある節へ移ると何も起きない・2つ目の移りが1つ目の所を上書きし、戻る先がずれる。
+// 既存との違い：上の試験は別の章へ移る（章が作り直される）。同じ章の中の移りは目次だけを見ていて、履歴に積む移りはない。
+// 検出の確かめ（2026-12-25）：hopping を立てないと、最初の節の位置で落ちることを見た。
+test("教科書：同じ章の中の節の番号は、押すとその節へ、戻ると押した所へ", async ({ page }) => {
+  const own = structuredClone(BOOK);
+  const ch = own.chapters.find((c: { id: string }) => c.id === "CH-07");
+  const add = (sec: string, no: string) =>
+    ch.sections
+      .find((s: { id: string }) => s.id === sec)
+      .blocks.push({ t: "md", md: `ここから（[[book:CH-07|${no}]]）を見る。` });
+  add("s-choose", "7.7");
+  add("s-qual", "7.1"); // 開いたときの URL の節（s-choose）と同じ行き先
+  await serve(page, own);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-07&bs=s-choose`);
+  const y = (l: import("@playwright/test").Locator) => l.evaluate((e) => e.getBoundingClientRect().top);
+  const gap = (id: string) =>
+    page
+      .locator(`#book-${id}`)
+      .evaluate(
+        (e) => e.getBoundingClientRect().top - e.closest("article")!.parentElement!.getBoundingClientRect().top,
+      );
+  const a = page.getByTestId("book-s-choose").getByTestId("ref-CH-07").last();
+  const b = page.getByTestId("book-s-qual").getByTestId("ref-CH-07").last();
+  await expect(a).toHaveText("7.7");
+  await readTo(a, "center");
+  const ya = await y(a);
+  await a.click();
+  await expect.poll(async () => Math.abs((await gap("s-qual")) - 8)).toBeLessThan(4);
+  await expect(page.getByTestId("book-head-sec")).toContainText("7.7");
+  await readTo(b, "center");
+  const yb = await y(b);
+  await b.click();
+  await expect.poll(async () => Math.abs((await gap("s-choose")) - 8)).toBeLessThan(4);
+  await page.goBack();
+  await expect.poll(async () => Math.abs((await y(b)) - yb)).toBeLessThan(4);
+  await page.goBack();
+  await expect.poll(async () => Math.abs((await y(a)) - ya)).toBeLessThan(4);
+});
+// 確かめる対象：節の境目（画面の上端はまだ 7.7、押す参照は 7.8 の頭にある「7.7」）でも、押すと 7.7 の頭へ、戻ると押した所へ。
+// 想定する故障：上端の節と行き先が同じなので履歴に積まれず、← で押した所より前へ飛ぶ（全部の参照を押す確かめで見つかった。2026-12-25）。
+// 既存との違い：上の試験は、参照を画面の中ほどに置くので、上端の節と参照の節がいつも同じ
+test("教科書：節の境目で前の節の番号を押しても、戻ると押した所へ", async ({ page }) => {
+  const own = structuredClone(BOOK);
+  own.chapters
+    .find((c: { id: string }) => c.id === "CH-07")
+    .sections.find((s: { id: string }) => s.id === "s-review")
+    .blocks.unshift({ t: "md", md: "ここから（[[book:CH-07|7.7]]）を見る。" });
+  await serve(page, own);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-07&bs=s-choose`);
+  const a = page.getByTestId("book-s-review").getByTestId("ref-CH-07").first();
+  await readTo(a, "end");
+  await expect(page.getByTestId("book-head-sec")).toContainText("7.7");
+  const y = () => a.evaluate((e) => e.getBoundingClientRect().top);
+  const ya = await y();
+  await a.click();
+  await expect.poll(async () => Math.abs((await y()) - ya)).toBeGreaterThan(100);
+  await expect(page).toHaveURL(/bs=s-qual/);
+  await page.goBack();
+  await expect.poll(async () => Math.abs((await y()) - ya)).toBeLessThan(4);
+});
 test("教科書：参照の節の番号が章にないときは、番号は字のまま、章だけをつなぐ", async ({ page }) => {
   const gone = structuredClone(BOOK);
   for (const s of gone.chapters.find((c: { id: string }) => c.id === "CH-07").sections)
