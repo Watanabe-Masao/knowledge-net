@@ -4,7 +4,7 @@
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
 import BookToc from "./BookToc";
 import FormulaPress, { FormulaName, SectionFormulas, inlineTexOf } from "./FormulaPress";
-import TermWord, { BookNav, ChapterRef, PeekHint, TermNet } from "./TermWord";
+import TermWord, { BookNav, BookSec, ChapterRef, PeekHint, TermNet } from "./TermWord";
 import {
   Fragment,
   createContext,
@@ -541,11 +541,18 @@ function Chapter({
   const nav = useMemo(
     () => ({
       chapters: book.chapters,
-      onChapter: (id: string, sec?: string) => {
-        // 同じ章の中の節（「7.2」。issue 1042）：読んでいる節なら、その頭へ送るだけ（履歴に積まない）
-        if (id === ch.id && sec && here.current?.sec === sec) return jump(sec);
+      onChapter: (id: string, sec?: string, from?: string | null) => {
+        // 同じ章の中の節（「7.2」。issue 1042）：参照が書いてある節そのものなら、その頭へ送るだけ（履歴に積まない）
+        if (id === ch.id && sec && from === sec) return jump(sec);
         leave(() => {
           hopping.current = id === ch.id;
+          // 節の境目では、画面の上端の節（keep が URL に書いた節）が行き先と同じことがある。URL が同じだと履歴に積まれず、← で
+          // 押した所へ戻れないので、参照が書いてある節に書き直す（戻る位置は項目の印で決まるので、URL の節によらない）
+          if (hopping.current && from && here.current?.sec === sec) {
+            const u = new URL(location.href);
+            u.searchParams.set("bs", from);
+            history.replaceState(history.state, "", u);
+          }
           goChapter(id, sec);
         });
       },
@@ -598,7 +605,9 @@ function Chapter({
             {/* 保存する式の名前の手掛かり（代表値_8.2_式1.png。レビュー v0.5 の小さな気配り 1） */}
             <FormulaName.Provider value={{ base: `${ch.title}_${s.no ?? i + 1}`, n: { count: 0 } }}>
               <SecWords.Provider value={defWordsOf(s.blocks)}>
-                <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+                <BookSec.Provider value={s.id}>
+                  <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+                </BookSec.Provider>
               </SecWords.Provider>
             </FormulaName.Provider>
             <SectionFormulas

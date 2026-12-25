@@ -1098,6 +1098,29 @@ test("教科書：同じ章の中の節の番号は、押すとその節へ、�
   await page.goBack();
   await expect.poll(async () => Math.abs((await y(a)) - ya)).toBeLessThan(4);
 });
+// 確かめる対象：節の境目（画面の上端はまだ 7.7、押す参照は 7.8 の頭にある「7.7」）でも、押すと 7.7 の頭へ、戻ると押した所へ。
+// 想定する故障：上端の節と行き先が同じなので履歴に積まれず、← で押した所より前へ飛ぶ（全部の参照を押す確かめで見つかった。2026-12-25）。
+// 既存との違い：上の試験は、参照を画面の中ほどに置くので、上端の節と参照の節がいつも同じ
+test("教科書：節の境目で前の節の番号を押しても、戻ると押した所へ", async ({ page }) => {
+  const own = structuredClone(BOOK);
+  own.chapters
+    .find((c: { id: string }) => c.id === "CH-07")
+    .sections.find((s: { id: string }) => s.id === "s-review")
+    .blocks.unshift({ t: "md", md: "ここから（[[book:CH-07|7.7]]）を見る。" });
+  await serve(page, own);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-07&bs=s-choose`);
+  const a = page.getByTestId("book-s-review").getByTestId("ref-CH-07").first();
+  await readTo(a, "end");
+  await expect(page.getByTestId("book-head-sec")).toContainText("7.7");
+  const y = () => a.evaluate((e) => e.getBoundingClientRect().top);
+  const ya = await y();
+  await a.click();
+  await expect.poll(async () => Math.abs((await y()) - ya)).toBeGreaterThan(100);
+  await expect(page).toHaveURL(/bs=s-qual/);
+  await page.goBack();
+  await expect.poll(async () => Math.abs((await y()) - ya)).toBeLessThan(4);
+});
 test("教科書：参照の節の番号が章にないときは、番号は字のまま、章だけをつなぐ", async ({ page }) => {
   const gone = structuredClone(BOOK);
   for (const s of gone.chapters.find((c: { id: string }) => c.id === "CH-07").sections)
