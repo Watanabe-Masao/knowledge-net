@@ -1027,6 +1027,44 @@ test("教科書：本文の章の参照は、押すとその章（準備中は�
   await expect(page.getByTestId("book-toc")).toBeVisible();
 });
 
+// 確かめる対象：節の番号まで書いた章の参照（「第7章7.2」。stats2-course の issue 507）。番号まで1つの参照で、押すとその節が帯のすぐ下に出る。
+//   戻ると読んでいた所。その番号の節が章にないときは、番号は字のまま、章だけをつなぐ。
+// 想定する故障：章の先頭が開く（前の動き。渡辺さん 2026-12-25 の録画）・番号だけ参照の外に残る・ない節の番号を押せる見た目にする。
+// 既存との違い：上の章の参照の試験は、章へ行く・準備中・戻るだけを見て、どの節が開いたかは見ていない。
+// 検出の確かめ（2026-12-25）：参照から節を渡す所を外すと、節の位置で落ちることを見た。
+test("教科書：節の番号まで書いた参照は、押すとその節（節がなければ章だけの参照）", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-mode`);
+  const ref = page.getByTestId("book-s-mode").getByTestId("ref-CH-07").first();
+  await expect(ref).toHaveText("第7章7.2");
+  await readTo(ref, "center");
+  const top = await ref.evaluate((e) => e.getBoundingClientRect().top);
+  await ref.click();
+  await expect(page.getByTestId("book-head-sec")).toContainText("7.2");
+  const gap = () =>
+    page
+      .locator("#book-s-freq")
+      .evaluate(
+        (e) => e.getBoundingClientRect().top - e.closest("article")!.parentElement!.getBoundingClientRect().top,
+      );
+  await expect.poll(async () => Math.abs((await gap()) - 8)).toBeLessThan(4);
+  await page.goBack();
+  await expect(ref).toBeVisible();
+  await expect
+    .poll(async () => Math.abs((await ref.evaluate((e) => e.getBoundingClientRect().top)) - top))
+    .toBeLessThan(4);
+
+  // その番号の節が章にないとき
+  const gone = structuredClone(BOOK);
+  for (const s of gone.chapters.find((c: { id: string }) => c.id === "CH-07").sections)
+    if (s.no === "7.2") s.no = "7.99";
+  await page.unrouteAll();
+  await serve(page, gone);
+  await page.reload();
+  await expect(ref).toHaveText("第7章");
+});
+
 // 確かめる対象：式の長押し（stats2-course の issue 724）。「TeX をコピー」は表示に使っている TeX をそのまま写し、
 //   「画像で保存」は白い地の PNG を書き出す（パソコンではダウンロード、iPhone では共有の画面）。
 // 想定する故障：写した TeX が表示と違う・画像が空・MathJax の読み込みに失敗して保存が押せないまま・式を押しただけでカードが出る。

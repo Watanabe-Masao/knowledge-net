@@ -30,7 +30,8 @@ type Props = {
   chapter: string;
   /** 節（s-2）。開いたときにその節から読む */
   section: string | null;
-  onChapter: (id: string) => void;
+  /** 章を開く。節（s-2）があれば、その節から */
+  onChapter: (id: string, section?: string) => void;
   onSection: (id: string | null) => void;
   onConcept: (id: string) => void;
   onUnit: (id: string) => void;
@@ -528,7 +529,11 @@ function Chapter({
   const onUnit = (id: string) => leave(() => goUnit(id));
   // 本文の章の参照（第7章）から行くときも、読んでいた所を残してから（戻ると同じ所。stats2-course の issue 723）
   const nav = useMemo(
-    () => ({ chapters: book.chapters, onChapter: (id: string) => leave(() => goChapter(id)), onUnit }),
+    () => ({
+      chapters: book.chapters,
+      onChapter: (id: string, sec?: string) => leave(() => goChapter(id, sec)),
+      onUnit,
+    }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [book.chapters, ch.id],
   );
@@ -1188,7 +1193,10 @@ const p_net = (net: Network | null) => !!net; // 語を引ける（知識ネッ�
 // 文の字の「_」の下付き（f_j・x_{ij}）は、概念のページと同じ部品（subText）で <sub> にする。j のように Unicode の下付きの字がない
 // 添字も、まわりの字（xᵢ）と同じ書体で出す（式の書体 $f_j$ と混ざらない。stats2-course の issue 938）
 function words(text: string): ReactNode {
-  const p = text.split(/\[\[([^|\]]+)\|([^\]]+)\]\]/g);
+  // 章の参照のすぐ後ろの節の番号（[[book:CH-05|第5章]]5.5）は、参照の字に入れて1つの参照にする（押すとその節。ChapterRef）
+  const p = text
+    .replace(/(\[\[book:[^|\]]+\|[^\]]+)\]\](\s?\d+\.\d+)(?![\d.])/g, "$1$2]]")
+    .split(/\[\[([^|\]]+)\|([^\]]+)\]\]/g);
   if (p.length === 1) return subText(text);
   return p.map((x, i) =>
     i % 3 === 1 ? (

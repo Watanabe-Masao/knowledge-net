@@ -129,11 +129,11 @@ function useUrlState() {
   };
   /** 関係図で語を選ぶ（それだけでは履歴に積まない。選びなおすたびに戻るが増えない） */
   const setPick = (id: string | null) => setPickRaw(id);
-  /** 教科書の章を開く（履歴に積む）。節を選ぶのは同じページの中なので積まない */
-  const setBook = (b: string | null, replace = false) => {
+  /** 教科書の章（節の参照なら、その節）を開く（履歴に積む）。節を選ぶのは同じページの中なので積まない */
+  const setBook = (b: string | null, replace = false, sec: string | null = null) => {
     push.current = !replace;
     setBookRaw(b);
-    setBsec(null);
+    setBsec(sec);
   };
   return {
     book,
@@ -557,7 +557,7 @@ export default function App() {
             net={net}
             chapter={bookCh}
             section={bsec}
-            onChapter={(c) => setBook(c)}
+            onChapter={(c, sec) => setBook(c, false, sec)}
             onSection={setBsec}
             onConcept={openPage}
             onUnit={(u) => setUnit(u.includes(":") ? u : `${bookData.course}:${u}`)}

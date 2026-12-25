@@ -176,6 +176,7 @@ export default function TermWord({ id, text }: { id: string; text: string }) {
 }
 
 /** 章の参照（「第7章」。stats2-course の issue 723）。押すとその章へ（まだ書いていない章は目次へ）。
+ *  節の番号まで書いた参照（「第5章5.5」）は、その節へ（issue 507）。番号の節が章になければ、番号は字のまま、章だけをつなぐ。
  *  長押しは章の名前と、準備中なら今どの単元で学べるか */
 export function ChapterRef({ id, text }: { id: string; text: string }) {
   const nav = useContext(BookNav);
@@ -183,7 +184,16 @@ export function ChapterRef({ id, text }: { id: string; text: string }) {
   const ch = nav?.chapters.find((c) => c.id === id);
   if (!nav || !ch) return <>{text}</>;
   const planned = ch.status === "planned";
-  const go = () => nav.onChapter(planned ? "toc" : id);
+  const [, chText, no] = /^(.*?)(\s?\d+\.\d+)$/.exec(text) ?? [text, text, ""];
+  const sec = no ? ch.sections?.find((s) => s.no === no.trim()) : undefined;
+  if (no && !sec)
+    return (
+      <>
+        <ChapterRef id={id} text={chText!} />
+        {no}
+      </>
+    );
+  const go = () => (planned ? nav.onChapter("toc") : nav.onChapter(id, sec?.id));
   // 準備中の章：教える概念の最初の単元（同じ内容を今学べる所）
   const units = planned
     ? [...new Set((ch.teaches ?? []).flatMap((t) => net?.concepts.get(t)?.units?.slice(0, 1) ?? []))]
@@ -192,13 +202,20 @@ export function ChapterRef({ id, text }: { id: string; text: string }) {
     <Wavy
       text={text}
       testid={`ref-${id}`}
-      label={planned ? "準備中。押すと目次、長押しでちょっと見る" : "押すとその章、長押しでちょっと見る"}
+      label={
+        planned ? "準備中。押すと目次、長押しでちょっと見る" : `押すとその${sec ? "節" : "章"}、長押しでちょっと見る`
+      }
       onTap={go}
       peek={(close) => (
         <div className={st.peekBody}>
           <span className={st.name}>
-            {text} {ch.title}
+            {chText} {ch.title}
           </span>
+          {sec && (
+            <span className={st.short}>
+              {sec.no} {sec.title}
+            </span>
+          )}
           {planned ? (
             <>
               <span className={st.short}>準備中。{units.length ? "いまは単元のページで同じ内容を学べる。" : ""}</span>
@@ -225,7 +242,7 @@ export function ChapterRef({ id, text }: { id: string; text: string }) {
                 go();
               }}
             >
-              この章を開く
+              {sec ? "この節を開く" : "この章を開く"}
             </button>
           )}
         </div>
@@ -237,7 +254,7 @@ export function ChapterRef({ id, text }: { id: string; text: string }) {
 /** 章の参照のための教科書の並びと行き先（BookPage の章が渡す。寄り道は読んでいた所を残してから） */
 export const BookNav = createContext<{
   chapters: BookChapter[];
-  onChapter: (id: string) => void;
+  onChapter: (id: string, section?: string) => void;
   onUnit: (id: string) => void;
 } | null>(null);
 
