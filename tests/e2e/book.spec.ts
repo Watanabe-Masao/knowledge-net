@@ -1660,8 +1660,23 @@ test("教科書：図に alt があれば、本文と拡大の読み上げに使
   const img = (f: { id: string }) => ch.getByTestId(`book-fig-${f.id}`).locator("img");
   await expect(img(figs[0])).toHaveAttribute("alt", figs[0].alt);
   await expect(img(figs[1])).toHaveAttribute("alt", figs[1].caption ?? "");
-  await img(figs[0]).click();
+  // 図はボタンの外にあり、代わりの文は拡大する前から読み上げに届く（前はボタンの中で、届かなかった。issue 507）。
+  // 検出の確かめ（2026-12-25）：ZoomImage で図をボタンの中に入れると、ここで落ちることを見た
+  const fig = ch.getByTestId(`book-fig-${figs[0].id}`);
+  await expect(fig).toMatchAriaSnapshot(`
+    - img "${figs[0].alt}"
+    - button "図を大きく見る"
+  `);
+  const btn = fig.getByRole("button", { name: "図を大きく見る", exact: true });
+  await btn.click();
   await expect(page.locator(`img[alt="${figs[0].alt}"]`)).toHaveCount(2); // 本文と拡大
+  // 拡大の面の名前は短い説明（長い文を2度読ませない）。焦点は面の中へ、閉じると元のボタンへ
+  const box = page.getByTestId("lightbox");
+  await expect(box).toHaveAttribute("aria-label", figs[0].caption ?? figs[0].id);
+  await expect(box.getByRole("button", { name: "閉じる" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+  await expect(btn).toBeFocused();
 });
 
 // 確かめる対象：章の一覧から章を開き、← で一覧へ戻ると、一覧は離れたときの所（画面の原則 3）。

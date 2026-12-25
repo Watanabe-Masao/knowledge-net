@@ -67,7 +67,9 @@ describe("実験エンジン", () => {
           expect(Math.abs(rareF - rareY)).toBeLessThan(5 * Math.sqrt(Math.max(rareY, 5 / N) / N) + 2 / N);
         },
       ),
-      { numRuns: 40 },
+      // 種を固定する：毎回ちがう種だと、見込みの回数が少ない値で「5倍」をまれに超え、誤りがなくても約1,300回に1回落ちた
+      // （stats2-course の issue 507 のコメント 8053760019 の 3）。引き方を変えて落ちたら、種を替える前に中身を見る
+      { numRuns: 40, seed: 20261225 },
     );
   });
   it("確率が0の値は出ない・すべて0の分布は止める", () => {

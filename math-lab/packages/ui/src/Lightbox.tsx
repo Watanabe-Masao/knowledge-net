@@ -1,6 +1,6 @@
 // 図を大きく見る（拡大）：押した小さな図の位置から、画面いっぱいへ広がる。どこを押しても元の位置へ縮んで閉じる。
 // 動きを減らす設定では、広がらずにその場で出る・消える。
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEscapeLayer, useLayerHistory } from "./layers";
 import { createPortal } from "react-dom";
 import { reduced, tokenMs } from "./motion";
@@ -11,6 +11,10 @@ type Props = {
   src: string;
   /** 端末がダークのときの図（FigImage） */ srcDark?: string;
   alt: string;
+  /** 拡大の面の名前（短い説明）。省くと alt。alt と同じ長い文を面の名前にすると、読み上げで2度読まれる */
+  label?: string;
+  /** 開いたボタン。閉じたら焦点を戻す */
+  opener?: HTMLElement | null;
   caption?: string;
   href?: string;
   from?: DOMRect | null;
@@ -19,10 +23,11 @@ type Props = {
   routed?: boolean;
 };
 
-export function Lightbox({ src, srcDark, alt, caption, href, from, onClose, routed }: Props) {
+export function Lightbox({ src, srcDark, alt, label, opener, caption, href, from, onClose, routed }: Props) {
   const layer = useLayerHistory(!routed, onClose);
   const done = routed ? onClose : layer;
   const img = useRef<HTMLImageElement>(null);
+  const x = useRef<HTMLButtonElement>(null);
   const [closing, setClosing] = useState(false);
   // 開く：最後の位置（中央）から、押した図の位置へ戻した形を最初の枠にして広げる（FLIP）
   const flip = (el: HTMLElement, reverse: boolean) => {
@@ -40,6 +45,11 @@ export function Lightbox({ src, srcDark, alt, caption, href, from, onClose, rout
   useLayoutEffect(() => {
     if (img.current) flip(img.current, false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 開いたら焦点を面の中（閉じる）へ、閉じたら開いたボタンへ。ページは送らない（preventScroll。読んでいた所を動かさない）
+  useEffect(() => {
+    x.current?.focus({ preventScroll: true });
+    return () => opener?.focus({ preventScroll: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => {
     if (closing) return;
     setClosing(true);
@@ -54,7 +64,7 @@ export function Lightbox({ src, srcDark, alt, caption, href, from, onClose, rout
       className={`${s.root}${closing ? ` ${s.closing}` : ""}`}
       role="dialog"
       aria-modal="true"
-      aria-label={alt}
+      aria-label={label ?? alt}
       onClick={close}
       data-testid="lightbox"
     >
@@ -72,6 +82,7 @@ export function Lightbox({ src, srcDark, alt, caption, href, from, onClose, rout
         )}
       </figure>
       <button
+        ref={x}
         type="button"
         className={s.close}
         onClick={(e) => {

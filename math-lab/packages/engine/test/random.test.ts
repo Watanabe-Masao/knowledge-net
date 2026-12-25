@@ -57,7 +57,7 @@ describe("createRandom", () => {
         expect(Math.abs(sum / n - 0.5)).toBeLessThan(5 * Math.sqrt(1 / 12 / n));
         expect(Math.abs(hit / n - p)).toBeLessThan(5 * Math.sqrt((p * (1 - p)) / n));
       }),
-      { numRuns: 30 },
+      { numRuns: 30, seed: 20261225 }, // 標準誤差の5倍で見る試験は種を固定する（experiment.test.ts と同じ理由）
     );
   });
 
