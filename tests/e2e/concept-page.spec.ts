@@ -844,3 +844,28 @@ test("並びを書き出す：成功・失敗は線の印で、凡例と札ご�
   // B(4, 0.25) で 1 回：4 通り、どの札も 0.105
   await expect(v.locator("small")).toHaveText(["0.105", "0.105", "0.105", "0.105"]);
 });
+
+// 確かめる対象：概念のページに、中身のない見出しを出さない（式・図は、教材にある概念だけ。渡辺さん 2026-12-25）。
+// 想定する故障：段の見出しを条件なしで出し、式や図のない概念で見出しだけが残る（公開中の 161 概念のうち 117 で「式」が空だった）。
+// 見つけ方：式も図もない概念（クロス集計表）と、両方ある概念（二項分布）で、見出しの入る段に見出しのほかの中身があること。二項分布では式の段が出ること。
+// 既存との違い：上の「1本」のテストは、式のある概念の並びだけを見る
+// 検出の確かめ（2026-12-25）：式の段の hasFormula の条件を外すと、クロス集計表で落ちることを見た
+test("中身のない見出しを出さない", async ({ page }) => {
+  const empty = () =>
+    page.getByTestId("detail").evaluate((el) =>
+      [...el.querySelectorAll("h3, h4, section > span:first-child")]
+        .filter((h) => {
+          const box = h.closest("section, [data-testid^=tab-]") ?? h.parentElement!;
+          return !box.querySelector("svg, img") && box.textContent!.trim() === h.textContent!.trim();
+        })
+        .map((h) => h.textContent!.trim()),
+    );
+  await page.goto("./?src=sample/stats2.json&c=stats2%3ATERM-crosstab");
+  await expect(page.getByTestId("tab-rel")).toBeAttached();
+  await expect(page.getByTestId("concept-chart")).toHaveCount(0);
+  expect(await empty()).toEqual([]);
+  await expect(page.getByTestId("tab-formula")).toHaveCount(0);
+  await page.goto(URL);
+  await expect(page.getByTestId("tab-formula")).toHaveCount(1);
+  expect(await empty()).toEqual([]);
+});
