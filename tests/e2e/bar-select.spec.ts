@@ -22,16 +22,16 @@ const screens: [string, (page: Page) => Promise<Locator>][] = [
   [
     "教科書の章",
     async (page) => {
-      await page.goto(`./?${SRC}&b=CH-08&bs=s-mean`);
+      await page.goto(`./?${SRC}&b=CH-01&bs=s-prob`);
       return page.getByTestId("book-head-sec");
     },
   ],
   [
     "章の節の目次",
     async (page) => {
-      await page.goto(`./?${SRC}&b=CH-08&bs=s-mean`);
+      await page.goto(`./?${SRC}&b=CH-01&bs=s-prob`);
       await page.getByTestId("book-toc-open").click();
-      return page.getByTestId("book-toc-panel").getByText(/^第8章/);
+      return page.getByTestId("book-toc-panel").getByText(/^第1章/);
     },
   ],
   [
@@ -61,19 +61,28 @@ const screens: [string, (page: Page) => Promise<Locator>][] = [
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/stats2-labs/book/stats2.json", (r) => r.fulfill({ json: BOOK }));
+  // 図は差し替える（公開サイトから読まない）
+  await page.route("**/stats2-labs/fig/**", (r) =>
+    r.fulfill({
+      contentType: "image/svg+xml",
+      body: "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'/>",
+    }),
+  );
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
 for (const [name, open] of screens)
   test(`上の帯の字は選ばれない：${name}`, async ({ page }) => {
     const title = await open(page);
-    await expect(title).toBeVisible();
+    // 画面が開くのを待つ時間だけ長くとる：この試験は WebKit で最初に走り、起動の分だけ遅い（ふだん 6〜7 秒かかり、開く前に
+    // 5 秒の待ちが切れて1回落ちた。2026-12-25）。軽い第1章で見る。選べないことの判定は変えない
+    await expect(title).toBeVisible({ timeout: 20_000 });
     expect(await picked(page, title)).toBe("");
   });
 
 test("本文の字は選べる：教科書の章", async ({ page }) => {
-  await page.goto(`./?${SRC}&b=CH-08&bs=s-mean`);
-  const h = page.locator("#book-s-mean h2, #book-s-mean h3").first();
+  await page.goto(`./?${SRC}&b=CH-01&bs=s-prob`);
+  const h = page.locator("#book-s-prob h2, #book-s-prob h3").first();
   await expect(h).toBeVisible();
   expect(await picked(page, h)).not.toBe("");
 });
