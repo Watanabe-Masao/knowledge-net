@@ -88,10 +88,10 @@ test("教科書：路線図から目次 → 第8章。ラボなしで読め、�
   }
   // 中央値の節へ進み、ラボ（任意）を開いて閉じる
   const s4 = ch.getByTestId("book-s-median");
-  await s4.scrollIntoViewIfNeeded();
+  await readTo(s4, "center");
   const lab = s4.getByTestId("book-lab");
   const open = lab.getByRole("button");
-  await open.scrollIntoViewIfNeeded();
+  await readTo(open, "center");
   expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const before = await lab.evaluate((e) => e.getBoundingClientRect().top);
   await open.click();
@@ -180,7 +180,7 @@ test("教科書：動く図の欄は play があれば「触る」で部品の�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
   const lab = page.getByTestId("book-lab").first();
-  await lab.scrollIntoViewIfNeeded();
+  await readTo(lab, "center");
   const touch = lab.getByTestId("book-lab-touch");
   await expect(touch).toHaveText("触る");
   expect((await touch.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -834,7 +834,7 @@ test("教科書：練習・ラボ・図の拡大は、← でもブラウザの�
   await expect(page.locator("iframe")).toHaveCount(0);
   // 図の拡大：ブラウザの戻るで拡大だけを閉じる
   const fig = ch.getByTestId("book-fig-FIG-U06-concept").getByRole("button");
-  await fig.scrollIntoViewIfNeeded();
+  await readTo(fig, "center");
   await fig.click();
   await expect(page.getByRole("dialog")).toHaveCount(2); // 教科書の面と拡大
   await page.goBack();
@@ -1027,6 +1027,43 @@ test("教科書：本文の章の参照は、押すとその章（準備中は�
   await expect(page.getByTestId("book-toc")).toBeVisible();
 });
 
+// 確かめる対象：節の番号まで書いた章の参照（「第7章7.2」。stats2-course の issue 507）。番号まで1つの参照で、押すとその節が帯のすぐ下に出る。
+//   戻ると読んでいた所。その番号の節が章にないときは、番号は字のまま、章だけをつなぐ。
+// 想定する故障：章の先頭が開く（前の動き。渡辺さん 2026-12-25 の録画）・番号だけ参照の外に残る・ない節の番号を押せる見た目にする。
+// 既存との違い：上の章の参照の試験は、章へ行く・準備中・戻るだけを見て、どの節が開いたかは見ていない。
+// 検出の確かめ（2026-12-25）：参照から節を渡す所を外すと、節の位置で落ちることを見た。
+test("教科書：節の番号まで書いた参照は、押すとその節が開く", async ({ page }) => {
+  await serve(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-mode`);
+  const ref = page.getByTestId("book-s-mode").getByTestId("ref-CH-07").first();
+  await expect(ref).toHaveText("第7章7.2");
+  await readTo(ref, "center");
+  const top = await ref.evaluate((e) => e.getBoundingClientRect().top);
+  await ref.click();
+  await expect(page.getByTestId("book-head-sec")).toContainText("7.2");
+  const gap = () =>
+    page
+      .locator("#book-s-freq")
+      .evaluate(
+        (e) => e.getBoundingClientRect().top - e.closest("article")!.parentElement!.getBoundingClientRect().top,
+      );
+  await expect.poll(async () => Math.abs((await gap()) - 8)).toBeLessThan(4);
+  await page.goBack();
+  await expect(ref).toBeVisible();
+  await expect
+    .poll(async () => Math.abs((await ref.evaluate((e) => e.getBoundingClientRect().top)) - top))
+    .toBeLessThan(4);
+});
+test("教科書：参照の節の番号が章にないときは、番号は字のまま、章だけをつなぐ", async ({ page }) => {
+  const gone = structuredClone(BOOK);
+  for (const s of gone.chapters.find((c: { id: string }) => c.id === "CH-07").sections)
+    if (s.no === "7.2") s.no = "7.99";
+  await serve(page, gone);
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-mode`);
+  await expect(page.getByTestId("book-s-mode").getByTestId("ref-CH-07").first()).toHaveText("第7章");
+});
+
 // 確かめる対象：式の長押し（stats2-course の issue 724）。「TeX をコピー」は表示に使っている TeX をそのまま写し、
 //   「画像で保存」は白い地の PNG を書き出す（パソコンではダウンロード、iPhone では共有の画面）。
 // 想定する故障：写した TeX が表示と違う・画像が空・MathJax の読み込みに失敗して保存が押せないまま・式を押しただけでカードが出る。
@@ -1051,7 +1088,7 @@ test("教科書：式を長押しすると TeX をコピー・画像で保存", 
   expect(tex).toContain("\\bar{x}");
   // 文の中の式（$…$）も同じ（渡辺さん 2026-12-07）
   const fi = page.getByTestId("book-s-mean").getByTestId("formula-inline").first();
-  await fi.scrollIntoViewIfNeeded();
+  await readTo(fi, "center");
   await fi.hover({ position: { x: 4, y: 4 } });
   await page.mouse.down();
   await page.waitForTimeout(700);
@@ -1061,7 +1098,7 @@ test("教科書：式を長押しすると TeX をコピー・画像で保存", 
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("\\sum");
   await page.mouse.click(195, 820);
   await expect(peek).toHaveCount(0);
-  await f.scrollIntoViewIfNeeded();
+  await readTo(f, "center");
   // もう一度開いて画像で保存
   await f.hover({ position: { x: 20, y: 10 } });
   await page.mouse.down();
@@ -1370,7 +1407,7 @@ test("教科書：コピーできずに TeX の欄が出ても、カードは画
   await page.getByTestId("route-book").click();
   await page.getByTestId("book-ch-CH-08").click();
   const f = page.getByTestId("book-s-mean").getByTestId("formula").first();
-  await f.scrollIntoViewIfNeeded();
+  await readTo(f, "center");
   await f.focus();
   await page.keyboard.press("Enter");
   const peek = page.getByTestId("peek-formula");
@@ -1478,7 +1515,7 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
   await expect(btn).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await colors()).every((c) => c === clear)).toBe(true); // 章の全部の囲み
   const w = words.first();
-  await w.scrollIntoViewIfNeeded();
+  await readTo(w, "center");
   const color = () => w.evaluate((e) => getComputedStyle(e).color);
   await w.click();
   await expect.poll(color).not.toBe(clear);
@@ -1514,7 +1551,7 @@ test("教科書：下の帯の「語を隠す」で章の定義の語が帯に�
   const masked = tbl.locator("[data-word]");
   await expect(masked).toHaveCount(1);
   await expect(masked).toHaveText("中央値");
-  await masked.scrollIntoViewIfNeeded();
+  await readTo(masked, "center");
   const mcolor = () => masked.evaluate((e) => getComputedStyle(e).color);
   expect(await mcolor()).toBe(clear);
   expect(
