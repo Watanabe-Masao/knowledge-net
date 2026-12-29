@@ -1090,33 +1090,38 @@ export function tableCells(line: string): string[] {
 /** 小問の並び（「(1) …。(2) …。」）を、1問ずつの行に分ける。文は変えず、行の頭だけを分ける。分けないときは null。
  *  教材の決まりでは小問の番号は行頭か「。」のあとに置く（stats2-course の docs/production/03 の 4.1）ので、そこだけで分ける。
  *  「(3) (1) と (2) のうち」「(1) の平均は」のように前の問いを指す番号は、続きの番号でないか、後ろが「は・の」なので分けない。
+ *  (a)(b)… の並びも同じに分ける。
  *  「(1) …か、(2) …か、を答えよ」のように1つの文に入った番号は、途中で切ると文が崩れるので、段落ごと分けない */
 export type AskRow = { no?: string; text: string };
-export function askRows(line: string): { lead: string; rows: AskRow[]; from: number; to: number } | null {
+export function askRows(line: string): { lead: string; rows: AskRow[]; from: number; to: number; abc: boolean } | null {
   const cuts: { at: number; n: number; also: boolean }[] = [];
-  const re = /(^|。」?\s*)(また、)?\((\d{1,2})\)\s+(?![はの])/g;
+  let abc = false; // (a)(b)… の並びか。数字と文字は混ぜない（「(2) (a) …。(b) …」は (2) の中の小分けなので分けない）
+  const mark = (n: number) => (abc ? `(${String.fromCharCode(96 + n)})` : `(${n})`);
+  const re = /(^|。」?\s*)(また、)?\((\d{1,2}|[a-h])\)(?:\s+(?![はの])|(?=「))/g;
   for (let m = re.exec(line); m; m = re.exec(line)) {
-    const n = Number(m[3]);
+    const letter = /[a-h]/.test(m[3]!);
+    const n = letter ? m[3]!.charCodeAt(0) - 96 : Number(m[3]);
     const last = cuts[cuts.length - 1];
-    if (!last || n === last.n + 1) cuts.push({ at: m.index + m[1]!.length, n, also: !!m[2] });
-    re.lastIndex = m.index + m[0].length - 1; // 「(1) (2) …」のように続く番号も見る
+    if (!last) abc = letter;
+    if (letter === abc && (!last || n === last.n + 1)) cuts.push({ at: m.index + m[1]!.length, n, also: !!m[2] });
+    re.lastIndex = m.index + Math.max(1, m[0].length - 1); // 「(1) (2) …」のように続く番号も見る
   }
   const first = cuts[0];
   if (!first || (first.at > 0 && cuts.length < 2)) return null;
   const lead = line.slice(0, first.at).trim();
-  const has = (s: string, n: number) => s.includes(`(${n}) `);
+  const has = (s: string, n: number) => n > 0 && s.includes(`${mark(n)} `);
   if (has(lead, first.n - 1) || has(lead, first.n)) return null;
   const rows: AskRow[] = [];
   for (let i = 0; i < cuts.length; i++) {
     const c = cuts[i]!;
     const part = line.slice(c.at, cuts[i + 1]?.at).trim();
-    const no = `(${c.n})`;
+    const no = mark(c.n);
     const text = c.also ? part : part.slice(no.length).trim();
     if (has(text, c.n + 1)) return null; // 次の番号が文の途中に残る
     if ((text.split("**").length - 1) % 2 || (text.split("$").length - 1) % 2) return null; // 太字・式の途中
     rows.push(c.also ? { text } : { no, text });
   }
-  return { lead, rows, from: first.n, to: cuts[cuts.length - 1]!.n };
+  return { lead, rows, from: first.n, to: cuts[cuts.length - 1]!.n, abc };
 }
 
 function Md({ text }: { text: string }) {
@@ -1177,7 +1182,7 @@ function Md({ text }: { text: string }) {
         let j = i;
         while (j < lines.length && !lines[j]!.trim()) j++;
         const next = j < lines.length ? askRows(lines[j]!) : null;
-        if (!next || next.lead || next.from !== to + 1) break;
+        if (!next || next.lead || next.abc !== ask.abc || next.from !== to + 1) break;
         rows.push(...next.rows);
         to = next.to;
         i = j + 1;
