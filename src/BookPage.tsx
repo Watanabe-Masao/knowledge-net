@@ -784,12 +784,12 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
       data-qid={b.kind === "check" ? b.id : undefined}
     >
       {(BOX[b.kind] || b.title) && (
-        <p className={st.boxHead}>
+        <p className={`${st.boxHead} ${b.kind === "ask" ? "" : st.boxHeadRow}`}>
           {b.kind === "ask" ? (
             <Inline text={b.title ?? ""} />
           ) : (
             <>
-              {BOX[b.kind] ?? b.title}
+              <span className={st.boxKind}>{BOX[b.kind] ?? b.title}</span>
               {BOX[b.kind] && b.title && b.title !== BOX[b.kind] && <span className={st.boxTitle}>{b.title}</span>}
             </>
           )}
@@ -923,8 +923,8 @@ function DefBox({
       data-recall={hidden ? "" : undefined}
       onClick={peek}
     >
-      <p className={st.boxHead}>
-        {BOX.def}
+      <p className={`${st.boxHead} ${st.boxHeadRow}`}>
+        <span className={st.boxKind}>{BOX.def}</span>
         {b.title &&
           b.title !== BOX.def &&
           // 題が定義される語そのもの（「尺度」など）なら、隠すときは題も帯にする（題に答えが見えたままにならない）
@@ -1087,6 +1087,38 @@ export function tableCells(line: string): string[] {
   return out;
 }
 
+/** 小問の並び（「(1) …。(2) …。」）を、1問ずつの行に分ける。文は変えず、行の頭だけを分ける。分けないときは null。
+ *  教材の決まりでは小問の番号は行頭か「。」のあとに置く（stats2-course の docs/production/03 の 4.1）ので、そこだけで分ける。
+ *  「(3) (1) と (2) のうち」「(1) の平均は」のように前の問いを指す番号は、続きの番号でないか、後ろが「は・の」なので分けない。
+ *  「(1) …か、(2) …か、を答えよ」のように1つの文に入った番号は、途中で切ると文が崩れるので、段落ごと分けない */
+export type AskRow = { no?: string; text: string };
+export function askRows(line: string): { lead: string; rows: AskRow[] } | null {
+  const cuts: { at: number; n: number; also: boolean }[] = [];
+  const re = /(^|。」?\s*)(また、)?\((\d{1,2})\)\s+(?![はの])/g;
+  for (let m = re.exec(line); m; m = re.exec(line)) {
+    const n = Number(m[3]);
+    const last = cuts[cuts.length - 1];
+    if (!last || n === last.n + 1) cuts.push({ at: m.index + m[1]!.length, n, also: !!m[2] });
+    re.lastIndex = m.index + m[0].length - 1; // 「(1) (2) …」のように続く番号も見る
+  }
+  const first = cuts[0];
+  if (!first || (first.at > 0 && cuts.length < 2)) return null;
+  const lead = line.slice(0, first.at).trim();
+  const has = (s: string, n: number) => s.includes(`(${n}) `);
+  if (has(lead, first.n - 1) || has(lead, first.n)) return null;
+  const rows: AskRow[] = [];
+  for (let i = 0; i < cuts.length; i++) {
+    const c = cuts[i]!;
+    const part = line.slice(c.at, cuts[i + 1]?.at).trim();
+    const no = `(${c.n})`;
+    const text = c.also ? part : part.slice(no.length).trim();
+    if (has(text, c.n + 1)) return null; // 次の番号が文の途中に残る
+    if ((text.split("**").length - 1) % 2 || (text.split("$").length - 1) % 2) return null; // 太字・式の途中
+    rows.push(c.also ? { text } : { no, text });
+  }
+  return { lead, rows };
+}
+
 function Md({ text }: { text: string }) {
   const lines = text.split("\n");
   const out: ReactNode[] = [];
@@ -1131,6 +1163,37 @@ function Md({ text }: { text: string }) {
             </li>
           ))}
         </List>,
+      );
+      continue;
+    }
+    const ask = askRows(l);
+    if (ask) {
+      const at = i++;
+      const rows = ask.rows;
+      // 1問ずつ段落に分けて書いた章も、1つの並びにする（同じものは同じ見た目：原則 4）
+      for (;;) {
+        let j = i;
+        while (j < lines.length && !lines[j]!.trim()) j++;
+        const next = j < lines.length ? askRows(lines[j]!) : null;
+        if (!next || next.lead) break;
+        rows.push(...next.rows);
+        i = j + 1;
+      }
+      if (ask.lead)
+        out.push(
+          <p key={`${at}-lead`} className={st.p}>
+            <Inline text={ask.lead} />
+          </p>,
+        );
+      out.push(
+        <div key={at} className={st.asks} data-testid="book-asks">
+          {rows.map((r, k) => (
+            <p key={k} className={r.no ? st.ask : st.p}>
+              {r.no && <span className={st.askNo}>{r.no} </span>}
+              <Inline text={r.text} />
+            </p>
+          ))}
+        </div>,
       );
       continue;
     }
