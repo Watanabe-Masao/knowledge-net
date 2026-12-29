@@ -293,6 +293,12 @@
   align-content: start;
   overscroll-behavior: contain;
 }
+/* 動く図のページ：送る所と固定する所は、中の部品（math-lab の Scene.module.css）が、この入れ物の高さで決める */
+.sceneBody {
+  flex: 1;
+  min-height: 0;
+  container: scene-page / size;
+}
 /* 関係のページ：題の下のつながる2つの概念・下の次の1手 */
 .ends {
   display: flex;

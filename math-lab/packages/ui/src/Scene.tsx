@@ -2,7 +2,7 @@
 // 場面＝モード（approx・hyper・geom・pois・pmf）と状態（n・p・λ など）。数は engine から出し、画面は描くだけ。
 // 解説（Tour）：教材の版（tool.yaml の tour）の段ごとの状態を順に見せる。段の中の frames は少しずつ進める。最後の段は関係の gist（build が足す）。
 // 触る（Explore）：同じ場面を、作業台と同じ帯（札を押すとつまみ）で自由に動かす。予想→照合は実験室の問いに任せ、ここは動かして見るだけ。
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { modelPmf, negbinomPmf, normalDensity, poissonPmf } from "@math-lab/engine";
 import { Bars } from "./labParts";
 import { Dock, Field, Seg } from "./QuestionParts";
@@ -253,6 +253,9 @@ export const drawScene = (mode: string, st: SceneState, kmax?: number, dec = 3) 
 export const sceneSupported = (play?: ScenePlay) =>
   !!play && [play.mode, ...(play.modes ?? [])].every((m) => m in MODES);
 
+/** 値で長さの変わる図（並べた一覧・種類で形の変わる図）。数の札を図より先に出し、図が伸び縮みしても札が動かないようにする（stats2-course の issue 1075） */
+const LONG = new Set(["arrange", "paths", "svg"]);
+
 /** 場面の図と数（解説と触るで同じ） */
 export function Scene({
   mode,
@@ -272,7 +275,12 @@ export function Scene({
   if (!def || !d) return null;
   const two = (d.series?.length ?? 0) > 1;
   return (
-    <div className={s.scene} data-testid="scene" data-mode={mode}>
+    <div
+      className={s.scene}
+      data-testid="scene"
+      data-mode={mode}
+      data-long={(d.view && LONG.has(d.view.kind)) || undefined}
+    >
       {(d.names?.length || d.curveName) && (
         <div className={s.legend}>
           {d.names?.map((nm, i) => (
@@ -328,8 +336,19 @@ function Rich({ text }: { text: string }) {
   return <>{text.split(/\*\*(.+?)\*\*/g).map((t, i) => (i % 2 ? <b key={i}>{t}</b> : t))}</>;
 }
 
-/** 解説：段ごとに状態を見せる。段に入ると frames を少しずつ進める（動きを減らす設定では最後の状態だけ） */
-export function Tour({ play, onDone }: { play: ScenePlay; onDone?: () => void }) {
+/** 解説：段ごとに状態を見せる。段に入ると frames を少しずつ進める（動きを減らす設定では最後の状態だけ）。
+ *  全画面のページの中では、前へ・次へを下に固定する（文と図の長さが段で変わっても、続けて押すボタンが動かない。stats2-course の issue 1075） */
+export function Tour({
+  play,
+  onDone,
+  lead,
+  children,
+}: {
+  play: ScenePlay;
+  onDone?: () => void;
+  /** 目的の文など、最初に出す物 */ lead?: ReactNode;
+  children?: ReactNode;
+}) {
   const steps = play.steps ?? [];
   const [at, setAt] = useState(0),
     [fi, setFi] = useState(0);
@@ -372,32 +391,38 @@ export function Tour({ play, onDone }: { play: ScenePlay; onDone?: () => void })
   };
   return (
     <section className={s.tour} data-testid="tour" aria-label="解説">
-      <div className={s.tourHead}>
-        <span className={s.count} aria-live="polite">
-          解説 {at + 1}／{steps.length}
-        </span>
-        <div className={s.dots} aria-hidden="true">
-          {steps.map((_, i) => (
-            <i key={i} className={i === at ? s.dotOn : undefined} />
-          ))}
+      <div className={s.mid} data-testid="scene-mid">
+        <div className={s.flow}>
+          {lead}
+          <div className={s.tourHead}>
+            <span className={s.count} aria-live="polite">
+              解説 {at + 1}／{steps.length}
+            </span>
+            <div className={s.dots} aria-hidden="true">
+              {steps.map((_, i) => (
+                <i key={i} className={i === at ? s.dotOn : undefined} />
+              ))}
+            </div>
+          </div>
+          <div className={s.tourText} data-testid="tour-text">
+            {step.gist ? <span className={s.gistLab}>つまり</span> : <b className={s.stepTitle}>{step.title}</b>}
+            <p>
+              <Rich text={step.text.replace(/^💡\s*/, "")} />
+            </p>
+          </div>
+          {shown && (
+            <Scene
+              mode={shown.mode}
+              state={shown.state}
+              kmax={play.kmax}
+              decimals={play.decimals}
+              focus={step.gist ? undefined : step.focus}
+            />
+          )}
+          {children}
         </div>
       </div>
-      <div className={s.tourText} data-testid="tour-text">
-        {step.gist ? <span className={s.gistLab}>つまり</span> : <b className={s.stepTitle}>{step.title}</b>}
-        <p>
-          <Rich text={step.text.replace(/^💡\s*/, "")} />
-        </p>
-      </div>
-      {shown && (
-        <Scene
-          mode={shown.mode}
-          state={shown.state}
-          kmax={play.kmax}
-          decimals={play.decimals}
-          focus={step.gist ? undefined : step.focus}
-        />
-      )}
-      <div className={s.tourNav}>
+      <div className={`${s.tourNav} ${s.foot}`} data-bar>
         <button
           type="button"
           className={s.navBtn}
@@ -424,8 +449,38 @@ export function Tour({ play, onDone }: { play: ScenePlay; onDone?: () => void })
   );
 }
 
-/** 触る：同じ場面を帯で動かす。modes があれば上でモードを切り替える */
-export function Explore({ play }: { play: ScenePlay }) {
+/** 送る欄の中身を、今見えている下の端より短くしない。値を変えて図が短くなっても、送った位置が縮んだ分だけ引き戻されない（stats2-course の issue 1075）。
+ *  余った分は下の空きになり、自分で上へ送ると一緒に減って、先頭で消える。HTML のラボ（labkit の keep）と同じ決まり */
+function useFloor() {
+  const ref = useRef<HTMLDivElement>(null);
+  const keep = (max: number) => {
+    const el = ref.current;
+    let box = el?.parentElement;
+    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    if (!el || !box) return;
+    const below = box.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+    el.style.minHeight = box.scrollTop > 0 ? `${Math.min(below, max)}px` : "";
+  };
+  const hold = () => keep(ref.current?.offsetHeight ?? 0);
+  const drop = () => {
+    const h = parseFloat(ref.current?.style.minHeight ?? "");
+    if (h) keep(h);
+  };
+  return { ref, on: { onPointerDownCapture: hold, onInputCapture: hold, onClickCapture: hold, onScrollCapture: drop } };
+}
+
+/** 触る：同じ場面を帯で動かす。modes があれば上でモードを切り替える。
+ *  値を変えたとき、動くのは図と数だけにする（stats2-course の issue 1075）：全画面のページの中では、切り替え・図と数・値の札とつまみの3つに分け、
+ *  送るのは真ん中だけ。低い画面では分けずに1本で送り、操作を図より前に置く（Scene.module.css の scene-page） */
+export function Explore({
+  play,
+  lead,
+  children,
+}: {
+  play: ScenePlay;
+  /** 目的の文など、最初に出す物 */ lead?: ReactNode;
+  children?: ReactNode;
+}) {
   const modes = play.modes?.length ? play.modes : [play.mode];
   const [mode, setMode] = useState(play.mode);
   const [st, setSt] = useState<Record<string, SceneState>>(() => ({
@@ -452,63 +507,88 @@ export function Explore({ play }: { play: ScenePlay }) {
   const f = fields.find((x) => x.key === sel) ?? fields[0]!;
   const show = (x: FieldDef, v: number) => (x.show ? x.show(v) : String(Number(v.toFixed(4))));
   const value = (x: FieldDef) => (x.key === "p" && mode === "approx" ? pOf(cur) : getAt(cur, x.key));
+  const floor = useFloor();
+  const segs = [
+    modes.length > 1 && (
+      <Seg
+        key="mode"
+        name="モード"
+        items={modes.map((m) => [m, MODES[m]!.name] as [string, string])}
+        value={mode}
+        onChange={(m) => {
+          setMode(m);
+          setSt((o) => (o[m] ? o : { ...o, [m]: { ...MODES[m]!.defaults } }));
+          setSel(fieldsOf(MODES[m]!, MODES[m]!.defaults)[0]!.key);
+        }}
+      />
+    ),
+    ...(def.toggles ?? []).map((t) => (
+      <Seg
+        key={t.key}
+        name={t.name}
+        items={t.items}
+        value={String(cur[t.key] ?? t.items[0]![0])}
+        onChange={(v) => set(t.key, v)}
+      />
+    )),
+    def.kinds && (
+      <Seg
+        key="kind"
+        name="数える範囲"
+        items={[
+          ["eq", "ちょうど"],
+          ["le", "以下"],
+          ["ge", "以上"],
+        ]}
+        value={String(cur.kind ?? "eq") as "eq" | "le" | "ge"}
+        onChange={(v) => set("kind", v)}
+      />
+    ),
+  ].filter(Boolean);
+  // 切り替えが1つなら上に固定する。2つ以上を固定すると図の場所が足りなくなる（二項分布は3つ）ので、送る欄の頭に置く。
+  // どちらにするかは、行き来するモードの中でいちばん多い数で決める（モードを替えたとき、押したその切り替えが動かない）
+  const fixed =
+    Math.max(
+      ...modes.map((m) => (MODES[m]!.toggles?.length ?? 0) + (MODES[m]!.kinds ? 1 : 0) + (modes.length > 1 ? 1 : 0)),
+    ) === 1;
   return (
-    <section className={s.explore} data-testid="explore" aria-label="操作">
-      {modes.length > 1 && (
-        <Seg
-          name="モード"
-          items={modes.map((m) => [m, MODES[m]!.name] as [string, string])}
-          value={mode}
-          onChange={(m) => {
-            setMode(m);
-            setSt((o) => (o[m] ? o : { ...o, [m]: { ...MODES[m]!.defaults } }));
-            setSel(fieldsOf(MODES[m]!, MODES[m]!.defaults)[0]!.key);
-          }}
-        />
+    <section className={s.explore} data-testid="explore" aria-label="操作" {...floor.on}>
+      {fixed && (
+        <div className={s.top} data-bar>
+          {segs}
+        </div>
       )}
-      {play.task && (
-        <p className={s.task}>
-          <Rich text={play.task} />
-        </p>
-      )}
-      <Scene mode={mode} state={cur} decimals={play.decimals} />
-      {def.toggles?.map((t) => (
-        <Seg
-          key={t.key}
-          name={t.name}
-          items={t.items}
-          value={String(cur[t.key] ?? t.items[0]![0])}
-          onChange={(v) => set(t.key, v)}
-        />
-      ))}
-      {def.kinds && (
-        <Seg
-          name="数える範囲"
-          items={[
-            ["eq", "ちょうど"],
-            ["le", "以下"],
-            ["ge", "以上"],
-          ]}
-          value={String(cur.kind ?? "eq") as "eq" | "le" | "ge"}
-          onChange={(v) => set("kind", v)}
-        />
-      )}
-      <Dock
-        chips={fields.map((x) => [x.key, `${x.chip ?? x.label.split(" ")[0]} ${show(x, value(x))}`])}
-        sel={sel}
-        onSel={setSel}
-      >
-        <Field
-          id={`scene-${f.key.replace(".", "-")}`}
-          label={f.label}
-          value={value(f)}
-          min={val(f, "min")}
-          max={val(f, "max")}
-          step={f.step}
-          show={(v) => show(f, v)}
-          onChange={(v) => set(f.key, v)}
-        />
-      </Dock>
+      <div className={s.foot} data-bar>
+        <Dock
+          chips={fields.map((x) => [x.key, `${x.chip ?? x.label.split(" ")[0]} ${show(x, value(x))}`])}
+          sel={sel}
+          onSel={setSel}
+        >
+          <Field
+            id={`scene-${f.key.replace(".", "-")}`}
+            label={f.label}
+            value={value(f)}
+            min={val(f, "min")}
+            max={val(f, "max")}
+            step={f.step}
+            show={(v) => show(f, v)}
+            onChange={(v) => set(f.key, v)}
+          />
+        </Dock>
+      </div>
+      <div className={s.mid} data-testid="scene-mid">
+        <div className={s.flow} ref={floor.ref}>
+          {lead}
+          {play.task && (
+            <p className={s.task}>
+              <Rich text={play.task} />
+            </p>
+          )}
+          {!fixed && segs}
+          <Scene mode={mode} state={cur} decimals={play.decimals} />
+          {children}
+        </div>
+      </div>
     </section>
   );
 }

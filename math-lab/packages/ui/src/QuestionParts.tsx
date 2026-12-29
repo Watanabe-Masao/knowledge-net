@@ -725,6 +725,7 @@ export function Dock({
         <div
           className={open ? s.dockCtl : `${s.dockCtl} ${s.dockOut}`}
           id="q-dock-ctl"
+          data-dock="ctl"
           data-testid={open ? "q-dock-ctl" : undefined}
           aria-hidden={!open || undefined}
           inert={!open || undefined}
@@ -739,6 +740,7 @@ export function Dock({
         className={s.chips}
         style={{ gridTemplateColumns: `repeat(${chips.length}, minmax(0, 1fr))` }}
         aria-label="変える条件"
+        data-dock="chips"
       >
         {chips.map(([k, t]) => (
           <button
