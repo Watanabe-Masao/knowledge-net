@@ -1215,11 +1215,50 @@ function Md({ text }: { text: string }) {
   return <>{out}</>;
 }
 
+/** 表の列の幅（%）。行の数がいちばん少なく済む分け方を、字の数の見積もりから選ぶ（同じなら、最初の列 42% に近い方）。
+ *  合計は 100% のままなので、列が画面の外へ出ることはない（最初の列を 42% に決めておくと、短い語の列が余り、隣の列が「50/200×30/5｜0」のように数の途中で折れた） */
+export function tableCols(rows: string[][]): number[] {
+  const n = rows[0]!.length;
+  if (n < 2 || n > 3) return [];
+  const em = (t: string) => [...t].reduce((a, c) => a + (c.charCodeAt(0) < 0x2e80 ? 0.6 : 1), 0);
+  const cells = rows.map((r) =>
+    r.map((c) => {
+      const t = c.replace(/\[\[[^|\]]*\|([^\]]*)\]\]/g, "$1").replace(/\*\*|\$|\\[a-z]+/g, "");
+      return { all: em(t), run: Math.max(0, ...(t.match(/[!-~×÷−]+/g) ?? []).map(em)) }; // run＝途中で折りたくない、続いた数と記号
+    }),
+  );
+  const cost = (w: number[]) =>
+    cells.reduce(
+      (sum, r) =>
+        sum +
+        Math.max(
+          ...r.map(({ all, run }, k) => {
+            const room = (w[k]! / 100) * 27 - 1.6; // 幅 390px のスマホの1行は約 27 字。列の間のあきを引く
+            return Math.ceil(all / room) + (run > room ? 3 : 0);
+          }),
+        ),
+      0,
+    );
+  const base = n === 2 ? [42, 58] : [42, 29, 29];
+  let best = base;
+  let least = cost(base);
+  let near = 0;
+  for (let a = 20; a <= 60; a += 2)
+    for (let b = n === 2 ? 100 - a : 20; b <= (n === 2 ? 100 - a : 80 - a); b += 2) {
+      const w = n === 2 ? [a, b] : [a, b, 100 - a - b];
+      const far = Math.max(...w.map((x, k) => Math.abs(x - base[k]!)));
+      const c = cost(w);
+      if (c < least || (c === least && far < near)) [best, least, near] = [w, c, far];
+    }
+  return best;
+}
+
 /** 本文の表。隠すときは、同じ節で定義される語だけのセルを帯にする（押すと出る。定義の囲みと同じ働き） */
 function MdTable({ rows }: { rows: string[][] }) {
   const hidden = useContext(RecallCtx);
   const words = useContext(SecWords);
   const { box, peek } = usePeek<HTMLDivElement>(hidden, "[data-word]");
+  const cols = useMemo(() => tableCols(rows), [rows]);
   const cell = (c: string) =>
     hidden && words.has(plainWord(c)) ? (
       <span data-word="">
@@ -1245,7 +1284,9 @@ function MdTable({ rows }: { rows: string[][] }) {
         <thead>
           <tr>
             {rows[0]!.map((c, k) => (
-              <th key={k}>{cell(c)}</th>
+              <th key={k} style={cols[k] ? { width: `${cols[k]}%` } : undefined}>
+                {cell(c)}
+              </th>
             ))}
           </tr>
         </thead>
