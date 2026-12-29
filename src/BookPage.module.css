@@ -114,10 +114,7 @@
   border-collapse: collapse;
   font-size: var(--fs-small);
   width: 100%;
-  table-layout: fixed; /* 列の幅を中身で決めない（長い語の1列が幅をとり、ほかの列が画面の外へ出た。2026-12-05） */
-}
-.table th:first-child {
-  width: 42%;
+  table-layout: fixed; /* 列の幅を中身で決めない（長い語の1列が幅をとり、ほかの列が画面の外へ出た。2026-12-05）。幅は BookPage.tsx の tableCols が決める */
 }
 .table th,
 .table td {
