@@ -51,14 +51,27 @@ for (const [name, size, sent] of [
       box!.scrollTop = by;
     }, sent);
     const at = async () => [await y(chip), await y(range), await y(kind)];
+    // 落ちたときに原因が分かるように、送った位置と中身の高さも言う（WebKit は手元で開けない）
+    const state = () =>
+      page.getByTestId("explore").evaluate((el) => {
+        const flow = el.querySelector<HTMLElement>("[data-testid=scene-mid]")!.firstElementChild as HTMLElement;
+        return `送り ${el.scrollTop}／中身 ${el.scrollHeight}／枠 ${el.clientHeight}／下限 ${flow.style.minHeight || "なし"}／今 ${flow.offsetHeight}`;
+      });
+    const log = [`初め ${await state()}`];
+    await range.focus();
+    log.push(`焦点 ${await state()}`);
     const before = await at();
     for (const v of ["1", "4", "1"]) {
       const tall = (await page.getByTestId("scene").boundingBox())!.height;
       await range.fill(v);
       // 図の長さが本当に変わっていること（変わらない図では、この試験は何も確かめない）
       await expect.poll(async () => (await page.getByTestId("scene").boundingBox())!.height).not.toBe(tall);
+      log.push(`r=${v} ${await state()}`);
       (await at()).forEach((now, i) =>
-        expect(Math.abs(now - before[i]!), `r=${v} で ${["札", "つまみ", "切り替え"][i]} が動いた`).toBeLessThan(1),
+        expect(
+          Math.abs(now - before[i]!),
+          `r=${v} で ${["札", "つまみ", "切り替え"][i]} が動いた\n${log.join("\n")}`,
+        ).toBeLessThan(1),
       );
     }
   });
