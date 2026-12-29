@@ -1867,3 +1867,87 @@ test("教科書：章から ← で一覧へ戻ると、一覧は離れたとき
   await expect(toc).toBeVisible();
   await expect.poll(top).toBe(at);
 });
+
+// 確かめる対象：教科書の字下げの線（docs/decisions.md「教科書の字下げ」）。問いの囲みの中の文・折りたたみの題・開いた答えの左がそろい、
+//   小問の番号の右で文の頭がそろい、表の左右の端が本文の端とそろう。
+// 想定する故障：開いた答えが囲みの外の左端から始まり、問いとも「答え」の題ともそろわない（渡辺さんの画面写真 2026-12-29、11.1 の答え）・
+//   小問が1つの段落に続いて流れる・表だけ字下げして見える・番号と文が重なる。
+// 見つけ方：390px で、文の字の左端（Range の箱）を測って比べる（要素の箱は字下げの前の位置を返すことがある）。
+// 検出の確かめ（2026-12-29）：.toggleBody の字下げを外すと「答えの1問目」で、.table の端の余白の決まりを外すと表の所で落ちることを見た
+test("教科書：問い・答えの題・開いた答えの左がそろい、小問は番号の右でそろい、表の端は本文の端とそろう", async ({
+  page,
+}) => {
+  await serve(page, withStatus({ "CH-07": "published" }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-07&bs=s-choose`);
+  const sec = page.getByTestId("book-s-choose");
+  const ask = sec.getByTestId("book-box-check").first();
+  const ans = sec.getByTestId("book-toggle").first();
+  await ans.locator("summary").click();
+  /** 字の左右の端（中の最初の字の左・行の右） */
+  const ink = (l: Locator) =>
+    l.evaluate((e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      const b = [...r.getClientRects()].filter((x) => x.width > 0);
+      return { left: Math.min(...b.map((x) => x.left)), right: Math.max(...b.map((x) => x.right)) };
+    });
+  const near = (a: number, b: number, what: string) => expect(Math.abs(a - b), what).toBeLessThanOrEqual(1);
+  const line = (await ink(ask.locator("p").nth(1))).left; // 囲みの中の文
+  near((await ink(ans.locator("summary"))).left, line, "答えの題");
+  const rows = ans.getByTestId("book-asks").locator("p");
+  expect(await rows.count()).toBe(3);
+  near((await ink(rows.first())).left, line, "答えの1問目");
+  near((await ink(ask.getByTestId("book-asks").locator("p").first())).left, line, "問いの1問目");
+  // 番号の右：文の頭が3問ともそろい、番号と重ならない
+  const heads = await rows.evaluateAll((ps) =>
+    ps.map((p) => {
+      const no = p.firstElementChild!.getBoundingClientRect();
+      const r = document.createRange();
+      r.setStartAfter(p.firstElementChild!);
+      r.setEnd(p, p.childNodes.length);
+      const xs = [...r.getClientRects()].filter((x) => x.width > 0);
+      return { gap: Math.min(...xs.map((x) => x.left)) - no.right, text: Math.min(...xs.map((x) => x.left)) };
+    }),
+  );
+  for (const h of heads) {
+    near(h.text, heads[0]!.text, "小問の文の頭");
+    expect(h.gap).toBeGreaterThan(0);
+  }
+  // 表：1列目の字の左＝本文の左、罫の右＝本文の右
+  const table = sec.getByTestId("book-table").first();
+  const para = await sec.locator("p").nth(1).boundingBox();
+  near((await ink(table.locator("tbody td").first())).left, para!.x, "表の左");
+  // 横にはみ出さない
+  expect(
+    await page.getByTestId("book-chapter-CH-07").evaluate((e) => e.scrollWidth - e.clientWidth),
+  ).toBeLessThanOrEqual(0);
+});
+
+// 確かめる対象：例題の問い (1)〜(3) と答え (1)〜(3) が続く段落（5.5）で、問いと答えが別の並びになり、小問の間より広く空く。
+// 想定する故障：番号が (1) に戻ったのに1つの並びにつなぎ、どこから答えか分からなくなる（PR 512 の独立の確かめで見つかった）。逆に、
+//   1問ずつ段落に分けた章（1.1 の問い）が、番号の続きなのに別々の並びになる。
+// 見つけ方：並びの数と番号、並びの間と小問の間の実際の空き。
+// 検出の確かめ（2026-12-29）：番号の続きを見る条件（next.from）を外すと、5.5 の並びの数で落ちることを見た
+test("教科書：小問の番号が (1) に戻ったら、別の並びとして段落の間を空ける", async ({ page }) => {
+  await serve(page, withStatus({ "CH-01": "published", "CH-05": "published" }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-05&bs=s-coding`);
+  const lists = page.getByTestId("book-s-coding").getByTestId("book-box-example").getByTestId("book-asks");
+  await expect(lists).toHaveCount(2);
+  const nos = (l: Locator) => l.locator("p").evaluateAll((ps) => ps.map((p) => p.textContent!.slice(0, 3)));
+  expect(await nos(lists.nth(0))).toEqual(["(1)", "(2)", "(3)"]);
+  expect(await nos(lists.nth(1))).toEqual(["(1)", "(2)", "(3)"]);
+  const box = async (l: Locator) => (await l.boundingBox())!;
+  const [q, a, r1, r2] = [
+    await box(lists.nth(0)),
+    await box(lists.nth(1)),
+    await box(lists.nth(0).locator("p").nth(0)),
+    await box(lists.nth(0).locator("p").nth(1)),
+  ];
+  expect(a.y - (q.y + q.height)).toBeGreaterThanOrEqual(2 * (r2.y - (r1.y + r1.height)));
+  await page.goto(`./?${SRC}&b=CH-01&bs=s-word`);
+  const one = page.getByTestId("book-s-word").getByTestId("book-box-check").getByTestId("book-asks");
+  await expect(one).toHaveCount(1);
+  expect(await nos(one)).toEqual(["(1)", "(2)", "(3)"]);
+});

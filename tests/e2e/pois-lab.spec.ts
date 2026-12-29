@@ -103,7 +103,8 @@ test("D-01 分散は平均と同じ（1 と 9）", async ({ page }) => {
   await expect(x.getByTestId("count-var-1")).toContainText("理論 1");
   // ポアソン分布の理論 λ を出す（区切りの二項分布の 8.98 ではない）
   await expect(x.getByTestId("count-var-2")).toContainText("理論 9");
-  await expect(x.getByTestId("count-var-2")).not.toContainText("8.98");
+  // 「理論」の値だけを見る。前は欄の全体から 8.98 を探し、乱数で起こした結果の分散がたまたま 8.98 になると落ちた（CI 2026-12-29）
+  await expect(x.getByTestId("count-var-2")).not.toContainText("理論 8.98");
 });
 
 test("F-01 2時間の枠は 10 件まで受けられれば、受けきれない枠は 5% 以下", async ({ page }) => {
