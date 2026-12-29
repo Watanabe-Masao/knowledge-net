@@ -450,22 +450,38 @@ export function Tour({
 }
 
 /** 送る欄の中身を、今見えている下の端より短くしない。値を変えて図が短くなっても、送った位置が縮んだ分だけ引き戻されない（stats2-course の issue 1075）。
- *  余った分は下の空きになり、自分で上へ送ると一緒に減って、先頭で消える。HTML のラボ（labkit の keep）と同じ決まり */
+ *  余った分は下の空きになり、自分で上へ送ると一緒に減って、先頭で消える。HTML のラボ（labkit の keep）と同じ決まり。
+ *  WebKit は、下限を付けてあっても、図の描き直しの途中で一度短く測って送った位置を先頭へ戻す（2026-12-29、CI の webkit で見つけた）。
+ *  そのため、操作の直前の位置を覚え、描く前（次の1コマ）に戻っていたら置き直す */
 function useFloor() {
   const ref = useRef<HTMLDivElement>(null);
-  const keep = (max: number) => {
-    const el = ref.current;
-    let box = el?.parentElement;
+  const frame = useRef(0);
+  const find = () => {
+    let box = ref.current?.parentElement;
     while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
-    if (!el || !box) return;
+    return box;
+  };
+  const keep = (box: HTMLElement, max: number) => {
+    const el = ref.current!;
     const below = box.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
     el.style.minHeight = box.scrollTop > 0 ? `${Math.min(below, max)}px` : "";
   };
-  const hold = () => keep(ref.current?.offsetHeight ?? 0);
-  const drop = () => {
-    const h = parseFloat(ref.current?.style.minHeight ?? "");
-    if (h) keep(h);
+  const hold = () => {
+    const box = find();
+    if (!ref.current || !box || frame.current) return;
+    const y = box.scrollTop;
+    keep(box, ref.current.getBoundingClientRect().height);
+    frame.current = requestAnimationFrame(() => {
+      if (box.scrollTop < y) box.scrollTop = y;
+      frame.current = 0;
+    });
   };
+  const drop = () => {
+    const h = parseFloat(ref.current?.style.minHeight ?? ""),
+      box = find();
+    if (h && box && !frame.current) keep(box, h); // 置き直す前の、一時の位置では減らさない
+  };
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
   return { ref, on: { onPointerDownCapture: hold, onInputCapture: hold, onClickCapture: hold, onScrollCapture: drop } };
 }
 
