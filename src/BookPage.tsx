@@ -310,6 +310,7 @@ function Chapter({
   const here = useRef<{ sec: string; off: number } | null>(null);
   const openRef = useRef<string[]>([]);
   const mounted = useRef(false);
+  const [turn, setTurn] = useState(0); // 同じ URL の項目へ戻る・進むで移った回数（位置を戻す処理を走らせる）
   const hopping = useRef(false); // 同じ章の中の指し（「7.2」）を押して、これから節を移る所か
   // 読みながら残す：開け閉めとスクロールのたびに、読んでいた所と開いた答えを残す（iPhone の Safari は裏に回したタブを、pagehide を
   // 出さずに捨てて読み込み直すことがある。WebKit の試験で、離れるときだけ残す形では読み込み直しで答えが閉じた。stats2-course の issue 850）
@@ -334,14 +335,17 @@ function Chapter({
     // 押して移る所でも開いた最初でもなければ、戻る・進む・目次なので、今の項目の印に合わせる（前の項目の印で位置を残さない）
     const hopped = hopping.current;
     hopping.current = false;
+    // 戻る・進むで、同じ章の別の項目へ移ったか（「次：」や目次の節の移りは、項目が替わらない）
+    const turned = !first && !hopped && !!myKey.current && !!entryKey() && entryKey() !== myKey.current;
     if (hopped) myKey.current = undefined;
     else if (!first && entryKey()) myKey.current = entryKey();
     const got = hopped ? null : loadPos(ch.id); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
     // 読みながら残した位置（live）は、開いたとき（読み込み直し・裏から戻って読み込み直した）だけ使う。同じ章の中で節を移ったときに
-    // 使うと、選んだ節でなく読んでいた所へ戻ってしまう
-    const pos = got && got.live && !first ? null : got;
+    // 使うと、選んだ節でなく読んでいた所へ戻ってしまう。戻る・進むで別の項目へ移ったときは、その項目で読んでいた所なので使う
+    const pos = got && got.live && !first && !turned ? null : got;
     // 残した位置は、この項目に戻ったときの1回だけ使う。ほかの章・ほかの項目の位置は消さない（G7-01）
     if (pos) dropPos(pos);
+    if (pos && turned) savePos({ ...pos, live: true }); // 送らずに済むと覚え直されないので、読んでいる所として残す（もう一度戻る・進むため）
     // 戻ってきたのが、離れたときと同じ履歴の項目なら、URL の節によらず離れた所へ（本文の語のひと目から離れたときは、
     // 履歴の項目の URL の節が古いことがある。レビュー v0.5 の V05-03）
     const back = !!pos && pos.ch === ch.id && (pos.k ? pos.k === entryKey() : pos.sec === section);
@@ -371,7 +375,23 @@ function Chapter({
     }
     if (!el || !box) return;
     toSection(box, el, back ? pos!.off : -GAP);
-  }, [ch.id, section, hop]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ch.id, section, hop, turn]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 戻る・進むで移った先の URL が今と同じ（7.4 で「7.3」を押し、「次：7.4」で進んでから戻る）と、章も節も変わらず、上の処理が走らない。
+  // 履歴の項目の印が替わったのに走っていなければ、走らせる。App が URL から戻し終えたあとに見る（先に走らせると、あとから節の頭へ送られる）
+  useEffect(() => {
+    let t = 0;
+    const on = () => {
+      clearTimeout(t);
+      t = window.setTimeout(() => {
+        if (onOwnEntry(ch.id) && entryKey() && entryKey() !== myKey.current) setTurn((n) => n + 1);
+      });
+    };
+    window.addEventListener("popstate", on);
+    return () => {
+      window.removeEventListener("popstate", on);
+      clearTimeout(t);
+    };
+  }, [ch.id]);
   // 今読んでいる節：スクロールの面の上端の少し下の線を最後に越えた節。最後まで送ったら最後の節（QD-02）
   useEffect(() => {
     const box = art.current?.parentElement;

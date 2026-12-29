@@ -1133,6 +1133,38 @@ test("教科書：同じ章の別の節の参照を続けて押しても、そ�
     await expect.poll(async () => Math.abs((await y()) - ya)).toBeLessThan(4);
   }
 });
+// 確かめる対象：同じ章の番号を押したあと、「次：」で元の節へ進んでから戻っても押した所へ。戻る → 進む → 戻るでも、それぞれ読んでいた所へ。
+// 想定する故障：2つの履歴の項目の URL が同じ節になり、戻っても画面が動かない（PR 509 の独立の確かめの P2）・2回目の戻るで節の頭に着く（同 P3）。
+// 既存との違い：上の試験は、移った先で節を進まずに1回ずつ戻るだけなので、2つの項目の URL がいつも違う
+test("教科書：同じ章の番号で移り、次の節へ進んでから戻っても、押した所へ", async ({ page }) => {
+  const own = structuredClone(BOOK);
+  own.chapters
+    .find((c: { id: string }) => c.id === "CH-07")
+    .sections.find((s: { id: string }) => s.id === "s-bins")
+    .blocks.push({ t: "md", md: "ここから（[[book:CH-07|7.3]]）を見る。" });
+  await serve(page, own);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-07&bs=s-bins`);
+  const a = page.getByTestId("book-s-bins").getByTestId("ref-CH-07").last();
+  await readTo(a, "center");
+  const y = () => a.evaluate((e) => e.getBoundingClientRect().top);
+  const ya = await y();
+  await a.click();
+  await expect(page.getByTestId("book-head-sec")).toContainText("7.3");
+  await page.getByTestId("book-next-s-hist").click();
+  await expect(page.getByTestId("book-head-sec")).toContainText("7.4");
+  await expect(page).toHaveURL(/bs=s-bins/);
+  const yb = await y();
+  expect(Math.abs(yb - ya)).toBeGreaterThan(100);
+  for (let i = 0; i < 2; i++) {
+    await page.goBack();
+    await expect.poll(async () => Math.abs((await y()) - ya)).toBeLessThan(4);
+    await page.goForward();
+    await expect.poll(async () => Math.abs((await y()) - yb)).toBeLessThan(4);
+  }
+  await page.goBack();
+  await expect.poll(async () => Math.abs((await y()) - ya)).toBeLessThan(4);
+});
 // 確かめる対象：章の頭（最初の節の見出しが帯まで来る前）で押した参照からも、戻ると押した所へ。別の章の節と、同じ章の節。
 // 想定する故障：章の頭では読んでいる所を覚えず、戻ると章の一番上か、移った先の節のままになる（全部の参照を続けて押す確かめで見つかった。2026-12-29）。
 // 既存との違い：ほかの戻る試験は、どれも節の見出しを越えて読み進めた所から押す
