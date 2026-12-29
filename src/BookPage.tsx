@@ -4,7 +4,7 @@
 // 本文は教材の原稿（単元の初学の節）をそのまま出す（同じ説明を2か所に持たない）。型は schema/kn-book-v1.json。
 import BookToc from "./BookToc";
 import FormulaPress, { FormulaName, SectionFormulas, inlineTexOf } from "./FormulaPress";
-import TermWord, { BookNav, ChapterRef, PeekHint, TermNet } from "./TermWord";
+import TermWord, { BookNav, BookSec, ChapterRef, PeekHint, TermNet } from "./TermWord";
 import {
   Fragment,
   createContext,
@@ -30,6 +30,8 @@ type Props = {
   chapter: string;
   /** 節（s-2）。開いたときにその節から読む */
   section: string | null;
+  /** 章・節を開いた回数（同じ節をもう一度開いたことが分かる） */
+  hop: number;
   /** 章を開く。節（s-2）があれば、その節から */
   onChapter: (id: string, section?: string) => void;
   onSection: (id: string | null) => void;
@@ -147,6 +149,10 @@ const POS = "kn:book-pos";
 type Pos = { ch: string; sec: string; off: number; k?: string; open?: string[]; live?: boolean };
 /** 今の履歴の項目の印（App が積むときに付ける。共有の URL で直接開いた項目には、章を開いたときに付ける） */
 const entryKey = (): string | undefined => (history.state as { k?: string } | null)?.k;
+/** 今の履歴の項目が、この章のものか。本文の参照や目次から章を開いた直後は、App がまだ履歴に積んでいないので、押した元の項目
+ *  （別の章・目次）のまま。その印で位置を残す・読むと、同じ元からもう一度この章の別の節を開いたとき、押した節でなく前に読んだ所へ
+ *  送った（第11章で 7.2 を押して戻り、7.7 を押すと 7.2 に着いた。渡辺さん 2026-12-29 の録画） */
+const onOwnEntry = (ch: string) => new URLSearchParams(location.search).get("b") === ch;
 /** 残した位置は履歴の項目ごとに1つ（章と、項目の印 k の組）。前は1つの欄だけで、別の章を開いた時点で消し、別の章から
  *  寄り道すると上書きして、戻ると開いていた答えと読む位置が消えた（stats2-course の issue 817 の G7-01）。章ごとの欄にすると、
  *  同じ章を目次から開き直したときに前の項目の位置を消してしまうので、項目ごとにする（G7 の審査の提案） */
@@ -178,6 +184,7 @@ const savePos = (v: Pos) => {
 };
 /** 今の履歴の項目で、この章に残した位置 */
 const loadPos = (ch: string): Pos | null => {
+  if (!onOwnEntry(ch)) return null; // これから積む新しい項目：戻ってきたのではないので、押した節へ
   const all = readAll();
   // 印を覚える前に離れたとき（開いた直後）は印なしで残っている。そのときは URL の節で照らす（下の back）
   return all[posKey(ch, entryKey())] ?? all[posKey(ch, undefined)] ?? null;
@@ -281,6 +288,7 @@ function Chapter({
   book,
   onChapter: goChapter,
   section,
+  hop,
   onSection,
   onConcept: goConcept,
   onUnit: goUnit,
@@ -302,6 +310,7 @@ function Chapter({
   const here = useRef<{ sec: string; off: number } | null>(null);
   const openRef = useRef<string[]>([]);
   const mounted = useRef(false);
+  const hopping = useRef(false); // 同じ章の中の指し（「7.2」）を押して、これから節を移る所か
   // 読みながら残す：開け閉めとスクロールのたびに、読んでいた所と開いた答えを残す（iPhone の Safari は裏に回したタブを、pagehide を
   // 出さずに捨てて読み込み直すことがある。WebKit の試験で、離れるときだけ残す形では読み込み直しで答えが閉じた。stats2-course の issue 850）
   const saveLiveRef = useRef<() => void>(() => {}); // 開いている折りたたみの順番（開け閉めのたびに覚える。離れるときに残す）
@@ -321,7 +330,13 @@ function Chapter({
     // 前に公開した節の印は、章の moved で今の節へ送る（stats2-course の issue 719 の R-01）
     const first = !mounted.current;
     mounted.current = true;
-    const got = loadPos(ch.id); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
+    // 同じ章の中の指しで移る所：まだ前の履歴の項目にいる（App が積むのはこのあと）ので、いま残した位置は使わない・消さない（戻ったときに使う）。
+    // 押して移る所でも開いた最初でもなければ、戻る・進む・目次なので、今の項目の印に合わせる（前の項目の印で位置を残さない）
+    const hopped = hopping.current;
+    hopping.current = false;
+    if (hopped) myKey.current = undefined;
+    else if (!first && entryKey()) myKey.current = entryKey();
+    const got = hopped ? null : loadPos(ch.id); // 寄り道から戻ったときは、その節の中の読んでいた所まで（QD-03）
     // 読みながら残した位置（live）は、開いたとき（読み込み直し・裏から戻って読み込み直した）だけ使う。同じ章の中で節を移ったときに
     // 使うと、選んだ節でなく読んでいた所へ戻ってしまう
     const pos = got && got.live && !first ? null : got;
@@ -356,7 +371,7 @@ function Chapter({
     }
     if (!el || !box) return;
     toSection(box, el, back ? pos!.off : -GAP);
-  }, [ch.id, section]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ch.id, section, hop]); // eslint-disable-line react-hooks/exhaustive-deps
   // 今読んでいる節：スクロールの面の上端の少し下の線を最後に越えた節。最後まで送ったら最後の節（QD-02）
   useEffect(() => {
     const box = art.current?.parentElement;
@@ -421,9 +436,12 @@ function Chapter({
       if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2 && ch.sections?.length)
         id = ch.sections[ch.sections.length - 1]!.id;
       // 読んでいる所（今の節の見出しから何 px 下か）を覚えておく。本文を離れるときに残す（下の、離れるときの共通の入口）
-      const el = id ? document.getElementById(`book-${id}`) : null;
+      // 章の頭（最初の節の見出しがまだ帯まで来ていない）では、最初の節の見出しから何 px 上か（負の数）で覚える。覚えないと、最初の
+      // 画面に見えている参照を押して戻ったとき、章の一番上（前の移りの行き先が残っていればそこ）へ動いた（stats2-course の issue 1042）
+      const at = id ?? ch.sections?.[0]?.id;
+      const el = at ? document.getElementById(`book-${at}`) : null;
       here.current =
-        id && el ? { sec: id, off: box.getBoundingClientRect().top - el.getBoundingClientRect().top } : null;
+        at && el ? { sec: at, off: box.getBoundingClientRect().top - el.getBoundingClientRect().top } : null;
       saveLiveRef.current();
       // 開いた最初は必ず知らせる（前に読んだ章の節が帯に残らない。録画 2026-12-06：8.11 から目次へ戻り、章を開き直すと頭なのに帯が 8.11 のままだった）
       if (first || id !== activeRef.current) {
@@ -488,14 +506,14 @@ function Chapter({
   useEffect(() => {
     const t = setTimeout(ownKey);
     return () => clearTimeout(t);
-  }, [ch.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ch.id, hop]); // eslint-disable-line react-hooks/exhaustive-deps
   const keepRef = useRef(keep);
   keepRef.current = keep;
   saveLiveRef.current = () => {
     const h = here.current;
     if (!h || !art.current) return;
     openRef.current = openOf(art.current); // 画面から読んだ一覧を、離れるときに残す一覧にもする（出どころを1つに。G7R2-01）
-    const k = myKey.current ?? entryKey();
+    const k = myKey.current ?? (onOwnEntry(ch.id) ? entryKey() : undefined);
     if (!k) wroteBare.current = true;
     savePos({ ch: ch.id, sec: h.sec, off: h.off, k, open: openRef.current, live: true });
   };
@@ -531,7 +549,21 @@ function Chapter({
   const nav = useMemo(
     () => ({
       chapters: book.chapters,
-      onChapter: (id: string, sec?: string) => leave(() => goChapter(id, sec)),
+      onChapter: (id: string, sec?: string, from?: string | null) => {
+        // 同じ章の中の節（「7.2」。issue 1042）：参照が書いてある節そのものなら、その頭へ送るだけ（履歴に積まない）
+        if (id === ch.id && sec && from === sec) return jump(sec);
+        leave(() => {
+          hopping.current = id === ch.id;
+          // 節の境目では、画面の上端の節（keep が URL に書いた節）が行き先と同じことがある。URL が同じだと履歴に積まれず、← で
+          // 押した所へ戻れないので、参照が書いてある節に書き直す（戻る位置は項目の印で決まるので、URL の節によらない）
+          if (hopping.current && from && here.current?.sec === sec) {
+            const u = new URL(location.href);
+            u.searchParams.set("bs", from);
+            history.replaceState(history.state, "", u);
+          }
+          goChapter(id, sec);
+        });
+      },
       onUnit,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -581,7 +613,9 @@ function Chapter({
             {/* 保存する式の名前の手掛かり（代表値_8.2_式1.png。レビュー v0.5 の小さな気配り 1） */}
             <FormulaName.Provider value={{ base: `${ch.title}_${s.no ?? i + 1}`, n: { count: 0 } }}>
               <SecWords.Provider value={defWordsOf(s.blocks)}>
-                <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+                <BookSec.Provider value={s.id}>
+                  <Blocks blocks={s.blocks} practice={ch.practice} onUnit={onUnit} />
+                </BookSec.Provider>
               </SecWords.Provider>
             </FormulaName.Provider>
             <SectionFormulas

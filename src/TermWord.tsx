@@ -176,10 +176,11 @@ export default function TermWord({ id, text }: { id: string; text: string }) {
 }
 
 /** 章の参照（「第7章」。stats2-course の issue 723）。押すとその章へ（まだ書いていない章は目次へ）。
- *  節の番号まで書いた参照（「第5章5.5」）は、その節へ（issue 507）。番号の節が章になければ、番号は字のまま、章だけをつなぐ。
+ *  節の番号まで書いた参照（「第5章5.5」）は、その節へ（issue 507）。同じ章の中の節の番号だけの参照（「7.2」。教材の build が印を付ける）も同じ（issue 1042）。番号の節が章になければ、番号は字のまま、章だけをつなぐ。
  *  長押しは章の名前と、準備中なら今どの単元で学べるか */
 export function ChapterRef({ id, text }: { id: string; text: string }) {
   const nav = useContext(BookNav);
+  const from = useContext(BookSec);
   const net = useContext(TermNet);
   const ch = nav?.chapters.find((c) => c.id === id);
   if (!nav || !ch) return <>{text}</>;
@@ -193,7 +194,7 @@ export function ChapterRef({ id, text }: { id: string; text: string }) {
         {no}
       </>
     );
-  const go = () => (planned ? nav.onChapter("toc") : nav.onChapter(id, sec?.id));
+  const go = () => (planned ? nav.onChapter("toc") : nav.onChapter(id, sec?.id, from));
   // 準備中の章：教える概念の最初の単元（同じ内容を今学べる所）
   const units = planned
     ? [...new Set((ch.teaches ?? []).flatMap((t) => net?.concepts.get(t)?.units?.slice(0, 1) ?? []))]
@@ -209,7 +210,7 @@ export function ChapterRef({ id, text }: { id: string; text: string }) {
       peek={(close) => (
         <div className={st.peekBody}>
           <span className={st.name}>
-            {chText} {ch.title}
+            {chText || `第${Number(id.replace(/^CH-/, ""))}章`} {ch.title}
           </span>
           {sec && (
             <span className={st.short}>
@@ -254,9 +255,13 @@ export function ChapterRef({ id, text }: { id: string; text: string }) {
 /** 章の参照のための教科書の並びと行き先（BookPage の章が渡す。寄り道は読んでいた所を残してから） */
 export const BookNav = createContext<{
   chapters: BookChapter[];
-  onChapter: (id: string, section?: string) => void;
+  /** from：押した参照が書いてある節 */
+  onChapter: (id: string, section?: string, from?: string | null) => void;
   onUnit: (id: string) => void;
 } | null>(null);
+
+/** 参照が書いてある節（画面の上端で読んでいる節とは、節の境目で違うことがある） */
+export const BookSec = createContext<string | null>(null);
 
 export function Peek({
   testid,
