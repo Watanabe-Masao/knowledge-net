@@ -1092,7 +1092,7 @@ export function tableCells(line: string): string[] {
  *  「(3) (1) と (2) のうち」「(1) の平均は」のように前の問いを指す番号は、続きの番号でないか、後ろが「は・の」なので分けない。
  *  「(1) …か、(2) …か、を答えよ」のように1つの文に入った番号は、途中で切ると文が崩れるので、段落ごと分けない */
 export type AskRow = { no?: string; text: string };
-export function askRows(line: string): { lead: string; rows: AskRow[] } | null {
+export function askRows(line: string): { lead: string; rows: AskRow[]; from: number; to: number } | null {
   const cuts: { at: number; n: number; also: boolean }[] = [];
   const re = /(^|。」?\s*)(また、)?\((\d{1,2})\)\s+(?![はの])/g;
   for (let m = re.exec(line); m; m = re.exec(line)) {
@@ -1116,7 +1116,7 @@ export function askRows(line: string): { lead: string; rows: AskRow[] } | null {
     if ((text.split("**").length - 1) % 2 || (text.split("$").length - 1) % 2) return null; // 太字・式の途中
     rows.push(c.also ? { text } : { no, text });
   }
-  return { lead, rows };
+  return { lead, rows, from: first.n, to: cuts[cuts.length - 1]!.n };
 }
 
 function Md({ text }: { text: string }) {
@@ -1170,13 +1170,16 @@ function Md({ text }: { text: string }) {
     if (ask) {
       const at = i++;
       const rows = ask.rows;
-      // 1問ずつ段落に分けて書いた章も、1つの並びにする（同じものは同じ見た目：原則 4）
+      let to = ask.to;
+      // 1問ずつ段落に分けて書いた章も、1つの並びにする（同じものは同じ見た目：原則 4）。番号が続くときだけ：例題の問い (1)〜(3) の
+      // 次の段落で答えが (1) から始まるとき（5.5）は別の並びにし、段落の間を空ける（つなげると、どこから答えか分からない）
       for (;;) {
         let j = i;
         while (j < lines.length && !lines[j]!.trim()) j++;
         const next = j < lines.length ? askRows(lines[j]!) : null;
-        if (!next || next.lead) break;
+        if (!next || next.lead || next.from !== to + 1) break;
         rows.push(...next.rows);
+        to = next.to;
         i = j + 1;
       }
       if (ask.lead)

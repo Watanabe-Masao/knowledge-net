@@ -1923,3 +1923,31 @@ test("教科書：問い・答えの題・開いた答えの左がそろい、�
     await page.getByTestId("book-chapter-CH-07").evaluate((e) => e.scrollWidth - e.clientWidth),
   ).toBeLessThanOrEqual(0);
 });
+
+// 確かめる対象：例題の問い (1)〜(3) と答え (1)〜(3) が続く段落（5.5）で、問いと答えが別の並びになり、小問の間より広く空く。
+// 想定する故障：番号が (1) に戻ったのに1つの並びにつなぎ、どこから答えか分からなくなる（PR 512 の独立の確かめで見つかった）。逆に、
+//   1問ずつ段落に分けた章（1.1 の問い）が、番号の続きなのに別々の並びになる。
+// 見つけ方：並びの数と番号、並びの間と小問の間の実際の空き。
+// 検出の確かめ（2026-12-29）：番号の続きを見る条件（next.from）を外すと、5.5 の並びの数で落ちることを見た
+test("教科書：小問の番号が (1) に戻ったら、別の並びとして段落の間を空ける", async ({ page }) => {
+  await serve(page, withStatus({ "CH-01": "published", "CH-05": "published" }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`./?${SRC}&b=CH-05&bs=s-coding`);
+  const lists = page.getByTestId("book-s-coding").getByTestId("book-box-example").getByTestId("book-asks");
+  await expect(lists).toHaveCount(2);
+  const nos = (l: Locator) => l.locator("p").evaluateAll((ps) => ps.map((p) => p.textContent!.slice(0, 3)));
+  expect(await nos(lists.nth(0))).toEqual(["(1)", "(2)", "(3)"]);
+  expect(await nos(lists.nth(1))).toEqual(["(1)", "(2)", "(3)"]);
+  const box = async (l: Locator) => (await l.boundingBox())!;
+  const [q, a, r1, r2] = [
+    await box(lists.nth(0)),
+    await box(lists.nth(1)),
+    await box(lists.nth(0).locator("p").nth(0)),
+    await box(lists.nth(0).locator("p").nth(1)),
+  ];
+  expect(a.y - (q.y + q.height)).toBeGreaterThanOrEqual(2 * (r2.y - (r1.y + r1.height)));
+  await page.goto(`./?${SRC}&b=CH-01&bs=s-word`);
+  const one = page.getByTestId("book-s-word").getByTestId("book-box-check").getByTestId("book-asks");
+  await expect(one).toHaveCount(1);
+  expect(await nos(one)).toEqual(["(1)", "(2)", "(3)"]);
+});

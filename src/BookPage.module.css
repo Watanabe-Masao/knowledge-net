@@ -152,7 +152,7 @@
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   display: grid;
-  gap: 8px;
+  gap: var(--sp-3); /* 囲みの中も、段落の間は本文と同じ（前は 8px で、小問の間 4px と見分けにくかった） */
 }
 .box_task,
 .box_key,
@@ -161,7 +161,7 @@
   box-shadow: 0 0 0 1px var(--accent-line);
 }
 .boxHead {
-  margin: 0;
+  margin: 0 0 -4px; /* 見出しは、すぐ下の文に寄せる（間は 8px のまま） */
   font-size: var(--fs-tag);
   font-weight: 600;
   color: var(--accent);
