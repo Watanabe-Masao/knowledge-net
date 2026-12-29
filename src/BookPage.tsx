@@ -149,6 +149,10 @@ const POS = "kn:book-pos";
 type Pos = { ch: string; sec: string; off: number; k?: string; open?: string[]; live?: boolean };
 /** 今の履歴の項目の印（App が積むときに付ける。共有の URL で直接開いた項目には、章を開いたときに付ける） */
 const entryKey = (): string | undefined => (history.state as { k?: string } | null)?.k;
+/** 今の履歴の項目が、この章のものか。本文の参照や目次から章を開いた直後は、App がまだ履歴に積んでいないので、押した元の項目
+ *  （別の章・目次）のまま。その印で位置を残す・読むと、同じ元からもう一度この章の別の節を開いたとき、押した節でなく前に読んだ所へ
+ *  送った（第11章で 7.2 を押して戻り、7.7 を押すと 7.2 に着いた。渡辺さん 2026-12-29 の録画） */
+const onOwnEntry = (ch: string) => new URLSearchParams(location.search).get("b") === ch;
 /** 残した位置は履歴の項目ごとに1つ（章と、項目の印 k の組）。前は1つの欄だけで、別の章を開いた時点で消し、別の章から
  *  寄り道すると上書きして、戻ると開いていた答えと読む位置が消えた（stats2-course の issue 817 の G7-01）。章ごとの欄にすると、
  *  同じ章を目次から開き直したときに前の項目の位置を消してしまうので、項目ごとにする（G7 の審査の提案） */
@@ -180,6 +184,7 @@ const savePos = (v: Pos) => {
 };
 /** 今の履歴の項目で、この章に残した位置 */
 const loadPos = (ch: string): Pos | null => {
+  if (!onOwnEntry(ch)) return null; // これから積む新しい項目：戻ってきたのではないので、押した節へ
   const all = readAll();
   // 印を覚える前に離れたとき（開いた直後）は印なしで残っている。そのときは URL の節で照らす（下の back）
   return all[posKey(ch, entryKey())] ?? all[posKey(ch, undefined)] ?? null;
@@ -431,9 +436,12 @@ function Chapter({
       if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2 && ch.sections?.length)
         id = ch.sections[ch.sections.length - 1]!.id;
       // 読んでいる所（今の節の見出しから何 px 下か）を覚えておく。本文を離れるときに残す（下の、離れるときの共通の入口）
-      const el = id ? document.getElementById(`book-${id}`) : null;
+      // 章の頭（最初の節の見出しがまだ帯まで来ていない）では、最初の節の見出しから何 px 上か（負の数）で覚える。覚えないと、最初の
+      // 画面に見えている参照を押して戻ったとき、章の一番上（前の移りの行き先が残っていればそこ）へ動いた（stats2-course の issue 1042）
+      const at = id ?? ch.sections?.[0]?.id;
+      const el = at ? document.getElementById(`book-${at}`) : null;
       here.current =
-        id && el ? { sec: id, off: box.getBoundingClientRect().top - el.getBoundingClientRect().top } : null;
+        at && el ? { sec: at, off: box.getBoundingClientRect().top - el.getBoundingClientRect().top } : null;
       saveLiveRef.current();
       // 開いた最初は必ず知らせる（前に読んだ章の節が帯に残らない。録画 2026-12-06：8.11 から目次へ戻り、章を開き直すと頭なのに帯が 8.11 のままだった）
       if (first || id !== activeRef.current) {
@@ -505,7 +513,7 @@ function Chapter({
     const h = here.current;
     if (!h || !art.current) return;
     openRef.current = openOf(art.current); // 画面から読んだ一覧を、離れるときに残す一覧にもする（出どころを1つに。G7R2-01）
-    const k = myKey.current ?? entryKey();
+    const k = myKey.current ?? (onOwnEntry(ch.id) ? entryKey() : undefined);
     if (!k) wroteBare.current = true;
     savePos({ ch: ch.id, sec: h.sec, off: h.off, k, open: openRef.current, live: true });
   };
