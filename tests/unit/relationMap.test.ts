@@ -35,11 +35,16 @@ const net = (edit?: (d: { relations: unknown[] }) => void) => {
   return r.net;
 };
 
+// 「分布のしくみ」の語の数。5語に、教材が足す〈同時分布〉（stats2-course issue 1033）が見本にあれば1つ増える。
+// 教材の PR は、公開前のデータを見本に入れてこのテストを走らせるので、足す前と後の両方で通るようにする。
+// 〈同時分布〉の入った見本に替えたら、6 に固定して外す
+const SHIKUMI = (sampleV2() as { concepts: { id: string }[] }).concepts.some((c) => c.id === T("joint")) ? 6 : 5;
+
 describe("まとまりの関係図", () => {
-  it("確率分布：4つのまとまりに15語、たたむ語と共通の基礎の語を分ける", () => {
+  it("確率分布：4つのまとまりに分け、たたむ語と共通の基礎の語を分ける", () => {
     const m = categoryMap(net(), "確率分布");
     expect(m.groups.map((g) => [g.name, g.terms.length])).toEqual([
-      ["分布のしくみ", 5],
+      ["分布のしくみ", SHIKUMI],
       ["くり返して数える", 3],
       ["待つ・まれに起こる", 3],
       ["連続の分布", 4],
@@ -94,7 +99,7 @@ describe("まとまりの関係図", () => {
   // 検出の確かめ（2026-11-06）：となりの語を結ぶ線の終わりを 6px 右へずらすと、縁の確かめで落ちることを見た
   it("キャンバス：線は語の縁から縁へ、縦と横だけ。同じ2語は1本、前提・材料は線にしない", () => {
     const L = layoutCategory(net(), "確率分布");
-    expect(L.groups.map((g) => g.terms.length)).toEqual([5, 3, 3, 4]);
+    expect(L.groups.map((g) => g.terms.length)).toEqual([SHIKUMI, 3, 3, 4]);
     const box = new Map(L.terms.map((t) => [t.id, t]));
     const onBorder = (p: { x: number; y: number }, id: string) => {
       const b = box.get(id)!;
