@@ -69,7 +69,7 @@ test("正規分布の確かめる：端は入れ替わらず確率は 100% 以�
   await expect(page.getByTestId("q-chip-a")).toBeVisible();
   await expect(page.getByTestId("q-chip-b")).toHaveCount(0);
   // 向きの切り替えは図と同じ箱の中（式の作業台にも同じ名前の「外側」があるので、図の親に絞る）
-  await scene.locator("xpath=..").getByRole("radio", { name: "外側", exact: true }).click();
+  await page.getByTestId("explore").getByRole("radio", { name: "外側", exact: true }).click();
   await page.getByTestId("q-chip-b").click();
   // b のつまみは a（120）より下に動かない（前は μ−4.5σ まで下げられ、b＜a で外側が 100% を超えた）
   await expect(page.getByTestId("scene-b")).toHaveAttribute("min", "120");

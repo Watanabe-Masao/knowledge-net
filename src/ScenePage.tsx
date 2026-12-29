@@ -31,6 +31,11 @@ export function ScenePage({
   // （教科書の触るは履歴を積まず、ブラウザの戻るで教科書ごと閉じた。関係のカードの解説・触るも同じだった。stats2-course の issue 850）ので、
   // ページの部品が持つ。開く側の状態で閉じたとき（解説の「やめる」など）は、外れるときに積んだ1つを戻す（useLayerHistory）
   const close = useLayerHistory(true, onClose);
+  const lead = purpose && (
+    <p className={s.purpose} data-testid="media-purpose">
+      {purpose}
+    </p>
+  );
   return createPortal(
     <section className={`${s.page} ${s.mediaPage}`} data-testid={testid} data-native="" role="region" aria-label={name}>
       <div className={s.pageHead} data-bar>
@@ -43,14 +48,16 @@ export function ScenePage({
           <span>{name}</span>
         </div>
       </div>
-      <div className={s.pageBody}>
-        {purpose && (
-          <p className={s.purpose} data-testid="media-purpose">
-            {purpose}
-          </p>
+      <div className={s.sceneBody}>
+        {kind === "tour" ? (
+          <Tour play={play} onDone={onClose} lead={lead}>
+            {children}
+          </Tour>
+        ) : (
+          <Explore play={play} lead={lead}>
+            {children}
+          </Explore>
         )}
-        {kind === "tour" ? <Tour play={play} onDone={onClose} /> : <Explore play={play} />}
-        {children}
       </div>
     </section>,
     document.body,

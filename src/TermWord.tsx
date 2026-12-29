@@ -36,7 +36,7 @@ export const peekHintSeen = () => {
   }
 };
 // 長押しを使ったら、次に章を開いたときから案内を出さない。今の案内はその場では消さない
-// （消すと本文が上にずれ、浮かべたカードと語が離れる。Safari には送りの位置の補正がない）
+// （消すと本文が上にずれ、浮かべたカードと語が離れる。送りの位置の補正は、Safari では 27.0 から）
 const markHintSeen = (now = false) => {
   try {
     localStorage.setItem(HINT, "1");

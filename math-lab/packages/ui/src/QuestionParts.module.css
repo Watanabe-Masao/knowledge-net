@@ -325,11 +325,11 @@
 }
 .fieldRow {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
   align-items: center;
   gap: 6px;
 }
-/* − ＋：見た目は 32px（つまみと同じ高さ）、押せる範囲は前後に広げて 44px */
+/* − ＋：44px。列も同じ幅にする（列が 32px だったので、＋ が右の余白へ 12px 出て、− はつまみの端に重なっていた。stats2-course の issue 1075） */
 .stepBtn {
   all: unset;
   position: relative;

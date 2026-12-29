@@ -66,10 +66,90 @@
   box-shadow: inset 0 0 0 2px var(--accent);
   background: var(--accent-soft);
 }
+/* 数の札は、値で長さの変わる図より先に出す（図が伸び縮みしても札が動かない。stats2-course の issue 1075） */
+.scene[data-long] .stats {
+  order: -1;
+}
 .tour,
-.explore {
+.explore,
+.flow {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
+  align-content: start;
+}
+/* 全画面のページ（src/ScenePage.tsx が scene-page の入れ物を作る）の中の分け方。stats2-course の issue 1075。
+   解説：前へ・次へを下に固定し、送るのは上の文と図だけ */
+@container scene-page (min-height: 0px) {
+  /* 札は、字が2行に折り返しても同じ高さにする（値の桁が増えて折り返すと、上のつまみが 3px 動いた） */
+  .explore .foot [data-dock="chips"] button {
+    min-height: 48px;
+  }
+  .tour {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .tour .mid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--sp-4) var(--sp-4);
+  }
+  .tour .foot,
+  .explore .foot {
+    flex: none;
+    padding: 10px var(--sp-4) calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--raised);
+    border-top: 1px solid var(--line);
+    box-shadow: var(--shadow-raised);
+  }
+}
+/* 触る・高さがあるとき：上の切り替えと下の札・つまみは固定し、送るのは真ん中だけ。境目は、つまみを開いても図の場所が 240px ほど残る高さ。
+   入れ物の高さは中身で変わらないので、つまみの開け閉めでは切り替わらない */
+@container scene-page (min-height: 440px) {
+  .explore {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .explore .top {
+    flex: none;
+    padding: 0 var(--sp-4) var(--sp-2);
+  }
+  .explore .mid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--sp-4) var(--sp-4);
+  }
+  .explore .foot {
+    order: 1;
+  }
+}
+/* 触る・低い画面（Notion の埋め込みなど）：固定すると図の場所が残らないので、1本で送る。操作は図より前に置き、つまみは札の下に開く
+   （図が伸び縮みしても、開け閉めしても、押している物が動かない） */
+@container scene-page (max-height: 439.98px) {
+  .explore {
+    height: 100%;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
+  }
+  .explore .foot {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .explore .foot [data-dock="ctl"] {
+    order: 1;
+  }
 }
 .tourHead {
   display: flex;
