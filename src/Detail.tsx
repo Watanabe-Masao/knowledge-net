@@ -11,7 +11,7 @@ import Conditions, { conditionCount } from "./Conditions";
 import Claims from "./Claims";
 import { chartSvg } from "./conceptChart";
 import { useGlance, Words } from "./Glance";
-import { HandsPage } from "./HandsPage";
+import { HANDS_LEAD, HandsPage } from "./HandsPage";
 import { ConceptLabs, labsFor } from "./Shell";
 import {
   kindOf,
@@ -412,7 +412,12 @@ export default function Detail({
           <span className={st.lab}>体験学習</span>
           {hands.map((h) => (
             <div key={h.data.id} className={st.handsRow}>
-              <p className={st.note}>{subText(h.data.task)}</p>
+              <b>{h.data.title}</b>
+              <p className={st.note}>
+                {HANDS_LEAD}
+                <br />
+                {subText(h.data.task)}
+              </p>
               <Button onClick={() => setHandsOpen(h)}>動かして確かめる</Button>
             </div>
           ))}

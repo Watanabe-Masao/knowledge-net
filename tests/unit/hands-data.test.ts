@@ -34,9 +34,9 @@ it("教材の体験学習は、どれも最後まで進める", () => {
             );
       states = states.flatMap((s) => vs.map((v) => ({ ...s, [k.key]: v })));
     }
-    const vals = states.map((s) => sc!.values(set, s, first));
+    const vals = states.map((s) => sc!.values(set, s, first, [first, s]));
     fill(d.read, vals[0]!);
-    const start = sc!.values(set, first, first);
+    const start = sc!.values(set, first, first, [first]);
     expect(meets(d.steps[0]!.when, start), `${d.id}：1つ目の手順が、動かす前から済んでいる`).toBe(false);
     for (const s of d.steps) {
       const hit = vals.filter((v) => meets(s.when, v));

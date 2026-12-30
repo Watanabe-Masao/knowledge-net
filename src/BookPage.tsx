@@ -27,7 +27,7 @@ import {
   type HandsData,
   type ScenePlay,
 } from "@math-lab/ui";
-import { HandsPage } from "./HandsPage";
+import { HANDS_LEAD, HandsPage } from "./HandsPage";
 import { ScenePage } from "./ScenePage";
 import type { Book, BookBlock, BookChapter, Network } from "./data";
 import { Icon } from "./Shell";
@@ -1090,6 +1090,8 @@ function HandsCard({ data }: { data: HandsData }) {
         体験学習（なくても読める）
       </p>
       <p className={st.labTask}>
+        {HANDS_LEAD}
+        <br />
         <Inline text={data.task} />
       </p>
       <button type="button" className={st.quiet} onClick={() => setOpen(true)}>

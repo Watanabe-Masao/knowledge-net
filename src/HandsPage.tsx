@@ -7,6 +7,9 @@ import { Hands } from "./lazyParts";
 import s from "./Relation.module.css";
 import { useLayerHistory } from "./useLayerHistory";
 
+/** 体験学習の入口の1文。どの体験でも同じ（渡辺さん 2026-12-30「この一文から入るとよりいいかもしれません」） */
+export const HANDS_LEAD = "こういう例から考えてみる。";
+
 export type HandsLink = { label: string; go: () => void };
 
 export function HandsPage({ data, links, onClose }: { data: HandsData; links: HandsLink[]; onClose: () => void }) {
@@ -24,10 +27,10 @@ export function HandsPage({ data, links, onClose }: { data: HandsData; links: Ha
         </button>
         <div className={s.pageTitle}>
           <b>{data.title}</b>
-          <span>体験学習</span>
+          <span>体験学習：{data.form}</span>
         </div>
       </div>
-      <div className={s.handsBody}>
+      <div className={s.handsBody} data-hands-scroll>
         <Hands data={data}>
           {links.map((l) => (
             <Button key={l.label} variant="link" onClick={() => leave(l.go)}>

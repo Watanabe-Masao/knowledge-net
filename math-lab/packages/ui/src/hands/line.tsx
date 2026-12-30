@@ -1,7 +1,7 @@
 // 場面 line：平均の点を軸に線を回し、縦のずれの2乗（正方形の面積）の合計を小さくする（教科書 第13章 13.2。stats2-course の issue 1085）
 import { turnedLine } from "@math-lab/engine";
 import s from "./Hands.module.css";
-import type { Scene } from "./types";
+import type { Scene, State } from "./types";
 
 type Set = { x: number[]; y: number[]; m: number; min: number; max: number; step: number; xlab: string; ylab: string };
 const f = (v: number, d = 2) => String(Number(v.toFixed(d))).replace("-", "−");
@@ -19,6 +19,10 @@ const axis = (v: number[], pad: number) => {
 };
 const at = (set: Set, m: number) => turnedLine(set.x, set.y, m);
 
+/** 試した中で、合計がいちばん小さい線 */
+const lowest = (set: Set, tried: State[]) =>
+  tried.map((t) => at(set, Number(t.m))).reduce((p, q) => (q.sum < p.sum - 1e-9 ? q : p));
+
 const W = 360,
   H = 172,
   L = 34,
@@ -33,14 +37,19 @@ export const line: Scene<Set> = {
   knobs: (set) => [
     { key: "m", label: "線の傾き", kind: "range", min: set.min, max: set.max, step: set.step, show: (v) => f(v) },
   ],
-  values(set, state, first) {
+  values(set, state, first, tried) {
     const n = at(set, Number(state.m)),
       a = at(set, Number(first.m));
-    const side = Math.abs(n.m - n.best) < 1e-9 ? "ちょうど" : n.m > n.best ? "通り越した" : "手前";
+    // はじめの傾きから見て、いちばん合う傾きの手前か、通り越したか（どちら側から始めても同じ言葉になる）
+    const side =
+      Math.abs(n.m - n.best) < 1e-9 ? "ちょうど" : (n.m - n.best) * (a.m - n.best) < 0 ? "通り越した" : "手前";
+    const low = lowest(set, [...tried, state]);
     return {
       m: { v: n.m, s: f(n.m) },
       sum: { v: n.sum, s: f(n.sum) },
       first: { v: a.sum, s: f(a.sum) },
+      low: { v: low.sum, s: f(low.sum) },
+      lowM: { v: low.m, s: f(low.m) },
       hit: { v: n.hit, s: n.hit ? `${n.hit}つ` : "なし" },
       side: { v: side, s: side },
     };
@@ -62,6 +71,7 @@ export const line: Scene<Set> = {
     const top = Math.max(at(set, set.min).sum, at(set, set.max).sum);
     const vx = (m: number) => L + ((m - set.min) / (set.max - set.min)) * (W - L - R);
     const vy = (v: number) => VH - 16 - (v / top) * (VH - 26);
+    const low = lowest(set, [...tried, state]);
     const seen = [...new Map(tried.map((t) => [Number(t.m), at(set, Number(t.m)).sum])).entries()];
     return (
       <>
@@ -117,12 +127,12 @@ export const line: Scene<Set> = {
             <line {...seg(n)} className={s.line} />
           </g>
           {set.x.map((v, i) => (
-            <circle key={i} cx={px(v)} cy={py(set.y[i]!)} r={4.5} className={s.dot} />
+            <circle key={i} cx={px(v)} cy={py(set.y[i]!)} r={3.5} className={s.dot} />
           ))}
           <circle cx={px(n.mx)} cy={py(n.my)} r={6} className={s.pivot} />
         </svg>
         <p className={s.legend}>
-          <span>○＝平均の点（線の軸）</span>
+          <span>○＝平均の点（いちばん合う線は必ず通る）</span>
           <span>□＝縦のずれの2乗</span>
           <span>点線＝はじめ</span>
         </p>
@@ -139,12 +149,16 @@ export const line: Scene<Set> = {
             </text>
           ))}
           <text x={2} y={10}>
-            試した傾き（横）と、□の面積の合計（縦）
+            傾き（横）と□の合計（縦）
+          </text>
+          <text x={W - R} y={10} textAnchor="end">
+            ●今　◎試した中の最小
           </text>
           {seen.map(([m, v]) => (
             <circle key={m} cx={vx(m)} cy={vy(v)} r={3} className={s.trail} />
           ))}
-          <circle cx={vx(n.m)} cy={vy(n.sum)} r={5} className={s.here} />
+          <circle cx={vx(low.m)} cy={vy(low.sum)} r={7} className={s.low} />
+          <circle cx={vx(n.m)} cy={vy(n.sum)} r={4} className={s.here} />
         </svg>
       </>
     );

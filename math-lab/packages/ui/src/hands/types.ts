@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 
 export type Op = "=" | "<" | "<=" | ">" | ">=";
 export type When = [name: string, op: Op, value: string | number][];
+export type HandsForm = "予想して確かめる" | "動かして気づく" | "並べて比べる" | "作って理解する" | "判断して使う";
 export type HandsStep = { do: string; when: When; rec: string };
 
 export type HandsData = {
@@ -14,15 +15,22 @@ export type HandsData = {
   /** 場面の部品の名前（scenes.ts） */
   scene: string;
   set: Record<string, unknown>;
+  /** 学び方の形（画面の題の下に出す） */
+  form: HandsForm;
   task: string;
-  ask: string;
-  options: string[];
+  /** 予想の問いと選び肢。予想が気づきを助ける場面だけに置く（必須にしない。渡辺さん 2026-12-30） */
+  ask?: string;
+  options?: string[];
   steps: HandsStep[];
   /** 図の下に出す数（{名前} に場面の数が入る。**…** は今の値） */
   read: string;
-  /** 予想の答え（済んだあとに、予想と並べて出す） */
-  answer: string;
+  /** 予想の答え（ask があるときだけ。済んだあとに、予想と並べて出す） */
+  answer?: string;
   gist: string;
+  /** 説明できるか：別のデータの問いと、答えの例。手順が済んだこと（操作）とは分け、点も記録も付けない */
+  check: { ask: string; answer: string };
+  /** 予想するまで、数と図の答えを伏せる（開いた時の数で、予想の答えが分かる場面だけ） */
+  wait?: boolean;
 };
 
 export type State = Record<string, number | string>;
@@ -38,11 +46,14 @@ export type ViewProps<S> = {
   first: State;
   /** 指を離した所の並び（自分が試した跡） */
   tried: State[];
+  /** 予想の前で、答えの分かる数を伏せるとき true（wait の体験だけ） */
+  veil: boolean;
 };
 export type Scene<S = never> = {
   init: (set: S) => State;
   knobs: (set: S) => Knob[];
-  values: (set: S, state: State, first: State) => Values;
+  /** tried は指を離した所の並び（「試した中でいちばん小さい」のような数に使う） */
+  values: (set: S, state: State, first: State, tried: State[]) => Values;
   View: ComponentType<ViewProps<S>>;
 };
 

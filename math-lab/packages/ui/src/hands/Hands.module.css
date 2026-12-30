@@ -59,6 +59,11 @@
 .here {
   fill: var(--data-hi);
 }
+.low {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -66,11 +71,10 @@
   font-size: var(--fs-tag);
   color: var(--ink-3);
 }
+/* 1行を1段に固定し、折らない（けた数が変わって折れると、下のつまみが動く） */
 .read {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--sp-4);
+  display: grid;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .read b {
@@ -218,4 +222,30 @@
 }
 .answer {
   font-weight: 600;
+}
+.check {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--surface-2);
+}
+.check summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* 図は幅に合わせて縮むので、細い画面では字を大きくして、実寸11pxを守る（画面の原則 6） */
+@media (max-width: 379px) {
+  .svg text {
+    font-size: 13px;
+  }
+}
+@media (max-width: 339px) {
+  .svg text {
+    font-size: 14px;
+  }
 }

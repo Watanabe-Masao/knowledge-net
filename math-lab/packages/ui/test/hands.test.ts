@@ -33,14 +33,23 @@ describe("体験学習", () => {
     const sc = SCENES.line!;
     const first = sc.init(set as never);
     const go = (p: ReturnType<typeof start>, m: number) =>
-      settle({ steps }, p, { m }, sc.values(set as never, { m }, first));
-    let p = start({ steps }, first);
+      settle({ steps }, p, { m }, sc.values(set as never, { m }, first, [...p.tried, { m }]));
+    let p = start({ steps, ask: "？" }, first);
+    expect(nowAt(start({ steps }, first))).toBe(1); // 予想を置かない体験は、手順の1番から
     p = go(p, 1.4);
-    expect([p.pick, nowAt(p)]).toEqual(["", 1]);
+    expect([p.pick, nowAt(p)]).toEqual([null, 0]); // まだ済んでいないので、予想も選べるまま
     p = go(p, 1.6);
+    expect(p.pick).toBe("");
     expect(p.recs[0]).toBe("1.6で5.2");
     p = go(p, 1.4);
     expect(p.recs[1]).toBe("1.4で3.6");
     expect(nowAt(p)).toBe(3);
+  });
+
+  // 確かめる対象：今の線と、試した中の最小の線を別の数で出す。想定する故障：最小を通り越したあと、今の傾き1.5を最小と読む（渡辺さん 2026-12-30）
+  it("今の線と、試した中でいちばん小さい線は別", () => {
+    const sc = SCENES.line!;
+    const v = sc.values(set as never, { m: 1.5 }, { m: 1 }, [{ m: 1 }, { m: 1.4 }]);
+    expect([v.m!.s, v.sum!.s, v.lowM!.s, v.low!.s]).toEqual(["1.5", "4", "1.4", "3.6"]);
   });
 });

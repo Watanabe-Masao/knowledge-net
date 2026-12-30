@@ -1,11 +1,11 @@
-// 体験学習（ハンズオン）の枠（stats2-course の issue 1085。渡辺さん 2026-12-30）：予想する → 動かす → つまり。
+// 体験学習（ハンズオン）の枠（stats2-course の issue 1085。渡辺さん 2026-12-30）：（予想する →）動かす → つまり。予想は、気づきを助ける場面だけに置く。
 // どの場面でも同じ並び・同じ手触り。場面の部品（図・つまみ・数）だけが替わる。教科書と概念のページの両方から、この部品1つを開く（画面の原則 4）
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "../Button";
 import { haptic, reduced } from "../motion";
 import { subText } from "../subText";
 import s from "./Hands.module.css";
-import { fill, nowAt, settle, start, type Progress } from "./logic";
+import { fill, nowAt, settle, start, veiled, type Progress } from "./logic";
 import { SCENES } from "./scenes";
 import type { HandsData, Knob, State } from "./types";
 
@@ -24,8 +24,9 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
     kept.set(data.id, next);
     setAll(next);
   };
-  const vals = scene.values(set, state, first);
+  const vals = scene.values(set, state, first, p.tried);
   const now = nowAt(p);
+  const veil = !!data.wait && p.pick === null;
   const n = data.steps.length;
   const done = now === n + 1;
   const end = useRef<HTMLElement>(null);
@@ -35,12 +36,12 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
   const move = (k: string, v: number | string) => {
     const next = { ...state, [k]: v };
     live.current = next;
-    put({ state: next, p: p.pick === null ? { ...p, pick: "" } : p });
+    put({ state: next, p });
   };
   /** 指を離した所で見る（引いている途中に通った値では、手順を済みにしない） */
   const judge = (st: State = live.current) => {
     if (st === p.tried.at(-1)) return;
-    const q = settle(data, p, st, scene.values(set, st, first));
+    const q = settle(data, p, st, scene.values(set, st, first, [...p.tried, st]));
     if (nowAt(q) !== now) haptic();
     put({ state: st, p: q });
   };
@@ -49,15 +50,18 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
     judge({ ...state, [k]: v });
   };
 
-  const text = (i: number) => (i === 0 ? data.ask : data.steps[i - 1]!.do);
+  const text = (i: number) => (i === 0 ? (data.ask ?? "") : data.steps[i - 1]!.do);
+  /** 予想を置かない体験では、手順を1番から数える */
+  const from = data.ask ? 0 : 1;
+  const no = (i: number) => i + 1 - from;
   return (
     <div className={s.hands} data-testid="hands" data-now={now}>
       <p className={s.task}>{subText(data.task)}</p>
       <figure className={s.fig}>
-        <scene.View set={set} state={state} first={first} tried={p.tried} />
+        <scene.View set={set} state={state} first={first} tried={p.tried} veil={veil} />
       </figure>
       <p className={s.read} data-testid="hands-read">
-        {fill(data.read, vals)
+        {fill(data.read, veil ? veiled(vals) : vals)
           .split("\n")
           .map((l, i) => (
             <span key={i}>{bold(l)}</span>
@@ -65,17 +69,17 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
       </p>
       {/* 今の手順。全部を同じ所に重ねて置き、いちばん高い手順の分の場所をとる（替わっても、下のつまみが動かない） */}
       <div className={s.now} aria-live="polite" data-testid="hands-now">
-        {Array.from({ length: n + 2 }, (_, i) => (
+        {Array.from({ length: n + 2 - from }, (_, j) => j + from).map((i) => (
           <div key={i} className={s.nowItem} data-on={i === now || undefined} aria-hidden={i !== now}>
             {i <= n ? (
               <>
-                <span className={s.no}>{i + 1}</span>
+                <span className={s.no}>{no(i)}</span>
                 <div>
                   {i === 0 && <span className={s.kind}>予想する</span>}
                   <span>{subText(text(i))}</span>
                   {i === 0 && (
                     <div className={s.options}>
-                      {data.options.map((o) => (
+                      {data.options?.map((o) => (
                         <button
                           key={o}
                           type="button"
@@ -104,17 +108,17 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
           </div>
         ))}
       </div>
-      <div className={s.knobs}>
+      <div className={s.knobs} data-testid="hands-knobs">
         {scene.knobs(set).map((k) => (
           <KnobRow key={k.key} k={k} v={state[k.key]!} onMove={move} onJudge={() => judge()} onPress={press} />
         ))}
       </div>
       <ol className={s.list} data-testid="hands-list">
-        {Array.from({ length: n + 1 }, (_, i) => {
+        {Array.from({ length: n + 1 - from }, (_, j) => j + from).map((i) => {
           const rec = i === 0 ? p.pick : p.recs[i - 1];
           return (
             <li key={i} aria-current={i === now ? "step" : undefined} data-done={rec ? "" : undefined}>
-              <span className={s.no}>{rec ? "✓" : i + 1}</span>
+              <span className={s.no}>{rec ? "✓" : no(i)}</span>
               <span>{subText(text(i))}</span>
               {rec && <b>{i === 0 ? `予想：${rec}` : rec}</b>}
               {i === 0 && rec === "" && <span className={s.skip}>予想せずに動かした</span>}
@@ -126,18 +130,31 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
         <b className={s.gistHead}>つまり</b>
         {done ? (
           <>
-            <p className={s.answer}>
-              {p.pick ? `予想は「${p.pick}」。` : ""}
-              {subText(data.answer)}
-            </p>
+            {data.answer && (
+              <p className={s.answer}>
+                {p.pick ? `予想は「${p.pick}」。` : ""}
+                {subText(data.answer)}
+              </p>
+            )}
             <p>{subText(data.gist)}</p>
           </>
         ) : (
           <p className={s.skip}>手順が済むと、ここに分かったことが出る。</p>
         )}
       </section>
+      {/* 手順が済んだこと（操作）と、説明できること（理解）は別。別のデータで自分の言葉にしてから、答えの例と比べる。判定も記録もしない */}
+      {done && (
+        <section className={s.check} data-testid="hands-check">
+          <b>説明できるか、別のデータで確かめる</b>
+          <p>{subText(data.check.ask)}</p>
+          <details>
+            <summary>自分の言葉で答えてから、答えの例を開く</summary>
+            <p>{subText(data.check.answer)}</p>
+          </details>
+        </section>
+      )}
       {children}
-      {(p.pick !== null || p.tried.length > 1) && (
+      {(!!p.pick || p.tried.length > 1) && (
         <Button
           variant="quiet"
           onClick={() => {
@@ -203,6 +220,7 @@ function KnobRow({
           aria-label={k.label}
           onChange={(e) => onMove(k.key, Number(e.target.value))}
           onPointerUp={onJudge}
+          onPointerCancel={onJudge}
           onKeyUp={onJudge}
           onBlur={onJudge}
         />

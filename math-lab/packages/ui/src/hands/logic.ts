@@ -2,15 +2,15 @@
 import type { HandsData, State, Values, When } from "./types";
 
 export type Progress = {
-  /** 予想。まだなら null、予想せずに動かしたら "" */
+  /** 予想。まだなら null（動かしても、1つ目の手順が済むまでは選べる）、予想せずに済ませたか、予想を置かない体験なら "" */
   pick: string | null;
   /** 手順ごとの、済んだときに分かった数。まだなら null */
   recs: (string | null)[];
   tried: State[];
 };
 
-export const start = (d: Pick<HandsData, "steps">, first: State): Progress => ({
-  pick: null,
+export const start = (d: Pick<HandsData, "steps" | "ask">, first: State): Progress => ({
+  pick: d.ask ? null : "",
   recs: d.steps.map(() => null),
   tried: [first],
 });
@@ -29,6 +29,10 @@ export function meets(when: When, vals: Values): boolean {
   });
 }
 
+/** 予想の前は、数を「？」にする（wait） */
+export const veiled = (vals: Values): Values =>
+  Object.fromEntries(Object.entries(vals).map(([k, x]) => [k, { ...x, s: "？" }]));
+
 export const fill = (text: string, vals: Values): string =>
   text.replace(/\{([^{}]+)\}/g, (_, k: string) => {
     const v = vals[k];
@@ -41,7 +45,7 @@ export function settle(d: Pick<HandsData, "steps">, p: Progress, state: State, v
   const now = p.recs.indexOf(null);
   const done = now >= 0 && meets(d.steps[now]!.when, vals);
   return {
-    pick: p.pick ?? "",
+    pick: done ? (p.pick ?? "") : p.pick,
     recs: done ? p.recs.map((r, i) => (i === now ? fill(d.steps[now]!.rec, vals) : r)) : p.recs,
     tried: [...p.tried, state],
   };

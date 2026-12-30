@@ -1973,8 +1973,7 @@ const HANDS = {
     ylab: "アイス（個）",
   },
   task: "気温からアイスの売れる数を見込む線がほしい。5日の点に、いちばん合う線を探す。",
-  ask: "いちばん合う線は、点をいくつ通る？",
-  options: ["なし", "1つ", "3つ", "5つ"],
+  form: "動かして気づく",
   steps: [
     {
       do: "傾きを上げ、□の合計がいちばん小さい所を通り越す",
@@ -1983,9 +1982,9 @@ const HANDS = {
     },
     { do: "□の合計がいちばん小さくなる傾きまで戻す", when: [["side", "=", "ちょうど"]], rec: "傾き{m}で、合計{sum}" },
   ],
-  read: "□の合計 **{sum}**\n線が通る点 **{hit}**",
-  answer: "いちばん合う線が通る点は、1つもなかった。",
-  gist: "はじめ10だった合計は、傾きを上げると減り、上げすぎるとまた増えた。いちばん小さい所の線は、どの日の点も通らない。いちばん合う線を決めたのは、通る点の数ではなく、5日全体のずれの小ささだった。",
+  read: "今（傾き{m}） □の合計 **{sum}**\n試した中の最小（傾き{lowM}） **{low}**",
+  check: { ask: "別の4日ではどうか。", answer: "合計で選ぶ。" },
+  gist: "はじめ10だった合計は、傾きを上げると減り、上げすぎるとまた増えた。いちばん小さい所の線は、どの日の点も通らない。いちばん合う線を決めたのは、通る点の数ではなく、縦のずれの2乗の和の小ささだった。",
 };
 test("体験学習：教科書からも概念からも同じものを開き、つまり・数学的な意味・使い方へ行ける。戻ると来た所", async ({
   page,
@@ -2005,13 +2004,16 @@ test("体験学習：教科書からも概念からも同じものを開き、�
   const knob = h.getByRole("slider", { name: "線の傾き" });
   await expect(knob).toBeInViewport({ ratio: 1 }); // 図・数・手順・つまみが、送らずに1画面に入る
   const y0 = (await knob.boundingBox())!.y;
-  await h.getByRole("button", { name: "なし" }).click();
+  await expect(h.getByTestId("hands-now")).not.toContainText("予想する"); // 予想を置かない体験は、手順の1番から始まる
   const up = h.getByRole("button", { name: "線の傾きを上げる" });
   for (let i = 0; i < 5; i++) await up.click();
   await expect(h.getByTestId("hands-list")).toContainText("傾き1.5で、合計4");
+  // 今の線と、試した中の最小を分けて出す（渡辺さん 2026-12-30）
+  await expect(h.getByTestId("hands-read")).toContainText("試した中の最小（傾き1.4） 3.6");
+  await expect(h.getByTestId("hands-check")).toHaveCount(0);
   expect((await knob.boundingBox())!.y).toBe(y0);
   await h.getByRole("button", { name: "線の傾きを下げる" }).click();
-  await expect(h.getByTestId("hands-gist")).toContainText("予想は「なし」。");
+  await expect(h.getByTestId("hands-gist")).toContainText("縦のずれの2乗の和の小ささ");
   expect((await knob.boundingBox())!.y).toBe(y0);
   expect(await h.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   await h.getByRole("button", { name: "数学的な意味：最小二乗法" }).click();
@@ -2026,7 +2028,7 @@ test("体験学習：教科書からも概念からも同じものを開き、�
     )
     .toBe(true);
   await d.getByTestId("concept-hands").getByRole("button", { name: "動かして確かめる" }).click();
-  await expect(h.getByTestId("hands-gist")).toContainText("予想は「なし」。");
+  await expect(h.getByTestId("hands-gist")).toContainText("縦のずれの2乗の和の小ささ");
   await page.goBack();
   await expect(h).toHaveCount(0);
   await d.getByTestId("concept-book").click();
