@@ -1320,12 +1320,24 @@ function Md({ text }: { text: string }) {
   return <>{out}</>;
 }
 
+/** 字の幅の見積もり（和字1、数と記号 0.6） */
+const em = (t: string) => [...t].reduce((a, c) => a + (c.charCodeAt(0) < 0x2e80 ? 0.6 : 1), 0);
+/** 列に入る字の数。幅 390px のスマホの1行は約 27 字。列の間のあきを引く */
+const roomOf = (pct: number) => (pct / 100) * 27 - 1.6;
+
+/** 表の計算が1行に入らないとき「80/200｜＝0.4」と＝の前で折る（＝のあとで折れると、答えだけが次の行に落ちて読めない）。
+ *  ＝と答え（単位まで）が列の幅に入らないときはつながない（つなぐと「＝1000｜0通り」と数の途中で折れる。第15章） */
+export function bindEq(raw: string, pct: number | undefined): string {
+  return raw.replace(/＝(?=([\d約−][^、。（＝]*))/g, (eq, after: string) =>
+    pct !== undefined && em(eq + after) <= roomOf(pct) ? "＝\u2060" : eq,
+  );
+}
+
 /** 表の列の幅（%）。行の数がいちばん少なく済む分け方を、字の数の見積もりから選ぶ（同じなら、最初の列 42% に近い方）。
  *  合計は 100% のままなので、列が画面の外へ出ることはない（最初の列を 42% に決めておくと、短い語の列が余り、隣の列が「50/200×30/5｜0」のように数の途中で折れた） */
 export function tableCols(rows: string[][]): number[] {
   const n = rows[0]!.length;
   if (n < 2 || n > 3) return [];
-  const em = (t: string) => [...t].reduce((a, c) => a + (c.charCodeAt(0) < 0x2e80 ? 0.6 : 1), 0);
   const cells = rows.map((r) =>
     r.map((c) => {
       const t = c.replace(/\[\[[^|\]]*\|([^\]]*)\]\]/g, "$1").replace(/\*\*|\$|\\[a-z]+/g, "");
@@ -1338,7 +1350,7 @@ export function tableCols(rows: string[][]): number[] {
         sum +
         Math.max(
           ...r.map(({ all, run }, k) => {
-            const room = (w[k]! / 100) * 27 - 1.6; // 幅 390px のスマホの1行は約 27 字。列の間のあきを引く
+            const room = roomOf(w[k]!);
             return Math.ceil(all / room) + (run > room ? 3 : 0);
           }),
         ),
@@ -1364,9 +1376,8 @@ function MdTable({ rows }: { rows: string[][] }) {
   const words = useContext(SecWords);
   const { box, peek } = usePeek<HTMLDivElement>(hidden, "[data-word]");
   const cols = useMemo(() => tableCols(rows), [rows]);
-  const cell = (raw: string) => {
-    // 計算が1行に入らないときは「80/200｜＝0.4」と＝の前で折る（＝のあとで折れると、答えだけが次の行に落ちて読めない）
-    const c = raw.replace(/＝(?=[\d約−])/g, "＝\u2060");
+  const cell = (raw: string, k: number) => {
+    const c = bindEq(raw, cols[k]);
     return hidden && words.has(plainWord(raw)) ? (
       <span data-word="">
         <Inline text={c} />
@@ -1393,7 +1404,7 @@ function MdTable({ rows }: { rows: string[][] }) {
           <tr>
             {rows[0]!.map((c, k) => (
               <th key={k} style={cols[k] ? { width: `${cols[k]}%` } : undefined}>
-                {cell(c)}
+                {cell(c, k)}
               </th>
             ))}
           </tr>
@@ -1402,7 +1413,7 @@ function MdTable({ rows }: { rows: string[][] }) {
           {rows.slice(1).map((r, k) => (
             <tr key={k}>
               {r.map((c, m) => (
-                <td key={m}>{cell(c)}</td>
+                <td key={m}>{cell(c, m)}</td>
               ))}
             </tr>
           ))}
