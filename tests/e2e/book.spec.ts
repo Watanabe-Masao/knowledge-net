@@ -2012,6 +2012,20 @@ test("体験学習：教科書からも概念からも同じものを開き、�
   await expect(h.getByTestId("hands-read")).toContainText("試した中の最小（傾き1.4） 3.6");
   await expect(h.getByTestId("hands-check")).toHaveCount(0);
   expect((await knob.boundingBox())!.y).toBe(y0);
+  // 離さずに引く間も、通った所を「試した中の最小」に入れる（離した所だけだと、通り過ぎた最小が残らない）
+  await h.getByRole("button", { name: "はじめからやり直す" }).click();
+  await knob.scrollIntoViewIfNeeded();
+  const r = (await knob.boundingBox())!;
+  const at = (m: number) => r.x + 8 + ((r.width - 16) * (m - 0.8)) / 1.2;
+  await page.mouse.move(at(1), r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at(1.7), r.y + r.height / 2, { steps: 30 });
+  await expect(h.getByTestId("hands-read")).toContainText("今（傾き1.7） □の合計 7.2");
+  await expect(h.getByTestId("hands-read")).toContainText("試した中の最小（傾き1.4） 3.6");
+  await expect(h.getByTestId("hands-now")).toContainText("通り越す"); // 判定は、離した所だけ
+  await page.mouse.up();
+  await expect(h.getByTestId("hands-read")).toContainText("試した中の最小（傾き1.4） 3.6");
+  for (let i = 0; i < 2; i++) await h.getByRole("button", { name: "線の傾きを下げる" }).click();
   await h.getByRole("button", { name: "線の傾きを下げる" }).click();
   await expect(h.getByTestId("hands-gist")).toContainText("縦のずれの2乗の和の小ささ");
   expect((await knob.boundingBox())!.y).toBe(y0);

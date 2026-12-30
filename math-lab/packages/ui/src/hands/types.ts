@@ -44,7 +44,7 @@ export type ViewProps<S> = {
   set: S;
   state: State;
   first: State;
-  /** 指を離した所の並び（自分が試した跡） */
+  /** 動かして通った所の並び（引く途中も入る。自分が試した跡） */
   tried: State[];
   /** 予想の前で、答えの分かる数を伏せるとき true（wait の体験だけ） */
   veil: boolean;
@@ -52,7 +52,7 @@ export type ViewProps<S> = {
 export type Scene<S = never> = {
   init: (set: S) => State;
   knobs: (set: S) => Knob[];
-  /** tried は指を離した所の並び（「試した中でいちばん小さい」のような数に使う） */
+  /** tried は動かして通った所の並び（「試した中でいちばん小さい」のような数に使う） */
   values: (set: S, state: State, first: State, tried: State[]) => Values;
   View: ComponentType<ViewProps<S>>;
 };

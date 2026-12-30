@@ -5,7 +5,7 @@ import { Button } from "../Button";
 import { haptic, reduced } from "../motion";
 import { subText } from "../subText";
 import s from "./Hands.module.css";
-import { fill, nowAt, settle, start, veiled, type Progress } from "./logic";
+import { fill, nowAt, pass, settle, start, veiled, type Progress } from "./logic";
 import { SCENES } from "./scenes";
 import type { HandsData, Knob, State } from "./types";
 
@@ -32,16 +32,19 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
   const end = useRef<HTMLElement>(null);
   const live = useRef(state);
   live.current = state;
+  /** 最後に判定した所（離す・フォーカスが外れるが続けて来ても、1回だけ判定する） */
+  const judged = useRef(state);
 
   const move = (k: string, v: number | string) => {
     const next = { ...state, [k]: v };
     live.current = next;
-    put({ state: next, p });
+    put({ state: next, p: { ...p, tried: pass(p.tried, next) } });
   };
   /** 指を離した所で見る（引いている途中に通った値では、手順を済みにしない） */
   const judge = (st: State = live.current) => {
-    if (st === p.tried.at(-1)) return;
-    const q = settle(data, p, st, scene.values(set, st, first, [...p.tried, st]));
+    if (st === judged.current) return;
+    judged.current = st;
+    const q = settle(data, p, st, scene.values(set, st, first, pass(p.tried, st)));
     if (nowAt(q) !== now) haptic();
     put({ state: st, p: q });
   };

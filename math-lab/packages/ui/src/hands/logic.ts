@@ -6,8 +6,12 @@ export type Progress = {
   pick: string | null;
   /** 手順ごとの、済んだときに分かった数。まだなら null */
   recs: (string | null)[];
+  /** 動かして通った所（引く途中も入れる。離した所だけだと、最小を通り過ぎて離したときに「試した中の最小」が違う数になる） */
   tried: State[];
 };
+
+const same = (a: State, b: State) => Object.keys(a).every((k) => a[k] === b[k]);
+export const pass = (tried: State[], st: State): State[] => (tried.some((t) => same(t, st)) ? tried : [...tried, st]);
 
 export const start = (d: Pick<HandsData, "steps" | "ask">, first: State): Progress => ({
   pick: d.ask ? null : "",
@@ -47,7 +51,7 @@ export function settle(d: Pick<HandsData, "steps">, p: Progress, state: State, v
   return {
     pick: done ? (p.pick ?? "") : p.pick,
     recs: done ? p.recs.map((r, i) => (i === now ? fill(d.steps[now]!.rec, vals) : r)) : p.recs,
-    tried: [...p.tried, state],
+    tried: pass(p.tried, state),
   };
 }
 
