@@ -20,13 +20,13 @@ const axis = (v: number[], pad: number) => {
 const at = (set: Set, m: number) => turnedLine(set.x, set.y, m);
 
 const W = 360,
-  H = 190,
+  H = 172,
   L = 34,
   R = 8,
   T = 18,
   B = 30;
 /** 谷の図（試した傾きと合計） */
-const VH = 84;
+const VH = 66;
 
 export const line: Scene<Set> = {
   init: (set) => ({ m: set.m }),
@@ -123,8 +123,8 @@ export const line: Scene<Set> = {
         </svg>
         <p className={s.legend}>
           <span>○＝平均の点（線の軸）</span>
-          <span>正方形＝縦のずれの2乗</span>
-          <span>点線＝はじめの線</span>
+          <span>□＝縦のずれの2乗</span>
+          <span>点線＝はじめ</span>
         </p>
         <svg
           viewBox={`0 0 ${W} ${VH}`}
@@ -139,7 +139,7 @@ export const line: Scene<Set> = {
             </text>
           ))}
           <text x={2} y={10}>
-            試した傾き（横）と、面積の合計（縦）
+            試した傾き（横）と、□の面積の合計（縦）
           </text>
           {seen.map(([m, v]) => (
             <circle key={m} cx={vx(m)} cy={vy(v)} r={3} className={s.trail} />

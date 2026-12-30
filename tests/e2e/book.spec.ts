@@ -1977,13 +1977,13 @@ const HANDS = {
   options: ["なし", "1つ", "3つ", "5つ"],
   steps: [
     {
-      do: "傾きを上げ、面積の合計がいちばん小さい所を通り越す",
+      do: "傾きを上げ、□の合計がいちばん小さい所を通り越す",
       when: [["side", "=", "通り越した"]],
       rec: "傾き{m}で、合計{sum}",
     },
-    { do: "合計がいちばん小さくなる傾きまで戻す", when: [["side", "=", "ちょうど"]], rec: "傾き{m}で、合計{sum}" },
+    { do: "□の合計がいちばん小さくなる傾きまで戻す", when: [["side", "=", "ちょうど"]], rec: "傾き{m}で、合計{sum}" },
   ],
-  read: "面積の合計　はじめ {first} → いま **{sum}**\n線がぴったり通る点　**{hit}**",
+  read: "□の合計 **{sum}**\n線が通る点 **{hit}**",
   answer: "いちばん合う線が通る点は、1つもなかった。",
   gist: "はじめ10だった合計は、傾きを上げると減り、上げすぎるとまた増えた。いちばん小さい所の線は、どの日の点も通らない。いちばん合う線を決めたのは、通る点の数ではなく、5日全体のずれの小ささだった。",
 };
@@ -1996,7 +1996,7 @@ test("体験学習：教科書からも概念からも同じものを開き、�
     .sections.find((x: { id: string }) => x.id === "s-median")
     .blocks.unshift(HANDS);
   await serve(page, b);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 390, height: 664 }); // iPhone の Safari で、上下の帯が出ているときの高さ
   await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
   const card = page.getByTestId("book-s-median").getByTestId("book-hands");
   await expect(card.getByTestId("book-hands-concept")).toHaveText("数学的な意味：最小二乗法");
