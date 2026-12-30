@@ -1259,14 +1259,17 @@ function MdTable({ rows }: { rows: string[][] }) {
   const words = useContext(SecWords);
   const { box, peek } = usePeek<HTMLDivElement>(hidden, "[data-word]");
   const cols = useMemo(() => tableCols(rows), [rows]);
-  const cell = (c: string) =>
-    hidden && words.has(plainWord(c)) ? (
+  const cell = (raw: string) => {
+    // 計算が1行に入らないときは「80/200｜＝0.4」と＝の前で折る（＝のあとで折れると、答えだけが次の行に落ちて読めない）
+    const c = raw.replace(/＝(?=[\d約−])/g, "＝\u2060");
+    return hidden && words.has(plainWord(raw)) ? (
       <span data-word="">
         <Inline text={c} />
       </span>
     ) : (
       <Inline text={c} />
     );
+  };
   return (
     <div
       ref={box}

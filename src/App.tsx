@@ -625,7 +625,15 @@ export default function App() {
               </a>
             }
           >
-            <iframe src={full.url} title={full.title ?? "実験室"} />
+            {/* 中身を読み終えるまで見せない（暗い画面で、読む前の枠が白く写った。実機の録画 2026-12-30。stats2-course の PR に記録） */}
+            <iframe
+              src={full.url}
+              title={full.title ?? "実験室"}
+              style={{ visibility: "hidden" }}
+              onLoad={(e) => {
+                e.currentTarget.style.visibility = "visible";
+              }}
+            />
           </FullView>
         )}
         {edgeSel ? (
