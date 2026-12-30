@@ -112,8 +112,7 @@ for (const h of HANDS)
       await page.goto(`./?${SRC}&b=${h.at}&bs=${h.sec}`);
       await page
         .getByTestId(`book-${h.sec}`)
-        .getByTestId("book-hands")
-        .filter({ hasText: h.title })
+        .locator(`[data-hands="${h.id}"]`)
         .getByRole("button", { name: "動かして確かめる" })
         .click();
       const p = page.getByTestId("hands-page");

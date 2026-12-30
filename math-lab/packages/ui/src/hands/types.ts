@@ -34,8 +34,8 @@ export type HandsData = {
 };
 
 export type State = Record<string, number | string>;
-/** 場面の数：比べる値 v と、画面に出す文字 s */
-export type Values = Record<string, { v: number | string; s: string }>;
+/** 場面の数：比べる値 v と、画面に出す文字 s。open は、予想の前から見せてよい数 */
+export type Values = Record<string, { v: number | string; s: string; open?: boolean }>;
 export type Knob =
   | { key: string; label: string; kind: "range"; min: number; max: number; step: number; show: (v: number) => string }
   | { key: string; label: string; kind: "choice"; options: string[] };
@@ -58,5 +58,5 @@ export type Scene<S = never> = {
 };
 
 /** この画面が描ける場面（scenes.ts と同じ名前。部品を読まずに判定する。test/hands.test.ts が2つを照らす） */
-export const HANDS_SCENES = ["line"];
+export const HANDS_SCENES = ["line", "flag", "order", "repeat"];
 export const handsSupported = (d: Pick<HandsData, "scene">) => HANDS_SCENES.includes(d.scene);

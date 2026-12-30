@@ -33,9 +33,9 @@ export function meets(when: When, vals: Values): boolean {
   });
 }
 
-/** 予想の前は、数を「？」にする（wait） */
+/** 予想の前は、数を「？」にする（wait）。図に初めから見えている数（open）は隠さない */
 export const veiled = (vals: Values): Values =>
-  Object.fromEntries(Object.entries(vals).map(([k, x]) => [k, { ...x, s: "？" }]));
+  Object.fromEntries(Object.entries(vals).map(([k, x]) => [k, x.open ? x : { ...x, s: "？" }]));
 
 export const fill = (text: string, vals: Values): string =>
   text.replace(/\{([^{}]+)\}/g, (_, k: string) => {

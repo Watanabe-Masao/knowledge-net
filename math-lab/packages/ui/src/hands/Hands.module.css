@@ -64,6 +64,43 @@
   stroke: var(--ink);
   stroke-width: 1.5;
 }
+.hi {
+  fill: var(--data-hi);
+}
+.main {
+  fill: var(--data-1);
+}
+.second {
+  fill: var(--data-2);
+}
+.hiSoft {
+  fill: var(--data-hi);
+  fill-opacity: 0.25;
+}
+.mainSoft {
+  fill: var(--data-1-soft);
+}
+/* 凡例の印（図の面と同じ色） */
+.keyHi,
+.keyMain,
+.keySecond,
+.keyMainSoft {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: var(--data-hi);
+}
+.keyMain {
+  background: var(--data-1);
+}
+.keySecond {
+  background: var(--data-2);
+}
+.keyMainSoft {
+  background: var(--data-1-soft);
+}
 .legend {
   display: flex;
   flex-wrap: wrap;

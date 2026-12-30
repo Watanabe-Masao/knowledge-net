@@ -1084,7 +1084,7 @@ function HandsCard({ data }: { data: HandsData }) {
   const term = useContext(TermNet)?.concepts.get(data.concept);
   if (!handsSupported(data)) return null;
   return (
-    <div className={st.labCard} data-testid="book-hands">
+    <div className={st.labCard} data-testid="book-hands" data-hands={data.id}>
       <p className={st.labHead}>
         <Icon name="lab" size={16} />
         体験学習（なくても読める）
