@@ -144,4 +144,26 @@ for (const h of HANDS)
         ),
       );
       expect(px).toBeGreaterThanOrEqual(11);
+      // 図の字どうしが重ならず、図の外へ出ない（中間レビュー 2026-12-31：目盛りと軸の名前の重なり・題の右のはみ出し）
+      const clash = await p.evaluate((e) =>
+        [...e.querySelectorAll("svg[role=img]")].flatMap((g) => {
+          const box = g.getBoundingClientRect();
+          const ts = [...g.querySelectorAll("text")].map((t) => ({
+            s: t.textContent!.trim(),
+            r: t.getBoundingClientRect(),
+          }));
+          return ts.flatMap((a, i) => [
+            ...(a.r.right > box.right + 1 || a.r.left < box.left - 1 ? [`${a.s}（外）`] : []),
+            ...ts
+              .slice(i + 1)
+              .filter(
+                (b) =>
+                  Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 &&
+                  Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 4,
+              )
+              .map((b) => `${a.s}×${b.s}`),
+          ]);
+        }),
+      );
+      expect(clash).toEqual([]);
     });

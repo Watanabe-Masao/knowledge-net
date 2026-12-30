@@ -61,7 +61,7 @@ export const flag: Scene<Set> = {
           aria-label={`${set.n}個あたりの見込みで、${set.bad}は${f(set.n * c.p)}個。引っかかるのは${set.bad}${f(c.hit)}個と${set.good}${f(c.miss)}個`}
         >
           <text x={0} y={10}>
-            {set.n}個あたりの見込み（色の濃い所＝引っかかった分）
+            {set.n}個あたりの見込み（濃い所＝引っかかる分）
           </text>
           <rect x={0} y={top} width={cut} height={h} className={s.hiSoft} />
           <rect x={cut} y={top} width={W - cut} height={h} className={s.mainSoft} />
@@ -90,7 +90,7 @@ export const flag: Scene<Set> = {
           </span>
         </p>
         <TriedPlot
-          title={`試した${set.knob}（横）と、${set.post}（縦）`}
+          title={`${set.knob}（横）と、${set.post}（縦）`}
           min={set.min}
           max={set.max}
           unit="%"

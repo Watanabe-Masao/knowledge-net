@@ -46,6 +46,18 @@ describe("体験ノート", () => {
     expect(nowAt(p)).toBe(3);
   });
 
+  // 確かめる対象：学ぶ人が決める手順（decide）。想定する故障：つまみを離しただけで決めたことになり、何も決めずに「つまり」へ進む
+  it("決める手順は、決めるを押すまで済まない", () => {
+    const d = {
+      steps: [{ do: "決める", when: [["m", ">=", 0]] as never, rec: "{m}に決めた", decide: "この数に決める" }],
+    };
+    const sc = SCENES.line!;
+    const v = sc.values(set as never, { m: 1.2 }, { m: 1 }, [{ m: 1 }, { m: 1.2 }]);
+    const p = settle(d, start(d, { m: 1 }), { m: 1.2 }, v);
+    expect(p.recs).toEqual([null]);
+    expect(settle(d, p, { m: 1.2 }, v, true).recs).toEqual(["1.2に決めた"]);
+  });
+
   // 確かめる対象：今の線と、試した中の最小の線を別の数で出す。想定する故障：最小を通り越したあと、今の傾き1.5を最小と読む（渡辺さん 2026-12-30）
   it("今の線と、試した中でいちばん小さい線は別", () => {
     const sc = SCENES.line!;

@@ -53,6 +53,11 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
     judge({ ...state, [k]: v });
   };
 
+  const decide = () => {
+    haptic();
+    put({ state, p: settle(data, p, state, vals, true) });
+  };
+
   const text = (i: number) => (i === 0 ? (data.ask ?? "") : data.steps[i - 1]!.do);
   /** 予想を置かない体験では、手順を1番から数える */
   const from = data.ask ? 0 : 1;
@@ -95,6 +100,13 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
                           {o}
                         </button>
                       ))}
+                    </div>
+                  )}
+                  {i > 0 && data.steps[i - 1]!.decide && (
+                    <div className={s.options}>
+                      <button type="button" tabIndex={i === now ? 0 : -1} onClick={decide}>
+                        {data.steps[i - 1]!.decide}
+                      </button>
                     </div>
                   )}
                 </div>

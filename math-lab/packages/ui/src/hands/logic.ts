@@ -47,9 +47,16 @@ export const fill = (text: string, vals: Values): string =>
   });
 
 /** 指を離した所（または −・＋ を押した所）で、今の手順だけを見る。順に済ませるので、通りすぎた途中の値では済まない */
-export function settle(d: Pick<HandsData, "steps">, p: Progress, state: State, vals: Values): Progress {
+export function settle(
+  d: Pick<HandsData, "steps">,
+  p: Progress,
+  state: State,
+  vals: Values,
+  /** 「この数に決める」を押した（decide の手順は、これでだけ済む） */
+  decided = false,
+): Progress {
   const now = p.recs.indexOf(null);
-  const done = now >= 0 && meets(d.steps[now]!.when, vals);
+  const done = now >= 0 && !!d.steps[now]!.decide === decided && meets(d.steps[now]!.when, vals);
   return {
     ...p,
     pick: done ? (p.pick ?? "") : p.pick,

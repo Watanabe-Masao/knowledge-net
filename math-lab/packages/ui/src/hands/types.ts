@@ -5,7 +5,8 @@ import type { ComponentType } from "react";
 export type Op = "=" | "<" | "<=" | ">" | ">=";
 export type When = [name: string, op: Op, value: string | number][];
 export type HandsForm = "予想して確かめる" | "動かして気づく" | "並べて比べる" | "作って理解する" | "判断して使う";
-export type HandsStep = { do: string; when: When; rec: string };
+/** decide：学ぶ人が決める手順のボタンの字（「判断して使う」）。押したときの値を残す。正しい値はないので、動かしただけでは済みにしない */
+export type HandsStep = { do: string; when: When; rec: string; decide?: string };
 
 export type HandsData = {
   id: string;
