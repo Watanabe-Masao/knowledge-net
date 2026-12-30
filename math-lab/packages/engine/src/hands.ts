@@ -1,5 +1,6 @@
 // 体験ノート（ハンズオン）の計算（stats2-course の issue 1085）。画面を持たない純粋関数。
-import { dataMean } from "./describe";
+import { dataMean, dataMedian } from "./describe";
+import { createRandom, sampleWithout } from "./random";
 import { fitLine } from "./scatter";
 
 export type TurnedLine = {
@@ -84,4 +85,57 @@ export function stockByLine(x: number[], y: number[], add: number): { ready: num
     short: y.filter((v, i) => v > ready[i]!).length,
     left: y.reduce((t, v, i) => t + Math.max(0, ready[i]! - v), 0),
   };
+}
+
+/** 2つの集まり（each の人数・平均）でできた母集団。値は平均の両側に spread まで等間隔に並べる（平均がちょうど合う） */
+export function twoGroups(groups: { n: number; mean: number }[], spread: number): number[][] {
+  return groups.map((g) => Array.from({ length: g.n }, (_, i) => g.mean + (spread * (2 * i - (g.n - 1))) / (g.n - 1)));
+}
+
+/** xs から n 個を、くじで（同じ物は2回選ばず）取り出して平均する。times 回くり返す */
+export function drawnMeans(xs: number[], n: number, times: number, seed: number): number[] {
+  const r = createRandom(seed);
+  return Array.from({ length: times }, () => dataMean(sampleWithout(r, xs, n)));
+}
+
+/** xs から n 個を、1個ずつ戻しながら取り出し、偏差の2乗の和を by で割る。times 回くり返す（同じ種なら、by だけ替えても同じ標本） */
+export function drawnVars(xs: number[], n: number, by: number, times: number, seed: number): number[] {
+  const r = createRandom(seed);
+  return Array.from({ length: times }, () => {
+    const got = Array.from({ length: n }, () => xs[Math.floor(r.next() * xs.length)]!);
+    const m = dataMean(got);
+    return got.reduce((t, v) => t + (v - m) ** 2, 0) / by;
+  });
+}
+
+/** 2つの層（値は層ごとに固定）へ、a を ka 個・b を kb 個だけ1つ目の層に入れたときの、合わせた平均 */
+export function mixed(rows: { a: number; b: number }[], na: number, nb: number, ka: number, kb: number) {
+  const an = [ka, na - ka],
+    bn = [kb, nb - kb];
+  if ([...an, ...bn].some((v) => v < 0)) throw new Error("mixed：人数が負になる");
+  const avg = (n: number[], key: "a" | "b", all: number) => rows.reduce((t, r, i) => t + n[i]! * r[key], 0) / all;
+  return { an, bn, a: avg(an, "a", na), b: avg(bn, "b", nb) };
+}
+
+/** ずらした自分との自己相関（系列全体の平均と、偏差の2乗の和を1つずつ使う） */
+export function selfCorr(y: number[], lag: number): number {
+  const m = dataMean(y);
+  return y.slice(lag).reduce((t, v, i) => t + (v - m) * (y[i]! - m), 0) / y.reduce((t, v) => t + (v - m) ** 2, 0);
+}
+
+/** 代表の値 a からの外れ方：距離の合計 abs と、2乗の合計 sq */
+export const misses = (x: number[], a: number) => ({
+  abs: x.reduce((t, v) => t + Math.abs(v - a), 0),
+  sq: x.reduce((t, v) => t + (v - a) ** 2, 0),
+});
+
+/** いちばん大きい値の z（n で割る標準偏差）と、上の柵（Q3＋1.5×四分位範囲。上下の半分の中央値で決める） */
+export function topZ(x: number[]): { mean: number; sd: number; z: number; fence: number } {
+  const v = [...x].sort((a, b) => a - b),
+    h = Math.floor(v.length / 2);
+  const mean = dataMean(v),
+    sd = Math.sqrt(dataMean(v.map((e) => (e - mean) ** 2)));
+  const q1 = dataMedian(v.slice(0, h)),
+    q3 = dataMedian(v.slice(v.length - h));
+  return { mean, sd, z: (v.at(-1)! - mean) / sd, fence: q3 + 1.5 * (q3 - q1) };
 }

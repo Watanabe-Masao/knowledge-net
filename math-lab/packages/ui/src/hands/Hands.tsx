@@ -35,8 +35,9 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
   /** 最後に判定した所（離す・フォーカスが外れるが続けて来ても、1回だけ判定する） */
   const judged = useRef(state);
 
+  const turn = (k: string, v: number | string): State => scene.fix?.(set, state, k, v) ?? { ...state, [k]: v };
   const move = (k: string, v: number | string) => {
-    const next = { ...state, [k]: v };
+    const next = turn(k, v);
     live.current = next;
     put({ state: next, p: { ...p, tried: pass(p.tried, next) } });
   };
@@ -50,7 +51,7 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
   };
   const press = (k: string, v: number | string) => {
     haptic();
-    judge({ ...state, [k]: v });
+    judge(turn(k, v));
   };
 
   const decide = () => {

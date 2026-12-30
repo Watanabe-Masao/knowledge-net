@@ -35,7 +35,8 @@ it("教材の体験ノートは、どれも最後まで進める", () => {
             );
       states = states.flatMap((s) => vs.map((v) => ({ ...s, [k.key]: v })));
     }
-    const vals = states.map((s) => sc!.values(set, s, first, [first, s]));
+    // 通った所を数える場面（作った並びの数など）のために、全部の値を通ったあとの数も見る
+    const vals = states.flatMap((s) => [sc!.values(set, s, first, [first, s]), sc!.values(set, s, first, states)]);
     fill(d.read, vals[0]!);
     const start = sc!.values(set, first, first, [first]);
     expect(meets(d.steps[0]!.when, start), `${d.id}：1つ目の手順が、動かす前から済んでいる`).toBe(false);

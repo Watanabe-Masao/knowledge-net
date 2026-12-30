@@ -57,11 +57,32 @@ export type Scene<S = never> = {
   knobs: (set: S) => Knob[];
   /** tried は動かして通った所の並び（「試した中でいちばん小さい」のような数に使う） */
   values: (set: S, state: State, first: State, tried: State[]) => Values;
+  /** つまみの組が決まりに合わないときの直し方（同じ人を2回選んだら入れ替える、など）。ないときは、そのまま置く */
+  fix?: (set: S, state: State, key: string, v: number | string) => State;
   /** 予想の前に、図・目盛り・読み上げの答えも伏せられる場面だけ true（ない場面に wait を書くと、教材の試験が止める） */
   veils?: boolean;
   View: ComponentType<ViewProps<S>>;
 };
 
 /** この画面が描ける場面（scenes.ts と同じ名前。部品を読まずに判定する。test/hands.test.ts が2つを照らす） */
-export const HANDS_SCENES = ["line", "flag", "order", "repeat", "bins", "cross", "window", "level", "stock"];
+export const HANDS_SCENES = [
+  "line",
+  "flag",
+  "order",
+  "repeat",
+  "bins",
+  "cross",
+  "window",
+  "level",
+  "stock",
+  "groups",
+  "draws",
+  "mix",
+  "units",
+  "marks",
+  "part",
+  "path",
+  "shift",
+  "loss",
+];
 export const handsSupported = (d: Pick<HandsData, "scene">) => HANDS_SCENES.includes(d.scene);
