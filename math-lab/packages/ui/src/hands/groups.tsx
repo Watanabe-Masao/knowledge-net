@@ -36,7 +36,7 @@ export const groups: Scene<Set> = {
     const other = keys(set).find((k) => k !== key && state[k] === v);
     return { ...state, [key]: v, ...(other ? { [other]: state[key]! } : {}) };
   },
-  values(set, state, _first, tried) {
+  values(set, state, first, tried) {
     const q = seq(set, state),
       all = made(set, tried),
       t = team(set, q);
@@ -46,6 +46,8 @@ export const groups: Scene<Set> = {
       team: { v: t, s: t },
       same: { v: same, s: String(same) },
       teams: { v: new Set(all.map((a) => team(set, a))).size, s: String(new Set(all.map((a) => team(set, a))).size) },
+      // 今の並びの帯が、はじめの3人の帯と違うか（前に作った並びの数だけで、手順が済まないように）
+      moved: { v: t === team(set, seq(set, first)) ? "同じ帯" : "別の帯", s: "" },
       made: { v: all.length, s: String(all.length) },
     };
   },

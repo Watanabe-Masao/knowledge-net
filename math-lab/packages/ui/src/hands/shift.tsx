@@ -24,6 +24,8 @@ export const shift: Scene<Set> = {
     const top = lag > 1 && r > selfCorr(set.y, lag - 1) && r > selfCorr(set.y, lag + 1);
     return {
       peak: { v: top ? "山" : "山でない", s: top ? "すぐ前とすぐ後より高い" : "" },
+      prev: { v: lag > 1 ? selfCorr(set.y, lag - 1) : 1, s: lag > 1 ? f(selfCorr(set.y, lag - 1)) : "1.00" },
+      next: { v: selfCorr(set.y, lag + 1), s: f(selfCorr(set.y, lag + 1)) },
       lag: { v: lag, s: String(lag) },
       r: { v: r, s: f(r) },
     };
