@@ -17,9 +17,19 @@ import {
   type ReactNode,
 } from "react";
 import katex from "katex";
-import { FullView, Muted, sceneSupported, subText, ZoomImage, type ScenePlay } from "@math-lab/ui";
+import {
+  FullView,
+  handsSupported,
+  Muted,
+  sceneSupported,
+  subText,
+  ZoomImage,
+  type HandsData,
+  type ScenePlay,
+} from "@math-lab/ui";
+import { HANDS_LEAD, HandsPage } from "./HandsPage";
 import { ScenePage } from "./ScenePage";
-import type { Book, BookBlock, BookChapter, Network } from "./data";
+import { gistKey, type Book, type BookBlock, type BookChapter, type Network } from "./data";
 import { Icon } from "./Shell";
 import st from "./BookPage.module.css";
 
@@ -282,6 +292,14 @@ function toSection(box: HTMLElement, el: HTMLElement, off: number) {
   box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top + off;
 }
 
+/** 節を開いたあとに送る先（教科書の「つまり」の枠）。概念のページの「使い方」から来たときだけ */
+let aim: string | null = null;
+export const aimAt = (key: string | null) => {
+  aim = key;
+};
+const byKey = (root: HTMLElement | null, key: string) =>
+  [...(root?.querySelectorAll<HTMLElement>("[data-at]") ?? [])].find((e) => e.dataset.at === key);
+
 function Chapter({
   ch,
   net,
@@ -374,7 +392,9 @@ function Chapter({
       box.scrollTop = 0;
     }
     if (!el || !box) return;
-    toSection(box, el, back ? pos!.off : -GAP);
+    const to2 = back || !aim ? undefined : byKey(el, aim);
+    aim = null;
+    toSection(box, to2 ?? el, back ? pos!.off : -GAP);
   }, [ch.id, section, hop, turn]); // eslint-disable-line react-hooks/exhaustive-deps
   // 戻る・進むで移った先の URL が今と同じ（7.4 で「7.3」を押し、「次：7.4」で進んでから戻る）と、章も節も変わらず、上の処理が走らない。
   // 履歴の項目の印が替わったのに走っていなければ、走らせる。App が URL から戻し終えたあとに見る（先に走らせると、あとから節の頭へ送られる）
@@ -585,6 +605,12 @@ function Chapter({
         });
       },
       onUnit,
+      onConcept,
+      onAt: (key: string) => {
+        const box = art.current?.parentElement;
+        const el = byKey(art.current, key);
+        if (box && el) toSection(box, el, -GAP);
+      },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [book.chapters, ch.id],
@@ -752,6 +778,7 @@ const BOX: Record<string, string> = {
   caution: "適用上の注意",
   example: "例題",
   check: "理解の確認",
+  gist: "つまり",
 };
 
 function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUnit: (id: string) => void }) {
@@ -765,6 +792,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
   if (b.t === "fig")
     return <Figure src={b.src} dark={b.dark} caption={b.caption} alt={b.alt} id={b.id} w={b.w} h={b.h} />;
   if (b.t === "lab") return <Lab name={b.name} url={b.url} task={b.task} play={b.play} />;
+  if (b.t === "hands") return <HandsCard data={b} />;
   if (b.t === "problem") return null;
   if (b.t === "code") return <Code lang={b.lang} code={b.code} />;
   if (b.kind === "toggle")
@@ -782,6 +810,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
       className={`${st.box} ${st[`box_${b.kind}`] ?? ""}`}
       data-testid={`book-box-${b.kind}`}
       data-qid={b.kind === "check" ? b.id : undefined}
+      data-at={b.kind === "gist" ? gistKey(b.title ?? "") : undefined}
     >
       {(BOX[b.kind] || b.title) && (
         <p className={`${st.boxHead} ${b.kind === "ask" ? "" : st.boxHeadRow}`}>
@@ -796,6 +825,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
         </p>
       )}
       <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
+      {b.kind === "gist" && <GistLinks concept={b.concept} hands={b.hands} />}
     </div>
   );
 }
@@ -1064,6 +1094,81 @@ function Lab({ name, url, task, play }: { name?: string; url: string; task?: str
   );
 }
 
+/** 教科書の「つまり」から、それを確かめる体験ノートの欄（同じ節の上）と、親の概念のページへ（stats2-course の issue 1085） */
+function GistLinks({ concept, hands }: { concept?: string; hands?: string }) {
+  const nav = useContext(BookNav);
+  const term = useContext(TermNet)?.concepts.get(concept ?? "");
+  if (!nav || (!term && !hands)) return null;
+  return (
+    <div className={st.gistLinks}>
+      {hands && (
+        <button type="button" className={st.labMeaning} onClick={() => nav.onAt(hands)} data-testid="book-gist-hands">
+          体験ノートで確かめる
+          <Icon name="chevron" size={14} />
+        </button>
+      )}
+      {term && (
+        <button type="button" className={st.labMeaning} onClick={() => nav.onConcept(term.id)}>
+          数学的な意味：{term.name}
+          <Icon name="chevron" size={14} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** 体験ノートの欄（予想する → 動かす → つまり。stats2-course の issue 1085）。押すと全画面のページで開き、← でこの節へ戻る。
+ *  「数学的な意味」は、中心の概念のページへ */
+function HandsCard({ data }: { data: HandsData }) {
+  const [open, setOpen] = useState(false);
+  const nav = useContext(BookNav);
+  const term = useContext(TermNet)?.concepts.get(data.concept);
+  if (!handsSupported(data)) return null;
+  return (
+    <div className={st.labCard} data-testid="book-hands" data-at={data.id}>
+      <p className={st.labHead}>
+        <Icon name="lab" size={16} />
+        体験ノート（なくても読める）
+      </p>
+      <p className={st.labTask}>
+        <b>{data.goal}</b>
+        <br />
+        {HANDS_LEAD}
+        <br />
+        <Inline text={data.task} />
+      </p>
+      <button type="button" className={st.quiet} onClick={() => setOpen(true)}>
+        動かして確かめる
+      </button>
+      {term && nav && (
+        <button
+          type="button"
+          className={st.labMeaning}
+          onClick={() => nav.onConcept(term.id)}
+          data-testid="book-hands-concept"
+        >
+          数学的な意味：{term.name}
+          <Icon name="chevron" size={14} />
+        </button>
+      )}
+      {open && (
+        <HandsPage
+          data={data}
+          onClose={() => setOpen(false)}
+          links={
+            nav
+              ? [
+                  { label: `使い方：${data.goal}`, go: () => nav.onAt(gistKey(data.goal)) },
+                  ...(term ? [{ label: `数学的な意味：${term.name}`, go: () => nav.onConcept(term.id) }] : []),
+                ]
+              : []
+          }
+        />
+      )}
+    </div>
+  );
+}
+
 // ---- 小さな markdown（段落・**太字**・箇条書き・表・$…$・$$…$$）。HTML として差し込まず、部品で描く（数式だけ KaTeX） ----
 /** 表の1行を列に分ける。[[概念の id|語]] と $…$ の中の | は列の区切りにしない
  *  （本文の語をつないだら 8.9 の表が3列から5列に崩れた。渡辺さん 2026-12-06。stats2-course の issue 723） */
@@ -1215,12 +1320,24 @@ function Md({ text }: { text: string }) {
   return <>{out}</>;
 }
 
+/** 字の幅の見積もり（和字1、数と記号 0.6） */
+const em = (t: string) => [...t].reduce((a, c) => a + (c.charCodeAt(0) < 0x2e80 ? 0.6 : 1), 0);
+/** 列に入る字の数。幅 390px のスマホの1行は約 27 字。列の間のあきを引く */
+const roomOf = (pct: number) => (pct / 100) * 27 - 1.6;
+
+/** 表の計算が1行に入らないとき「80/200｜＝0.4」と＝の前で折る（＝のあとで折れると、答えだけが次の行に落ちて読めない）。
+ *  ＝と答え（単位まで）が列の幅に入らないときはつながない（つなぐと「＝1000｜0通り」と数の途中で折れる。第15章） */
+export function bindEq(raw: string, pct: number | undefined): string {
+  return raw.replace(/＝(?=([\d約−][^、。（＝]*))/g, (eq, after: string) =>
+    pct !== undefined && em(eq + after) <= roomOf(pct) ? "＝\u2060" : eq,
+  );
+}
+
 /** 表の列の幅（%）。行の数がいちばん少なく済む分け方を、字の数の見積もりから選ぶ（同じなら、最初の列 42% に近い方）。
  *  合計は 100% のままなので、列が画面の外へ出ることはない（最初の列を 42% に決めておくと、短い語の列が余り、隣の列が「50/200×30/5｜0」のように数の途中で折れた） */
 export function tableCols(rows: string[][]): number[] {
   const n = rows[0]!.length;
   if (n < 2 || n > 3) return [];
-  const em = (t: string) => [...t].reduce((a, c) => a + (c.charCodeAt(0) < 0x2e80 ? 0.6 : 1), 0);
   const cells = rows.map((r) =>
     r.map((c) => {
       const t = c.replace(/\[\[[^|\]]*\|([^\]]*)\]\]/g, "$1").replace(/\*\*|\$|\\[a-z]+/g, "");
@@ -1233,7 +1350,7 @@ export function tableCols(rows: string[][]): number[] {
         sum +
         Math.max(
           ...r.map(({ all, run }, k) => {
-            const room = (w[k]! / 100) * 27 - 1.6; // 幅 390px のスマホの1行は約 27 字。列の間のあきを引く
+            const room = roomOf(w[k]!);
             return Math.ceil(all / room) + (run > room ? 3 : 0);
           }),
         ),
@@ -1259,14 +1376,16 @@ function MdTable({ rows }: { rows: string[][] }) {
   const words = useContext(SecWords);
   const { box, peek } = usePeek<HTMLDivElement>(hidden, "[data-word]");
   const cols = useMemo(() => tableCols(rows), [rows]);
-  const cell = (c: string) =>
-    hidden && words.has(plainWord(c)) ? (
+  const cell = (raw: string, k: number) => {
+    const c = bindEq(raw, cols[k]);
+    return hidden && words.has(plainWord(raw)) ? (
       <span data-word="">
         <Inline text={c} />
       </span>
     ) : (
       <Inline text={c} />
     );
+  };
   return (
     <div
       ref={box}
@@ -1285,7 +1404,7 @@ function MdTable({ rows }: { rows: string[][] }) {
           <tr>
             {rows[0]!.map((c, k) => (
               <th key={k} style={cols[k] ? { width: `${cols[k]}%` } : undefined}>
-                {cell(c)}
+                {cell(c, k)}
               </th>
             ))}
           </tr>
@@ -1294,7 +1413,7 @@ function MdTable({ rows }: { rows: string[][] }) {
           {rows.slice(1).map((r, k) => (
             <tr key={k}>
               {r.map((c, m) => (
-                <td key={m}>{cell(c)}</td>
+                <td key={m}>{cell(c, m)}</td>
               ))}
             </tr>
           ))}

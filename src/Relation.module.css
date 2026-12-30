@@ -412,3 +412,11 @@
   line-height: 1.6;
   margin: var(--sp-2) 0 var(--sp-1);
 }
+/* 体験ノートのページの中身：縦に送る（stats2-course の issue 1085） */
+.handsBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom, 0px));
+}

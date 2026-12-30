@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tableCols } from "../../src/BookPage";
+import { bindEq, tableCols } from "../../src/BookPage";
 
 // 確かめる対象：教科書の表の列の幅の分け方（tableCols）。
 // 想定する故障：短い語の列が幅を余らせ、隣の列の数が途中で折れる（第16章「50/200×30/50」）／合計が 100% を超えて画面の外へ出る。
@@ -19,4 +19,12 @@ describe("教科書の表の列の幅", () => {
     expect(Math.min(...w)).toBeGreaterThanOrEqual(20);
     expect(w.reduce((a, b) => a + b, 0)).toBe(100);
   });
+});
+
+// 確かめる対象：表の計算を「＝」の前で折る印（bindEq）。
+// 想定する故障：答えが列の幅より長いのに＝とつなぎ、「＝1000｜0通り」と数の途中で折れる（第15章の表。2026-12-31 に公開の前の見比べで見つけた）。
+// 検出の確かめ：幅を見ずにいつもつなぐと、2つ目が落ちる。
+describe("教科書の表の計算の折り目", () => {
+  it("＝と答えが入る列では、＝を答えにつなぐ", () => expect(bindEq("80/200＝0.4", 29)).toBe("80/200＝\u20600.4"));
+  it("入らない列では、つながない", () => expect(bindEq("10⁴＝10000通り", 20)).toBe("10⁴＝10000通り"));
 });

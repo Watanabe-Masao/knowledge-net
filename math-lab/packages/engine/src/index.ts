@@ -164,3 +164,4 @@ export {
   type TestOne,
   type TestSpec,
 } from "./htest";
+export { binCounts, crossDev, fitErrors, stockByLine, trailing, turnedLine, type TurnedLine } from "./hands";

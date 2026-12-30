@@ -9,7 +9,7 @@ import { GlanceRoot, WithGlance } from "./Glance";
 import Library from "./Library";
 import Route, { rememberStation } from "./Route";
 import UnitPage from "./UnitPage";
-import BookPage from "./BookPage";
+import BookPage, { aimAt } from "./BookPage";
 import RelationMap from "./RelationMap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Detail, { name } from "./Detail";
@@ -19,7 +19,18 @@ import Search from "./Search";
 import { Button, ErrorText, FullView, Muted, Sheet, subText, useLayerHistory } from "@math-lab/ui";
 import { Experiment } from "./lazyParts";
 import st from "./App.module.css";
-import { chapterOfUnit, learnOrder, load, loadBook, pairOpen, routeOf, trace, type Book, type Network } from "./data";
+import {
+  chapterOfUnit,
+  gistsOf,
+  learnOrder,
+  load,
+  loadBook,
+  pairOpen,
+  routeOf,
+  trace,
+  type Book,
+  type Network,
+} from "./data";
 import { Header, Icon, PageBack } from "./Shell";
 import { fromUrl, toUrl, type Layout, type Tab, type View } from "./urlState";
 
@@ -517,6 +528,13 @@ export default function App() {
           <Detail
             net={net}
             concept={concept}
+            gists={gistsOf(bookData, concept.id)}
+            onSection={(c, s, at) => {
+              aimAt(at ?? null);
+              // 教科書の節へ（単元のページから章へと同じ：概念を閉じて章を開き、履歴を1つ積む。戻ると概念のページ）
+              setSel(null);
+              setBook(c, false, s);
+            }}
             onBack={back}
             next={nextId ? { id: nextId, name: net.concepts.get(nextId)!.name } : undefined}
             onNext={(id) => openPage(id)}
@@ -625,7 +643,15 @@ export default function App() {
               </a>
             }
           >
-            <iframe src={full.url} title={full.title ?? "実験室"} />
+            {/* 中身を読み終えるまで見せない（暗い画面で、読む前の枠が白く写った。実機の録画 2026-12-30。stats2-course の PR に記録） */}
+            <iframe
+              src={full.url}
+              title={full.title ?? "実験室"}
+              style={{ visibility: "hidden" }}
+              onLoad={(e) => {
+                e.currentTarget.style.visibility = "visible";
+              }}
+            />
           </FullView>
         )}
         {edgeSel ? (

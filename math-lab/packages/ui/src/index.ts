@@ -41,6 +41,8 @@ export {
   type SceneState,
   type TourStep,
 } from "./Scene";
+// 体験ノート：部品（Hands）は開くときに読む（@math-lab/ui/hands）。ここからは型と、描ける場面かの判定だけ
+export { handsSupported, type HandsData } from "./hands/types";
 export { subPlain, subText } from "./subText";
 export {
   drawDist,

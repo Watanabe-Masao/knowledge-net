@@ -11,6 +11,7 @@ import Conditions, { conditionCount } from "./Conditions";
 import Claims from "./Claims";
 import { chartSvg } from "./conceptChart";
 import { useGlance, Words } from "./Glance";
+import { HANDS_LEAD, HandsPage } from "./HandsPage";
 import { ConceptLabs, labsFor } from "./Shell";
 import {
   kindOf,
@@ -22,6 +23,7 @@ import {
   type Formula as NetFormula,
   type Network,
   type Relation,
+  type GistAt,
 } from "./data";
 
 /** 画面の型（key が任意）から部品の型へ（key のない記号は木から指せないので落とす） */
@@ -48,6 +50,9 @@ export function sentence(net: Network, r: Relation): string {
 type Props = {
   net: Network;
   concept: Concept;
+  /** この概念を親にもつ教科書の「つまり」と体験ノート（stats2-course の issue 1085） */
+  gists?: GistAt[];
+  onSection?: (chapter: string, section: string, at?: string) => void;
   onCompare: () => void;
   onSelect: (id: string) => void;
   /** つながりの行を押す（線を押したのと同じ。下からシートが開く） */
@@ -255,7 +260,10 @@ export default function Detail({
   onNext,
   onMap,
   onBack,
+  gists = [],
+  onSection,
 }: Props) {
+  const [handsOpen, setHandsOpen] = useState<GistAt | null>(null);
   // 「少し」の段の高さ：見出し・定義・学ぶ行動がちょうど見える高さ（中身の量で変わるので測る）
   // 読むときは全画面のページ1本（概要 → 式 → 関係 → 試す → 次の駅）。切り替えはその段へ送る目次（stats2-course の issue 592 の段 2。渡辺さん 2026-11-24）。
   // 前は地図の上の下からの面（段1・段2・フル）だったが、issue 599 でページを積む形にして外した
@@ -409,6 +417,39 @@ export default function Detail({
           {subText(c.short)}
         </p>
       ) : null}
+      {/* 親は概念の「つまり」1つ。その下に、教科書の「つまり」（学習目標ごと）と、それを確かめる体験ノートを集める（stats2-course の issue 1085） */}
+      {gists.length > 0 && onSection && (
+        <section className={st.hands} data-testid="concept-hands">
+          <span className={st.lab}>教科書の「つまり」と体験ノート</span>
+          {gists.some((g) => g.hands) && <p className={st.note}>{HANDS_LEAD}</p>}
+          {gists.map((g) => (
+            <div key={`${g.chapter}/${g.section.id}/${g.key}`} className={st.handsRow}>
+              <b>{g.title}</b>
+              {g.hands && <Button onClick={() => setHandsOpen(g)}>動かして確かめる：{g.hands.title}</Button>}
+              <button
+                type="button"
+                className={st.toBook}
+                onClick={() => onSection(g.chapter, g.section.id, g.key)}
+                data-testid="concept-book"
+              >
+                使い方：教科書 {g.section.no} {g.section.title}
+              </button>
+            </div>
+          ))}
+          {handsOpen?.hands && (
+            <HandsPage
+              data={handsOpen.hands}
+              onClose={() => setHandsOpen(null)}
+              links={[
+                {
+                  label: `使い方：${handsOpen.title}（教科書 ${handsOpen.section.no ?? ""}）`,
+                  go: () => onSection(handsOpen.chapter, handsOpen.section.id, handsOpen.key),
+                },
+              ]}
+            />
+          )}
+        </section>
+      )}
     </div>
   );
   const rest = (

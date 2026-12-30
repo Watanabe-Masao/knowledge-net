@@ -895,3 +895,28 @@
   width: 100%;
   height: auto;
 }
+
+/* 体験ノートへの入口（つまりの前）と、使い方（教科書の節）への道（つまりのあと）。stats2-course の issue 1085 */
+.hands {
+  display: grid;
+  gap: var(--sp-2);
+}
+.handsRow {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.toBook {
+  all: unset;
+  box-sizing: border-box;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.toBook:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

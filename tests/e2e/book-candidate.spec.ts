@@ -94,3 +94,54 @@ for (const ch of written) {
     await expect.poll(async () => (await h.boundingBox())!.y).toBeLessThan(844 / 2);
   });
 }
+
+type Hands = { t: string; id: string; title: string; blocks?: Hands[] };
+const handsOf = (bs: Hands[]): Hands[] => bs.flatMap((b) => (b.t === "hands" ? [b] : handsOf(b.blocks ?? [])));
+const HANDS = written.flatMap((c) =>
+  c.sections!.flatMap((s) => handsOf(s.blocks as Hands[]).map((h) => ({ ...h, at: c.id, sec: s.id }))),
+);
+
+// 体験ノート（stats2-course の issue 1085）。確かめる対象：つまみをどの値にしても、つまみの位置が変わらず、横にはみ出さず、図の字が実寸11px以上。
+// 想定する故障：数のけたが変わって文が折れ、つまみが指の下から逃げる（独立の確かめ 2026-12-30：仮の長い文で31px動いた）。
+// 既存との違い：book.spec.ts の体験ノートは1本目の文だけ。ここは教材の全部の文を当てる
+for (const h of HANDS)
+  for (const width of [320, 360, 390])
+    test(`候補の体験ノート：${h.id} は、幅${width}でつまみが動かない`, async ({ page }) => {
+      await page.route("**/stats2-labs/book/stats2.json", (r) => r.fulfill({ json: BOOK }));
+      await page.setViewportSize({ width, height: 664 });
+      await page.goto(`./?${SRC}&b=${h.at}&bs=${h.sec}`);
+      await page
+        .getByTestId(`book-${h.sec}`)
+        .locator(`[data-at="${h.id}"]`)
+        .getByRole("button", { name: "動かして確かめる" })
+        .click();
+      const p = page.getByTestId("hands-page");
+      const knobs = p.getByTestId("hands-knobs");
+      await expect(knobs).toBeVisible();
+      const top = () =>
+        knobs.evaluate((e) => e.getBoundingClientRect().top + e.closest("[data-hands-scroll]")!.scrollTop);
+      const y0 = await top();
+      // 折らない数の欄は、文字の右の端で見る（はみ出しても、親の幅は変わらない）
+      const wide = () =>
+        p.getByTestId("hands-read").evaluate((e) => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return Math.max(...[...r.getClientRects()].map((x) => x.right)) > e.getBoundingClientRect().right + 0.5;
+        });
+      for (const s of await p.getByRole("slider").all()) {
+        const [min, max, step] = await s.evaluate((e: HTMLInputElement) => [+e.min, +e.max, +e.step] as const);
+        for (let v = min; v <= max + 1e-9; v += step) {
+          await s.fill(String(+v.toFixed(6)));
+          expect(await top(), `値${v}`).toBe(y0);
+          expect(await wide(), `値${v} で、数の欄が右にはみ出す`).toBe(false);
+        }
+      }
+      const px = await p.evaluate((e) =>
+        Math.min(
+          ...[...e.querySelectorAll<SVGTextElement>("svg text")].map(
+            (t) => parseFloat(getComputedStyle(t).fontSize) * t.getScreenCTM()!.a,
+          ),
+        ),
+      );
+      expect(px).toBeGreaterThanOrEqual(11);
+    });

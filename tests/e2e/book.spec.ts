@@ -1951,3 +1951,128 @@ test("教科書：小問の番号が (1) に戻ったら、別の並びとして
   await expect(one).toHaveCount(1);
   expect(await nos(one)).toEqual(["(1)", "(2)", "(3)"]);
 });
+
+// 確かめる対象：体験ノート（kn-book の hands）を通して、教科書の節と概念のページを行き来でき、最後まで進むとつまりが出る（stats2-course の issue 1085）。
+// 想定する故障：どちらかの道が出ない・違う所へ行く・「戻る」で来た所に戻らない・値を変えるとつまみが動く・離れると進みが消える・横にはみ出す。
+// 見つけ方：第8章 8.3 に最小二乗法の体験ノートを足した教科書で、欄 → 体験ノートを最後まで → 数学的な意味 → 同じ体験ノート（済んだまま）→ 使い方 → 戻る・戻る。
+// 既存との違い：本文の語から概念へ行く試験は、概念の側から教科書へ戻る道を見ていない。手順の進みの計算は math-lab の hands.test.ts
+const HANDS = {
+  t: "hands",
+  id: "HANDS-ols",
+  title: "いちばん合う線を探す",
+  goal: "当てはまりの良さ",
+  concept: "stats2:TERM-ols",
+  scene: "line",
+  set: {
+    x: [20, 22, 24, 26, 28],
+    y: [30, 34, 35, 40, 41],
+    m: 1,
+    min: 0.8,
+    max: 2,
+    step: 0.1,
+    xlab: "気温（℃）",
+    ylab: "アイス（個）",
+  },
+  task: "気温からアイスの売れる数を見込む線がほしい。5日の点に、いちばん合う線を探す。",
+  form: "動かして気づく",
+  steps: [
+    {
+      do: "傾きを上げ、□の合計がいちばん小さい所を通り越す",
+      when: [["side", "=", "通り越した"]],
+      rec: "傾き{m}で、合計{sum}",
+    },
+    { do: "□の合計がいちばん小さくなる傾きまで戻す", when: [["side", "=", "ちょうど"]], rec: "傾き{m}で、合計{sum}" },
+  ],
+  read: "今（傾き{m}） □の合計 **{sum}**\n試した中の最小（傾き{lowM}） **{low}**",
+  check: { ask: "別の4日ではどうか。", answer: "合計で選ぶ。" },
+  gist: "はじめ10だった合計は、傾きを上げると減り、上げすぎるとまた増えた。いちばん小さい所の線は、どの日の点も通らない。いちばん合う線を決めたのは、通る点の数ではなく、縦のずれの2乗の和の小ささだった。",
+};
+/** 教科書の「つまり」：親は概念。1つの概念に2つあり、体験ノートがあるのは片方だけ */
+const GIST = (title: string, hands?: string) => ({
+  t: "box",
+  kind: "gist",
+  title,
+  concept: "stats2:TERM-ols",
+  ...(hands ? { hands } : {}),
+  blocks: [{ t: "md", md: "使う線は、残差の2乗の和で比べる。" }],
+});
+test("体験ノート：教科書からも概念からも同じものを開き、つまり・数学的な意味・使い方へ行ける。戻ると来た所", async ({
+  page,
+}) => {
+  const b = JSON.parse(JSON.stringify(BOOK));
+  b.chapters
+    .find((c: { id: string }) => c.id === "CH-08")
+    .sections.find((x: { id: string }) => x.id === "s-median")
+    .blocks.unshift(
+      { t: "box", kind: "example", title: "例題", blocks: [HANDS] }, // 箱の中に置いても、概念のページに出る
+      GIST("当てはまりの良さ", "HANDS-ols"),
+      GIST("見込みのずれ"),
+    );
+  await serve(page, b);
+  await page.setViewportSize({ width: 390, height: 664 }); // iPhone の Safari で、上下の帯が出ているときの高さ
+  await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
+  const card = page.getByTestId("book-s-median").getByTestId("book-hands");
+  await expect(card.getByTestId("book-hands-concept")).toHaveText("数学的な意味：最小二乗法");
+  await card.getByRole("button", { name: "動かして確かめる" }).click();
+  const h = page.getByTestId("hands-page");
+  const knob = h.getByRole("slider", { name: "線の傾き" });
+  await expect(knob).toBeInViewport({ ratio: 1 }); // 図・数・手順・つまみが、送らずに1画面に入る
+  const y0 = (await knob.boundingBox())!.y;
+  await expect(h.getByTestId("hands-now")).not.toContainText("予想する"); // 予想を置かない体験は、手順の1番から始まる
+  const up = h.getByRole("button", { name: "線の傾きを上げる" });
+  for (let i = 0; i < 5; i++) await up.click();
+  await expect(h.getByTestId("hands-list")).toContainText("傾き1.5で、合計4");
+  // 今の線と、試した中の最小を分けて出す（渡辺さん 2026-12-30）
+  await expect(h.getByTestId("hands-read")).toContainText("試した中の最小（傾き1.4） 3.6");
+  await expect(h.getByTestId("hands-check")).toHaveCount(0);
+  expect((await knob.boundingBox())!.y).toBe(y0);
+  // 離さずに引く間も、通った所を「試した中の最小」に入れる（離した所だけだと、通り過ぎた最小が残らない）
+  await h.getByRole("button", { name: "はじめからやり直す" }).click();
+  await knob.scrollIntoViewIfNeeded();
+  const r = (await knob.boundingBox())!;
+  const at = (m: number) => r.x + 8 + ((r.width - 16) * (m - 0.8)) / 1.2;
+  await page.mouse.move(at(1), r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at(1.7), r.y + r.height / 2, { steps: 30 });
+  await expect(h.getByTestId("hands-read")).toContainText("今（傾き1.7） □の合計 7.2");
+  await expect(h.getByTestId("hands-read")).toContainText("試した中の最小（傾き1.4） 3.6");
+  await expect(h.getByTestId("hands-now")).toContainText("通り越す"); // 判定は、離した所だけ
+  await page.mouse.up();
+  await expect(h.getByTestId("hands-read")).toContainText("試した中の最小（傾き1.4） 3.6");
+  for (let i = 0; i < 2; i++) await h.getByRole("button", { name: "線の傾きを下げる" }).click();
+  await h.getByRole("button", { name: "線の傾きを下げる" }).click();
+  await expect(h.getByTestId("hands-gist")).toContainText("縦のずれの2乗の和の小ささ");
+  expect((await knob.boundingBox())!.y).toBe(y0);
+  expect(await h.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await h.getByRole("button", { name: "数学的な意味：最小二乗法" }).click();
+  const d = page.getByTestId("detail");
+  await expect(h).toHaveCount(0);
+  // 親の「つまり」1つ → その下に、教科書の「つまり」2つと体験ノート1つ
+  const y = async (id: string) => (await d.getByTestId(id).boundingBox())!.y;
+  await expect
+    .poll(
+      async () =>
+        (await y("concept-question")) < (await y("concept-gist")) &&
+        (await y("concept-gist")) < (await y("concept-hands")),
+    )
+    .toBe(true);
+  await expect(d.getByTestId("concept-book")).toHaveCount(2);
+  await d
+    .getByTestId("concept-hands")
+    .getByRole("button", { name: /^動かして確かめる/ })
+    .click();
+  await expect(h.getByTestId("hands-gist")).toContainText("縦のずれの2乗の和の小ささ");
+  await page.goBack();
+  await expect(h).toHaveCount(0);
+  // 使い方：節の頭でなく、対応する「つまり」の枠へ。そこから体験ノートの欄へも行ける
+  await d.getByTestId("concept-book").nth(1).click();
+  const gist = page.getByTestId("book-box-gist");
+  const top = async () => (await gist.nth(1).boundingBox())!.y;
+  await expect.poll(top).toBeLessThan(140);
+  await gist.nth(0).getByTestId("book-gist-hands").click();
+  await expect(card).toBeInViewport();
+  await page.goBack();
+  await expect(d.getByTestId("concept-hands")).toBeVisible();
+  await page.goBack();
+  await expect(card).toBeInViewport();
+});

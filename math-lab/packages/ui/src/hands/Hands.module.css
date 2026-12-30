@@ -1,0 +1,316 @@
+/* 体験ノート（ハンズオン）。上から 場面 → 図 → 数 → 今の手順 → つまみ が1画面に入り、値を変えても、つまみの位置が動かない */
+.hands {
+  display: grid;
+  gap: var(--sp-2);
+  max-width: 560px;
+  margin: 0 auto;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+.hands p {
+  margin: 0;
+}
+.task {
+  color: var(--ink-2);
+}
+.fig {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-1);
+}
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.svg text {
+  font-size: 11.5px;
+  fill: var(--ink-3);
+}
+.grid {
+  stroke: var(--line);
+}
+.square {
+  fill: var(--data-hi);
+  fill-opacity: 0.16;
+  stroke: var(--data-hi);
+  stroke-width: 1;
+}
+.ghost {
+  stroke: var(--ink-3);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.3;
+}
+.line {
+  stroke: var(--data-1);
+  stroke-width: 2.5;
+}
+.dot {
+  fill: var(--data-1);
+}
+.pivot {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.trail {
+  fill: var(--data-1-soft);
+}
+.here {
+  fill: var(--data-hi);
+}
+.low {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.hi {
+  fill: var(--data-hi);
+}
+.main {
+  fill: var(--data-1);
+}
+.second {
+  fill: var(--data-2);
+}
+.mainMid {
+  fill: var(--data-1);
+  fill-opacity: 0.3;
+}
+.bar {
+  stroke: var(--bg);
+  stroke-width: 1;
+}
+.shelf {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.rug {
+  stroke: var(--data-1);
+  stroke-width: 2;
+}
+.rawLine,
+.nowLine {
+  fill: none;
+  stroke: var(--data-1);
+  stroke-width: 1.5;
+  stroke-opacity: 0.6;
+}
+.nowLine {
+  stroke: var(--data-hi);
+  stroke-width: 3;
+  stroke-opacity: 1;
+}
+.hiSoft {
+  fill: var(--data-hi);
+  fill-opacity: 0.25;
+}
+.mainSoft {
+  fill: var(--data-1-soft);
+}
+/* 凡例の印（図の面と同じ色） */
+.keyHi,
+.keyMain,
+.keySecond,
+.keyMainSoft {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: var(--data-hi);
+}
+.keyMain {
+  background: var(--data-1);
+}
+.keySecond {
+  background: var(--data-2);
+}
+.keyMainSoft {
+  background: var(--data-1-soft);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+  font-size: var(--fs-tag);
+  color: var(--ink-3);
+}
+/* 1行を1段に固定し、折らない（けた数が変わって折れると、下のつまみが動く） */
+.read {
+  display: grid;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.read b {
+  font-size: var(--fs-title);
+}
+.now {
+  display: grid;
+  align-items: center;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-l);
+  background: var(--accent-soft);
+}
+.nowItem {
+  grid-area: 1 / 1;
+  display: flex;
+  gap: var(--sp-2);
+  visibility: hidden;
+  font-weight: 600;
+}
+.nowItem[data-on] {
+  visibility: visible;
+}
+.kind {
+  display: block;
+  font-size: var(--fs-tag);
+  color: var(--accent);
+}
+.no {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.options button,
+.slide button {
+  all: unset;
+  box-sizing: border-box;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.options button:active,
+.slide button:active {
+  scale: var(--press-scale);
+}
+.options button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.options button:focus-visible,
+.slide button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.slide button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.knobs {
+  display: grid;
+  gap: var(--sp-2);
+}
+.knobName {
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+.knobName b {
+  font-size: var(--fs-head);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.slide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.slide input {
+  width: 100%;
+  height: var(--tap);
+  margin: 0;
+  accent-color: var(--accent);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.list li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 2px var(--sp-2);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.list li > :nth-child(n + 3) {
+  grid-column: 2;
+}
+.list li[data-done] .no {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.list b {
+  color: var(--ink);
+}
+.skip {
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+}
+.gist {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  scroll-margin-top: var(--sp-3);
+}
+.gist[data-on] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.gistHead {
+  color: var(--accent);
+}
+.answer {
+  font-weight: 600;
+}
+.check {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-l);
+  background: var(--surface-2);
+}
+.check summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* 図は幅に合わせて縮むので、細い画面では字を大きくして、実寸11pxを守る（画面の原則 6） */
+@media (max-width: 379px) {
+  .svg text {
+    font-size: 13px;
+  }
+}
+@media (max-width: 339px) {
+  .svg text {
+    font-size: 14px;
+  }
+}

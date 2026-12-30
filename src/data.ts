@@ -1,7 +1,7 @@
 // 教材が書き出したデータ（kn-schema v2）を読み、検査して、1つのネットワークにまとめる。
 // 型は schema/kn-schema-v2.json（v1 は M7 で外した。stats2-course #267）。Ajv でそのまま検査する。下の TypeScript の型はそれを写したもの。
 // 読んだあとで画面の形に写す（toScreen：条件の行を文の一覧と区分に分ける・学ぶ順の足すを前提知識の行にする）。
-import type { ScenePlay } from "@math-lab/ui";
+import { handsSupported, type HandsData, type ScenePlay } from "@math-lab/ui";
 import Ajv2020 from "ajv/dist/2020";
 import screenKinds from "./screen-kinds.json";
 import schemaV2 from "../schema/kn-schema-v2.json";
@@ -789,9 +789,10 @@ export async function load(src?: string | null): Promise<{ net: Network; errors:
 export type BookBlock =
   | { t: "md"; md: string }
   | { t: "note"; md: string }
-  | { t: "box"; kind: string; title?: string; id?: string; blocks: BookBlock[] }
+  | { t: "box"; kind: string; title?: string; id?: string; concept?: string; hands?: string; blocks: BookBlock[] } // concept・hands：教科書の「つまり」（kind が gist）の親の概念と体験ノート
   | { t: "fig"; id: string; src: string; dark?: string; caption?: string; alt?: string; w?: number; h?: number }
   | { t: "lab"; id: string; name?: string; url: string; task?: string; play?: ScenePlay } // play：動く図で描く形（kn-book 改訂6。stats2-course の issue 792）
+  | ({ t: "hands" } & HandsData) // 体験ノート（kn-book 改訂11。stats2-course の issue 1085）
   | { t: "problem"; id: string }
   | { t: "code"; lang: "excel" | "r" | "python"; code: string };
 export type BookSection = { id: string; title: string; no?: string; lead?: string; from?: string; blocks: BookBlock[] };
@@ -839,6 +840,31 @@ export const chapterOfUnit = (book: Book | null, unit: string): BookChapter | un
   book?.chapters.find(
     (c) => c.status !== "planned" && (c.practice === unit || c.sections?.some((s) => s.from?.split("/")[0] === unit)),
   );
+
+/** 箱の中まで、本文の部品を順に */
+export const flatBlocks = (bs: BookBlock[]): BookBlock[] =>
+  bs.flatMap((b) => (b.t === "box" ? [b, ...flatBlocks(b.blocks)] : [b]));
+
+/** この概念を親にもつ教科書の「つまり」と、それを確かめる体験ノート（元は教科書の「つまり」の枠だけ。概念の側には書かない。
+ *  概念の「つまり」は1つ、教科書の「つまり」は学習目標ごとにいくつでも。stats2-course の issue 1085）。この画面が描けない場面の体験は出さない */
+export type GistAt = { title: string; hands?: HandsData; key: string; chapter: string; section: BookSection };
+export const gistsOf = (book: Book | null, concept: string): GistAt[] =>
+  (book?.chapters ?? []).flatMap((c) =>
+    c.status === "planned"
+      ? []
+      : (c.sections ?? []).flatMap((section) => {
+          const all = flatBlocks(section.blocks);
+          return all.flatMap((b) => {
+            if (b.t !== "box" || b.kind !== "gist" || b.concept !== concept) return [];
+            const title = b.title ?? "";
+            const h = all.find((x) => x.t === "hands" && x.id === b.hands);
+            const hands = h?.t === "hands" && handsSupported(h) ? h : undefined;
+            return [{ title, hands, key: gistKey(title), chapter: c.id, section }];
+          });
+        }),
+  );
+/** 「つまり」の枠の印（節の中で題は1つずつ） */
+export const gistKey = (title: string) => `gist-${title}`;
 
 /** 柱と色（画面が順に柱の色を当てる。教材に柱がなければ、全部の分類を1つの柱に）。stats2-course #220 */
 /** 意味のまとまり（stats2-course #228） */
