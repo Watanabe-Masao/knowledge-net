@@ -28,6 +28,9 @@
       "@math-lab/ui/workspace": [
         "./math-lab/packages/ui/src/Workspace.tsx"
       ],
+      "@math-lab/ui/hands": [
+        "./math-lab/packages/ui/src/hands/index.ts"
+      ],
       "@math-lab/engine": [
         "./math-lab/packages/engine/src/index.ts"
       ]

@@ -23,6 +23,10 @@ export default defineConfig({
         replacement: fileURLToPath(new URL("math-lab/packages/ui/src/Workspace.tsx", import.meta.url)),
       },
       {
+        find: /^@math-lab\/ui\/hands$/,
+        replacement: fileURLToPath(new URL("math-lab/packages/ui/src/hands/index.ts", import.meta.url)),
+      },
+      {
         find: /^@math-lab\/engine$/,
         replacement: fileURLToPath(new URL("math-lab/packages/engine/src/index.ts", import.meta.url)),
       },

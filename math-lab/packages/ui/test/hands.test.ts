@@ -1,0 +1,46 @@
+// 体験学習の場面と進み（stats2-course の issue 1085）
+import { describe, expect, it } from "vitest";
+import { turnedLine } from "@math-lab/engine";
+import { settle, start, nowAt } from "../src/hands/logic";
+import { SCENES } from "../src/hands/scenes";
+import { HANDS_SCENES } from "../src/hands/types";
+
+const X = [20, 22, 24, 26, 28],
+  Y = [30, 34, 35, 40, 41];
+const set = { x: X, y: Y, m: 1, min: 0, max: 2, step: 0.1, xlab: "", ylab: "" };
+const steps = [
+  { do: "通り越す", when: [["side", "=", "通り越した"]] as never, rec: "{m}で{sum}" },
+  { do: "戻す", when: [["side", "=", "ちょうど"]] as never, rec: "{m}で{sum}" },
+];
+
+describe("体験学習", () => {
+  // 確かめる対象：画面が「描ける」と答える場面の名前と、部品の一覧。想定する故障：場面を足して片方だけに書き、欄が出ない・開くと落ちる
+  it("描ける場面の名前は、部品の一覧とちょうど同じ", () => {
+    expect([...HANDS_SCENES].sort()).toEqual(Object.keys(SCENES).sort());
+  });
+
+  // 確かめる対象：13.2 の数。期待値は手計算（Sxy＝56、Sxx＝40、Syy＝82 → 傾き1.4、最小は 82−56²÷40＝3.6。傾き1なら ずれは −2,0,−1,2,1 で和10）
+  it("平均の点を軸に回した線の、ずれの2乗の和", () => {
+    expect(turnedLine(X, Y, 1).sum).toBeCloseTo(10, 9);
+    expect(turnedLine(X, Y, 1.4).sum).toBeCloseTo(3.6, 9);
+    expect(turnedLine(X, Y, 1).best).toBeCloseTo(1.4, 12);
+    expect(turnedLine(X, Y, 1).hit).toBe(1);
+    expect(turnedLine(X, Y, 1.4).hit).toBe(0);
+  });
+
+  // 確かめる対象：手順は順に、指を離した所の値で済む。想定する故障：2番の条件を先に満たすと2番が済み、1番の気づき（通り越すと増える）を飛ばす
+  it("いちばん小さい所に先に着いても、通り越すまで進まない", () => {
+    const sc = SCENES.line!;
+    const first = sc.init(set as never);
+    const go = (p: ReturnType<typeof start>, m: number) =>
+      settle({ steps }, p, { m }, sc.values(set as never, { m }, first));
+    let p = start({ steps }, first);
+    p = go(p, 1.4);
+    expect([p.pick, nowAt(p)]).toEqual(["", 1]);
+    p = go(p, 1.6);
+    expect(p.recs[0]).toBe("1.6で5.2");
+    p = go(p, 1.4);
+    expect(p.recs[1]).toBe("1.4で3.6");
+    expect(nowAt(p)).toBe(3);
+  });
+});

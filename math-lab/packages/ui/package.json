@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./experiment": "./src/Experiment.tsx",
     "./workspace": "./src/Workspace.tsx",
+    "./hands": "./src/hands/index.ts",
     "./tokens.json": "./tokens.json",
     "./tokens.css": "./src/tokens.css",
     "./base.css": "./src/base.css"

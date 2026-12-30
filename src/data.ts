@@ -1,7 +1,7 @@
 // 教材が書き出したデータ（kn-schema v2）を読み、検査して、1つのネットワークにまとめる。
 // 型は schema/kn-schema-v2.json（v1 は M7 で外した。stats2-course #267）。Ajv でそのまま検査する。下の TypeScript の型はそれを写したもの。
 // 読んだあとで画面の形に写す（toScreen：条件の行を文の一覧と区分に分ける・学ぶ順の足すを前提知識の行にする）。
-import type { ScenePlay } from "@math-lab/ui";
+import { handsSupported, type HandsData, type ScenePlay } from "@math-lab/ui";
 import Ajv2020 from "ajv/dist/2020";
 import screenKinds from "./screen-kinds.json";
 import schemaV2 from "../schema/kn-schema-v2.json";
@@ -792,6 +792,7 @@ export type BookBlock =
   | { t: "box"; kind: string; title?: string; id?: string; blocks: BookBlock[] }
   | { t: "fig"; id: string; src: string; dark?: string; caption?: string; alt?: string; w?: number; h?: number }
   | { t: "lab"; id: string; name?: string; url: string; task?: string; play?: ScenePlay } // play：動く図で描く形（kn-book 改訂6。stats2-course の issue 792）
+  | ({ t: "hands" } & HandsData) // 体験学習（kn-book 改訂11。stats2-course の issue 1085）
   | { t: "problem"; id: string }
   | { t: "code"; lang: "excel" | "r" | "python"; code: string };
 export type BookSection = { id: string; title: string; no?: string; lead?: string; from?: string; blocks: BookBlock[] };
@@ -838,6 +839,20 @@ export async function loadBook(): Promise<BookLoad> {
 export const chapterOfUnit = (book: Book | null, unit: string): BookChapter | undefined =>
   book?.chapters.find(
     (c) => c.status !== "planned" && (c.practice === unit || c.sections?.some((s) => s.from?.split("/")[0] === unit)),
+  );
+
+/** この概念を確かめる体験学習と、それがある教科書の節（元は教科書の体験学習の concept だけ。概念の側には書かない。stats2-course の issue 1085）。
+ *  この画面が描けない場面のものは出さない */
+export type HandsAt = { data: HandsData; chapter: string; section: BookSection };
+export const handsOf = (book: Book | null, concept: string): HandsAt[] =>
+  (book?.chapters ?? []).flatMap((c) =>
+    c.status === "planned"
+      ? []
+      : (c.sections ?? []).flatMap((section) =>
+          section.blocks.flatMap((b) =>
+            b.t === "hands" && b.concept === concept && handsSupported(b) ? [{ data: b, chapter: c.id, section }] : [],
+          ),
+        ),
   );
 
 /** 柱と色（画面が順に柱の色を当てる。教材に柱がなければ、全部の分類を1つの柱に）。stats2-course #220 */

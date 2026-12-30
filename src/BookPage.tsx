@@ -17,7 +17,17 @@ import {
   type ReactNode,
 } from "react";
 import katex from "katex";
-import { FullView, Muted, sceneSupported, subText, ZoomImage, type ScenePlay } from "@math-lab/ui";
+import {
+  FullView,
+  handsSupported,
+  Muted,
+  sceneSupported,
+  subText,
+  ZoomImage,
+  type HandsData,
+  type ScenePlay,
+} from "@math-lab/ui";
+import { HandsPage } from "./HandsPage";
 import { ScenePage } from "./ScenePage";
 import type { Book, BookBlock, BookChapter, Network } from "./data";
 import { Icon } from "./Shell";
@@ -585,6 +595,7 @@ function Chapter({
         });
       },
       onUnit,
+      onConcept,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [book.chapters, ch.id],
@@ -765,6 +776,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
   if (b.t === "fig")
     return <Figure src={b.src} dark={b.dark} caption={b.caption} alt={b.alt} id={b.id} w={b.w} h={b.h} />;
   if (b.t === "lab") return <Lab name={b.name} url={b.url} task={b.task} play={b.play} />;
+  if (b.t === "hands") return <HandsCard data={b} />;
   if (b.t === "problem") return null;
   if (b.t === "code") return <Code lang={b.lang} code={b.code} />;
   if (b.kind === "toggle")
@@ -1058,6 +1070,47 @@ function Lab({ name, url, task, play }: { name?: string; url: string; task?: str
           label="触る"
           testid="book-scene"
           onClose={() => setOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** 体験学習の欄（予想する → 動かす → つまり。stats2-course の issue 1085）。押すと全画面のページで開き、← でこの節へ戻る。
+ *  「数学的な意味」は、中心の概念のページへ */
+function HandsCard({ data }: { data: HandsData }) {
+  const [open, setOpen] = useState(false);
+  const nav = useContext(BookNav);
+  const term = useContext(TermNet)?.concepts.get(data.concept);
+  if (!handsSupported(data)) return null;
+  return (
+    <div className={st.labCard} data-testid="book-hands">
+      <p className={st.labHead}>
+        <Icon name="lab" size={16} />
+        体験学習（なくても読める）
+      </p>
+      <p className={st.labTask}>
+        <Inline text={data.task} />
+      </p>
+      <button type="button" className={st.quiet} onClick={() => setOpen(true)}>
+        動かして確かめる
+      </button>
+      {term && nav && (
+        <button
+          type="button"
+          className={st.labMeaning}
+          onClick={() => nav.onConcept(term.id)}
+          data-testid="book-hands-concept"
+        >
+          数学的な意味：{term.name}
+          <Icon name="chevron" size={14} />
+        </button>
+      )}
+      {open && (
+        <HandsPage
+          data={data}
+          onClose={() => setOpen(false)}
+          links={term && nav ? [{ label: `数学的な意味：${term.name}`, go: () => nav.onConcept(term.id) }] : []}
         />
       )}
     </div>

@@ -1,0 +1,55 @@
+// 体験学習の進み（予想 → 手順 → つまり）。画面を持たない純粋関数（stats2-course の issue 1085）
+import type { HandsData, State, Values, When } from "./types";
+
+export type Progress = {
+  /** 予想。まだなら null、予想せずに動かしたら "" */
+  pick: string | null;
+  /** 手順ごとの、済んだときに分かった数。まだなら null */
+  recs: (string | null)[];
+  tried: State[];
+};
+
+export const start = (d: Pick<HandsData, "steps">, first: State): Progress => ({
+  pick: null,
+  recs: d.steps.map(() => null),
+  tried: [first],
+});
+
+export function meets(when: When, vals: Values): boolean {
+  return when.every(([k, op, want]) => {
+    const got = vals[k]?.v;
+    if (got === undefined) throw new Error(`体験学習：場面にない数の名前 ${k}`);
+    if (op === "=") return typeof want === "number" ? Math.abs(Number(got) - want) < 1e-9 : got === want;
+    const a = Number(got),
+      b = Number(want);
+    if (op === "<") return a < b - 1e-9;
+    if (op === "<=") return a <= b + 1e-9;
+    if (op === ">") return a > b + 1e-9;
+    return a >= b - 1e-9;
+  });
+}
+
+export const fill = (text: string, vals: Values): string =>
+  text.replace(/\{([^{}]+)\}/g, (_, k: string) => {
+    const v = vals[k];
+    if (!v) throw new Error(`体験学習：場面にない数の名前 ${k}`);
+    return v.s;
+  });
+
+/** 指を離した所（または −・＋ を押した所）で、今の手順だけを見る。順に済ませるので、通りすぎた途中の値では済まない */
+export function settle(d: Pick<HandsData, "steps">, p: Progress, state: State, vals: Values): Progress {
+  const now = p.recs.indexOf(null);
+  const done = now >= 0 && meets(d.steps[now]!.when, vals);
+  return {
+    pick: p.pick ?? "",
+    recs: done ? p.recs.map((r, i) => (i === now ? fill(d.steps[now]!.rec, vals) : r)) : p.recs,
+    tried: [...p.tried, state],
+  };
+}
+
+/** 今の番号（0＝予想、1〜＝手順、手順の数+1＝つまり） */
+export const nowAt = (p: Progress): number => {
+  if (p.pick === null) return 0;
+  const i = p.recs.indexOf(null);
+  return i < 0 ? p.recs.length + 1 : i + 1;
+};

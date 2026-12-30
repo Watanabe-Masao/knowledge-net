@@ -59,3 +59,9 @@ export const DataWorkspace = (p: P<typeof import("@math-lab/ui").DataWorkspace>)
     <DataWorkspaceLazy {...(p as ComponentProps<typeof DataWorkspaceLazy>)} />
   </Part>
 );
+const HandsLazy = lazy(() => import("@math-lab/ui/hands").then((m) => ({ default: m.Hands })));
+export const Hands = (p: P<typeof import("@math-lab/ui/hands").Hands>) => (
+  <Part>
+    <HandsLazy {...(p as ComponentProps<typeof HandsLazy>)} />
+  </Part>
+);

@@ -11,6 +11,7 @@ import Conditions, { conditionCount } from "./Conditions";
 import Claims from "./Claims";
 import { chartSvg } from "./conceptChart";
 import { useGlance, Words } from "./Glance";
+import { HandsPage } from "./HandsPage";
 import { ConceptLabs, labsFor } from "./Shell";
 import {
   kindOf,
@@ -22,6 +23,7 @@ import {
   type Formula as NetFormula,
   type Network,
   type Relation,
+  type HandsAt,
 } from "./data";
 
 /** 画面の型（key が任意）から部品の型へ（key のない記号は木から指せないので落とす） */
@@ -48,6 +50,9 @@ export function sentence(net: Network, r: Relation): string {
 type Props = {
   net: Network;
   concept: Concept;
+  /** この概念を確かめる体験学習と教科書の節（stats2-course の issue 1085） */
+  hands?: HandsAt[];
+  onSection?: (chapter: string, section: string) => void;
   onCompare: () => void;
   onSelect: (id: string) => void;
   /** つながりの行を押す（線を押したのと同じ。下からシートが開く） */
@@ -255,7 +260,10 @@ export default function Detail({
   onNext,
   onMap,
   onBack,
+  hands = [],
+  onSection,
 }: Props) {
+  const [handsOpen, setHandsOpen] = useState<HandsAt | null>(null);
   // 「少し」の段の高さ：見出し・定義・学ぶ行動がちょうど見える高さ（中身の量で変わるので測る）
   // 読むときは全画面のページ1本（概要 → 式 → 関係 → 試す → 次の駅）。切り替えはその段へ送る目次（stats2-course の issue 592 の段 2。渡辺さん 2026-11-24）。
   // 前は地図の上の下からの面（段1・段2・フル）だったが、issue 599 でページを積む形にして外した
@@ -398,6 +406,34 @@ export default function Detail({
           <p className={st.askText}>{c.question}</p>
         </section>
       )}
+      {/* つまり（数学的な意味）を読む前に、動かして確かめる（体験学習）。あとで、使い方（教科書の節）へ（stats2-course の issue 1085） */}
+      {hands.length > 0 && (
+        <section className={st.hands} data-testid="concept-hands">
+          <span className={st.lab}>体験学習</span>
+          {hands.map((h) => (
+            <div key={h.data.id} className={st.handsRow}>
+              <p className={st.note}>{subText(h.data.task)}</p>
+              <Button onClick={() => setHandsOpen(h)}>動かして確かめる</Button>
+            </div>
+          ))}
+          {handsOpen && (
+            <HandsPage
+              data={handsOpen.data}
+              onClose={() => setHandsOpen(null)}
+              links={
+                onSection
+                  ? [
+                      {
+                        label: `使い方：教科書 ${handsOpen.section.no ?? ""} ${handsOpen.section.title}`,
+                        go: () => onSection(handsOpen.chapter, handsOpen.section.id),
+                      },
+                    ]
+                  : []
+              }
+            />
+          )}
+        </section>
+      )}
       {c.gist && (
         <section className={st.block} data-testid="concept-gist">
           <span className={st.lab}>つまり</span>
@@ -409,6 +445,20 @@ export default function Detail({
           {subText(c.short)}
         </p>
       ) : null}
+      {onSection &&
+        hands
+          .filter((h, i) => hands.findIndex((x) => x.section.id === h.section.id && x.chapter === h.chapter) === i)
+          .map((h) => (
+            <button
+              key={`${h.chapter}/${h.section.id}`}
+              type="button"
+              className={st.toBook}
+              onClick={() => onSection(h.chapter, h.section.id)}
+              data-testid="concept-book"
+            >
+              使い方：教科書 {h.section.no} {h.section.title}
+            </button>
+          ))}
     </div>
   );
   const rest = (

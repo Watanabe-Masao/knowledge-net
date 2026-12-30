@@ -19,7 +19,18 @@ import Search from "./Search";
 import { Button, ErrorText, FullView, Muted, Sheet, subText, useLayerHistory } from "@math-lab/ui";
 import { Experiment } from "./lazyParts";
 import st from "./App.module.css";
-import { chapterOfUnit, learnOrder, load, loadBook, pairOpen, routeOf, trace, type Book, type Network } from "./data";
+import {
+  chapterOfUnit,
+  handsOf,
+  learnOrder,
+  load,
+  loadBook,
+  pairOpen,
+  routeOf,
+  trace,
+  type Book,
+  type Network,
+} from "./data";
 import { Header, Icon, PageBack } from "./Shell";
 import { fromUrl, toUrl, type Layout, type Tab, type View } from "./urlState";
 
@@ -517,6 +528,12 @@ export default function App() {
           <Detail
             net={net}
             concept={concept}
+            hands={handsOf(bookData, concept.id)}
+            onSection={(c, s) => {
+              // 教科書の節へ（単元のページから章へと同じ：概念を閉じて章を開き、履歴を1つ積む。戻ると概念のページ）
+              setSel(null);
+              setBook(c, false, s);
+            }}
             onBack={back}
             next={nextId ? { id: nextId, name: net.concepts.get(nextId)!.name } : undefined}
             onNext={(id) => openPage(id)}
