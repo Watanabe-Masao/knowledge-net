@@ -58,10 +58,10 @@ export const flag: Scene<Set> = {
           viewBox={`0 0 ${W} ${H}`}
           className={s.svg}
           role="img"
-          aria-label={`${set.n}個のうち${set.bad}は${f(set.n * c.p)}個。引っかかるのは${set.bad}${f(c.hit)}個と${set.good}${f(c.miss)}個`}
+          aria-label={`${set.n}個あたりの見込みで、${set.bad}は${f(set.n * c.p)}個。引っかかるのは${set.bad}${f(c.hit)}個と${set.good}${f(c.miss)}個`}
         >
           <text x={0} y={10}>
-            全部で{set.n}個（色の濃い所＝引っかかった分）
+            {set.n}個あたりの見込み（色の濃い所＝引っかかった分）
           </text>
           <rect x={0} y={top} width={cut} height={h} className={s.hiSoft} />
           <rect x={cut} y={top} width={W - cut} height={h} className={s.mainSoft} />

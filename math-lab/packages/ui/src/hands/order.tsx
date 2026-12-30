@@ -20,6 +20,7 @@ const W = 360,
   L = 60;
 
 export const order: Scene<Set> = {
+  veils: true,
   init: (set) => ({ r: set.red, b: set.blue }),
   knobs: (set) => [
     { key: "r", label: "赤（当たり）", kind: "range", min: 1, max: set.max, step: 1, show: (v) => `${v}個` },

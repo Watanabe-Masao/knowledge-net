@@ -1960,6 +1960,7 @@ const HANDS = {
   t: "hands",
   id: "HANDS-ols",
   title: "いちばん合う線を探す",
+  goal: "当てはまりの良さ",
   concept: "stats2:TERM-ols",
   scene: "line",
   set: {
@@ -1986,6 +1987,15 @@ const HANDS = {
   check: { ask: "別の4日ではどうか。", answer: "合計で選ぶ。" },
   gist: "はじめ10だった合計は、傾きを上げると減り、上げすぎるとまた増えた。いちばん小さい所の線は、どの日の点も通らない。いちばん合う線を決めたのは、通る点の数ではなく、縦のずれの2乗の和の小ささだった。",
 };
+/** 教科書の「つまり」：親は概念。1つの概念に2つあり、体験ノートがあるのは片方だけ */
+const GIST = (title: string, hands?: string) => ({
+  t: "box",
+  kind: "gist",
+  title,
+  concept: "stats2:TERM-ols",
+  ...(hands ? { hands } : {}),
+  blocks: [{ t: "md", md: "使う線は、残差の2乗の和で比べる。" }],
+});
 test("体験ノート：教科書からも概念からも同じものを開き、つまり・数学的な意味・使い方へ行ける。戻ると来た所", async ({
   page,
 }) => {
@@ -1993,7 +2003,11 @@ test("体験ノート：教科書からも概念からも同じものを開き�
   b.chapters
     .find((c: { id: string }) => c.id === "CH-08")
     .sections.find((x: { id: string }) => x.id === "s-median")
-    .blocks.unshift(HANDS);
+    .blocks.unshift(
+      { t: "box", kind: "example", title: "例題", blocks: [HANDS] }, // 箱の中に置いても、概念のページに出る
+      GIST("当てはまりの良さ", "HANDS-ols"),
+      GIST("見込みのずれ"),
+    );
   await serve(page, b);
   await page.setViewportSize({ width: 390, height: 664 }); // iPhone の Safari で、上下の帯が出ているときの高さ
   await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
@@ -2033,19 +2047,29 @@ test("体験ノート：教科書からも概念からも同じものを開き�
   await h.getByRole("button", { name: "数学的な意味：最小二乗法" }).click();
   const d = page.getByTestId("detail");
   await expect(h).toHaveCount(0);
-  // 体験 → つまり（数学的な意味）→ 使い方 の順
+  // 親の「つまり」1つ → その下に、教科書の「つまり」2つと体験ノート1つ
   const y = async (id: string) => (await d.getByTestId(id).boundingBox())!.y;
   await expect
     .poll(
       async () =>
-        (await y("concept-hands")) < (await y("concept-gist")) && (await y("concept-gist")) < (await y("concept-book")),
+        (await y("concept-question")) < (await y("concept-gist")) &&
+        (await y("concept-gist")) < (await y("concept-hands")),
     )
     .toBe(true);
-  await d.getByTestId("concept-hands").getByRole("button", { name: "動かして確かめる" }).click();
+  await expect(d.getByTestId("concept-book")).toHaveCount(2);
+  await d
+    .getByTestId("concept-hands")
+    .getByRole("button", { name: /^動かして確かめる/ })
+    .click();
   await expect(h.getByTestId("hands-gist")).toContainText("縦のずれの2乗の和の小ささ");
   await page.goBack();
   await expect(h).toHaveCount(0);
-  await d.getByTestId("concept-book").click();
+  // 使い方：節の頭でなく、対応する「つまり」の枠へ。そこから体験ノートの欄へも行ける
+  await d.getByTestId("concept-book").nth(1).click();
+  const gist = page.getByTestId("book-box-gist");
+  const top = async () => (await gist.nth(1).boundingBox())!.y;
+  await expect.poll(top).toBeLessThan(140);
+  await gist.nth(0).getByTestId("book-gist-hands").click();
   await expect(card).toBeInViewport();
   await page.goBack();
   await expect(d.getByTestId("concept-hands")).toBeVisible();

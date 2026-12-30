@@ -4,6 +4,8 @@ import type { HandsData, State, Values, When } from "./types";
 export type Progress = {
   /** 予想。まだなら null（動かしても、1つ目の手順が済むまでは選べる）、予想せずに済ませたか、予想を置かない体験なら "" */
   pick: string | null;
+  /** 動かして、数を見たあとに選んだ（予想とは呼ばない。外部の別レビュー 2026-12-30） */
+  late?: boolean;
   /** 手順ごとの、済んだときに分かった数。まだなら null */
   recs: (string | null)[];
   /** 動かして通った所（引く途中も入れる。離した所だけだと、最小を通り過ぎて離したときに「試した中の最小」が違う数になる） */
@@ -49,11 +51,19 @@ export function settle(d: Pick<HandsData, "steps">, p: Progress, state: State, v
   const now = p.recs.indexOf(null);
   const done = now >= 0 && meets(d.steps[now]!.when, vals);
   return {
+    ...p,
     pick: done ? (p.pick ?? "") : p.pick,
     recs: done ? p.recs.map((r, i) => (i === now ? fill(d.steps[now]!.rec, vals) : r)) : p.recs,
     tried: pass(p.tried, state),
   };
 }
+
+/** 予想を選ぶ。数を伏せていない体験では、動かしたあとの答えは「動かしてから選んだ」と残す */
+export const choose = (d: Pick<HandsData, "wait">, p: Progress, pick: string): Progress => ({
+  ...p,
+  pick,
+  late: !d.wait && p.tried.length > 1,
+});
 
 /** 今の番号（0＝予想、1〜＝手順、手順の数+1＝つまり） */
 export const nowAt = (p: Progress): number => {

@@ -22,6 +22,7 @@ it("教材の体験ノートは、どれも最後まで進める", () => {
   for (const d of all) {
     const sc = SCENES[d.scene];
     expect(sc, `${d.id}：場面 ${d.scene} がない`).toBeDefined();
+    expect(!d.wait || sc!.veils, `${d.id}：場面 ${d.scene} は、図の答えを伏せられない（wait を書けない）`).toBeTruthy();
     const set = d.set as never;
     const first = sc!.init(set);
     let states: State[] = [first];

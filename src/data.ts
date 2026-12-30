@@ -789,7 +789,7 @@ export async function load(src?: string | null): Promise<{ net: Network; errors:
 export type BookBlock =
   | { t: "md"; md: string }
   | { t: "note"; md: string }
-  | { t: "box"; kind: string; title?: string; id?: string; blocks: BookBlock[] }
+  | { t: "box"; kind: string; title?: string; id?: string; concept?: string; hands?: string; blocks: BookBlock[] } // concept・hands：教科書の「つまり」（kind が gist）の親の概念と体験ノート
   | { t: "fig"; id: string; src: string; dark?: string; caption?: string; alt?: string; w?: number; h?: number }
   | { t: "lab"; id: string; name?: string; url: string; task?: string; play?: ScenePlay } // play：動く図で描く形（kn-book 改訂6。stats2-course の issue 792）
   | ({ t: "hands" } & HandsData) // 体験ノート（kn-book 改訂11。stats2-course の issue 1085）
@@ -841,19 +841,30 @@ export const chapterOfUnit = (book: Book | null, unit: string): BookChapter | un
     (c) => c.status !== "planned" && (c.practice === unit || c.sections?.some((s) => s.from?.split("/")[0] === unit)),
   );
 
-/** この概念を確かめる体験ノートと、それがある教科書の節（元は教科書の体験ノートの concept だけ。概念の側には書かない。stats2-course の issue 1085）。
- *  この画面が描けない場面のものは出さない */
-export type HandsAt = { data: HandsData; chapter: string; section: BookSection };
-export const handsOf = (book: Book | null, concept: string): HandsAt[] =>
+/** 箱の中まで、本文の部品を順に */
+export const flatBlocks = (bs: BookBlock[]): BookBlock[] =>
+  bs.flatMap((b) => (b.t === "box" ? [b, ...flatBlocks(b.blocks)] : [b]));
+
+/** この概念を親にもつ教科書の「つまり」と、それを確かめる体験ノート（元は教科書の「つまり」の枠だけ。概念の側には書かない。
+ *  概念の「つまり」は1つ、教科書の「つまり」は学習目標ごとにいくつでも。stats2-course の issue 1085）。この画面が描けない場面の体験は出さない */
+export type GistAt = { title: string; hands?: HandsData; key: string; chapter: string; section: BookSection };
+export const gistsOf = (book: Book | null, concept: string): GistAt[] =>
   (book?.chapters ?? []).flatMap((c) =>
     c.status === "planned"
       ? []
-      : (c.sections ?? []).flatMap((section) =>
-          section.blocks.flatMap((b) =>
-            b.t === "hands" && b.concept === concept && handsSupported(b) ? [{ data: b, chapter: c.id, section }] : [],
-          ),
-        ),
+      : (c.sections ?? []).flatMap((section) => {
+          const all = flatBlocks(section.blocks);
+          return all.flatMap((b) => {
+            if (b.t !== "box" || b.kind !== "gist" || b.concept !== concept) return [];
+            const title = b.title ?? "";
+            const h = all.find((x) => x.t === "hands" && x.id === b.hands);
+            const hands = h?.t === "hands" && handsSupported(h) ? h : undefined;
+            return [{ title, hands, key: gistKey(title), chapter: c.id, section }];
+          });
+        }),
   );
+/** 「つまり」の枠の印（節の中で題は1つずつ） */
+export const gistKey = (title: string) => `gist-${title}`;
 
 /** 柱と色（画面が順に柱の色を当てる。教材に柱がなければ、全部の分類を1つの柱に）。stats2-course #220 */
 /** 意味のまとまり（stats2-course #228） */

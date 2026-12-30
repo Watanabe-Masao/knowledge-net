@@ -9,7 +9,7 @@ const nice = (span: number) => {
   const p = 10 ** Math.floor(Math.log10(span / 4));
   return [1, 2, 5, 10].map((k) => k * p).find((k) => span / k <= 5)!;
 };
-const axis = (v: number[], pad: number) => {
+export const axis = (v: number[], pad: number) => {
   const lo = Math.min(...v) - pad,
     hi = Math.max(...v) + pad,
     st = nice(hi - lo);

@@ -112,7 +112,7 @@ for (const h of HANDS)
       await page.goto(`./?${SRC}&b=${h.at}&bs=${h.sec}`);
       await page
         .getByTestId(`book-${h.sec}`)
-        .locator(`[data-hands="${h.id}"]`)
+        .locator(`[data-at="${h.id}"]`)
         .getByRole("button", { name: "動かして確かめる" })
         .click();
       const p = page.getByTestId("hands-page");

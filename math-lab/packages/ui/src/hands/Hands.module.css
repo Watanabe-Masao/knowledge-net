@@ -81,6 +81,10 @@
   stroke: var(--bg);
   stroke-width: 1;
 }
+.shelf {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
 .rug {
   stroke: var(--data-1);
   stroke-width: 2;

@@ -5,7 +5,7 @@ import { Button } from "../Button";
 import { haptic, reduced } from "../motion";
 import { subText } from "../subText";
 import s from "./Hands.module.css";
-import { fill, nowAt, pass, settle, start, veiled, type Progress } from "./logic";
+import { choose, fill, nowAt, pass, settle, start, veiled, type Progress } from "./logic";
 import { SCENES } from "./scenes";
 import type { HandsData, Knob, State } from "./types";
 
@@ -89,7 +89,7 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
                           tabIndex={now === 0 ? 0 : -1}
                           onClick={() => {
                             haptic();
-                            put({ state, p: { ...p, pick: o } });
+                            put({ state, p: choose(data, p, o) });
                           }}
                         >
                           {o}
@@ -123,7 +123,7 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
             <li key={i} aria-current={i === now ? "step" : undefined} data-done={rec ? "" : undefined}>
               <span className={s.no}>{rec ? "✓" : no(i)}</span>
               <span>{subText(text(i))}</span>
-              {rec && <b>{i === 0 ? `予想：${rec}` : rec}</b>}
+              {rec && <b>{i === 0 ? `${p.late ? "動かしてから選んだ" : "予想"}：${rec}` : rec}</b>}
               {i === 0 && rec === "" && <span className={s.skip}>予想せずに動かした</span>}
             </li>
           );
@@ -135,7 +135,7 @@ export function Hands({ data, children }: { data: HandsData; children?: ReactNod
           <>
             {data.answer && (
               <p className={s.answer}>
-                {p.pick ? `予想は「${p.pick}」。` : ""}
+                {p.pick && !p.late ? `予想は「${p.pick}」。` : ""}
                 {subText(data.answer)}
               </p>
             )}

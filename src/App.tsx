@@ -9,7 +9,7 @@ import { GlanceRoot, WithGlance } from "./Glance";
 import Library from "./Library";
 import Route, { rememberStation } from "./Route";
 import UnitPage from "./UnitPage";
-import BookPage from "./BookPage";
+import BookPage, { aimAt } from "./BookPage";
 import RelationMap from "./RelationMap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Detail, { name } from "./Detail";
@@ -21,7 +21,7 @@ import { Experiment } from "./lazyParts";
 import st from "./App.module.css";
 import {
   chapterOfUnit,
-  handsOf,
+  gistsOf,
   learnOrder,
   load,
   loadBook,
@@ -528,8 +528,9 @@ export default function App() {
           <Detail
             net={net}
             concept={concept}
-            hands={handsOf(bookData, concept.id)}
-            onSection={(c, s) => {
+            gists={gistsOf(bookData, concept.id)}
+            onSection={(c, s, at) => {
+              aimAt(at ?? null);
               // 教科書の節へ（単元のページから章へと同じ：概念を閉じて章を開き、履歴を1つ積む。戻ると概念のページ）
               setSel(null);
               setBook(c, false, s);

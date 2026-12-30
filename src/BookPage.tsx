@@ -29,7 +29,7 @@ import {
 } from "@math-lab/ui";
 import { HANDS_LEAD, HandsPage } from "./HandsPage";
 import { ScenePage } from "./ScenePage";
-import type { Book, BookBlock, BookChapter, Network } from "./data";
+import { gistKey, type Book, type BookBlock, type BookChapter, type Network } from "./data";
 import { Icon } from "./Shell";
 import st from "./BookPage.module.css";
 
@@ -292,6 +292,14 @@ function toSection(box: HTMLElement, el: HTMLElement, off: number) {
   box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top + off;
 }
 
+/** 節を開いたあとに送る先（教科書の「つまり」の枠）。概念のページの「使い方」から来たときだけ */
+let aim: string | null = null;
+export const aimAt = (key: string | null) => {
+  aim = key;
+};
+const byKey = (root: HTMLElement | null, key: string) =>
+  [...(root?.querySelectorAll<HTMLElement>("[data-at]") ?? [])].find((e) => e.dataset.at === key);
+
 function Chapter({
   ch,
   net,
@@ -384,7 +392,9 @@ function Chapter({
       box.scrollTop = 0;
     }
     if (!el || !box) return;
-    toSection(box, el, back ? pos!.off : -GAP);
+    const to2 = back || !aim ? undefined : byKey(el, aim);
+    aim = null;
+    toSection(box, to2 ?? el, back ? pos!.off : -GAP);
   }, [ch.id, section, hop, turn]); // eslint-disable-line react-hooks/exhaustive-deps
   // 戻る・進むで移った先の URL が今と同じ（7.4 で「7.3」を押し、「次：7.4」で進んでから戻る）と、章も節も変わらず、上の処理が走らない。
   // 履歴の項目の印が替わったのに走っていなければ、走らせる。App が URL から戻し終えたあとに見る（先に走らせると、あとから節の頭へ送られる）
@@ -596,6 +606,11 @@ function Chapter({
       },
       onUnit,
       onConcept,
+      onAt: (key: string) => {
+        const box = art.current?.parentElement;
+        const el = byKey(art.current, key);
+        if (box && el) toSection(box, el, -GAP);
+      },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [book.chapters, ch.id],
@@ -763,6 +778,7 @@ const BOX: Record<string, string> = {
   caution: "適用上の注意",
   example: "例題",
   check: "理解の確認",
+  gist: "つまり",
 };
 
 function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUnit: (id: string) => void }) {
@@ -794,6 +810,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
       className={`${st.box} ${st[`box_${b.kind}`] ?? ""}`}
       data-testid={`book-box-${b.kind}`}
       data-qid={b.kind === "check" ? b.id : undefined}
+      data-at={b.kind === "gist" ? gistKey(b.title ?? "") : undefined}
     >
       {(BOX[b.kind] || b.title) && (
         <p className={`${st.boxHead} ${b.kind === "ask" ? "" : st.boxHeadRow}`}>
@@ -808,6 +825,7 @@ function Block({ b, practice, onUnit }: { b: BookBlock; practice?: string; onUni
         </p>
       )}
       <Blocks blocks={b.blocks} practice={practice} onUnit={onUnit} />
+      {b.kind === "gist" && <GistLinks concept={b.concept} hands={b.hands} />}
     </div>
   );
 }
@@ -1076,6 +1094,29 @@ function Lab({ name, url, task, play }: { name?: string; url: string; task?: str
   );
 }
 
+/** 教科書の「つまり」から、それを確かめる体験ノートの欄（同じ節の上）と、親の概念のページへ（stats2-course の issue 1085） */
+function GistLinks({ concept, hands }: { concept?: string; hands?: string }) {
+  const nav = useContext(BookNav);
+  const term = useContext(TermNet)?.concepts.get(concept ?? "");
+  if (!nav || (!term && !hands)) return null;
+  return (
+    <div className={st.gistLinks}>
+      {hands && (
+        <button type="button" className={st.labMeaning} onClick={() => nav.onAt(hands)} data-testid="book-gist-hands">
+          体験ノートで確かめる
+          <Icon name="chevron" size={14} />
+        </button>
+      )}
+      {term && (
+        <button type="button" className={st.labMeaning} onClick={() => nav.onConcept(term.id)}>
+          数学的な意味：{term.name}
+          <Icon name="chevron" size={14} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** 体験ノートの欄（予想する → 動かす → つまり。stats2-course の issue 1085）。押すと全画面のページで開き、← でこの節へ戻る。
  *  「数学的な意味」は、中心の概念のページへ */
 function HandsCard({ data }: { data: HandsData }) {
@@ -1084,12 +1125,14 @@ function HandsCard({ data }: { data: HandsData }) {
   const term = useContext(TermNet)?.concepts.get(data.concept);
   if (!handsSupported(data)) return null;
   return (
-    <div className={st.labCard} data-testid="book-hands" data-hands={data.id}>
+    <div className={st.labCard} data-testid="book-hands" data-at={data.id}>
       <p className={st.labHead}>
         <Icon name="lab" size={16} />
         体験ノート（なくても読める）
       </p>
       <p className={st.labTask}>
+        <b>{data.goal}</b>
+        <br />
         {HANDS_LEAD}
         <br />
         <Inline text={data.task} />
@@ -1112,7 +1155,14 @@ function HandsCard({ data }: { data: HandsData }) {
         <HandsPage
           data={data}
           onClose={() => setOpen(false)}
-          links={term && nav ? [{ label: `数学的な意味：${term.name}`, go: () => nav.onConcept(term.id) }] : []}
+          links={
+            nav
+              ? [
+                  { label: `使い方：${data.goal}`, go: () => nav.onAt(gistKey(data.goal)) },
+                  ...(term ? [{ label: `数学的な意味：${term.name}`, go: () => nav.onConcept(term.id) }] : []),
+                ]
+              : []
+          }
         />
       )}
     </div>

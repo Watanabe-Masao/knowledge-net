@@ -61,3 +61,27 @@ export function trailing(y: number[], m: number): { ma: number[]; sway: number }
   const ma = y.slice(m - 1).map((_, i) => dataMean(y.slice(i, i + m)));
   return { ma, sway: dataMean(ma.slice(1).map((v, i) => Math.abs(v - ma[i]!))) };
 }
+
+/** 直線 y＝c＋m x の、縦のずれ（y−線の高さ）の和 total と、2乗の和 sum。平均の点 (mx, my) も返す */
+export function fitErrors(x: number[], y: number[], m: number, c: number) {
+  const dev = x.map((v, i) => y[i]! - (c + m * v));
+  return {
+    c,
+    mx: dataMean(x),
+    my: dataMean(y),
+    dev,
+    total: dev.reduce((a, e) => a + e, 0),
+    sum: dev.reduce((a, e) => a + e * e, 0),
+  };
+}
+
+/** 最小二乗の直線の見込み（四捨五入）に add を足した数を用意したとき、足りなかった日の数 short と、余った数の合計 left */
+export function stockByLine(x: number[], y: number[], add: number): { ready: number[]; short: number; left: number } {
+  const { a, b } = fitLine(x, y);
+  const ready = x.map((v) => Math.floor(a + b * v + 0.5 + 1e-9) + add);
+  return {
+    ready,
+    short: y.filter((v, i) => v > ready[i]!).length,
+    left: y.reduce((t, v, i) => t + Math.max(0, ready[i]! - v), 0),
+  };
+}
