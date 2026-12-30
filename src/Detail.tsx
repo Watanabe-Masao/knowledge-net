@@ -50,7 +50,7 @@ export function sentence(net: Network, r: Relation): string {
 type Props = {
   net: Network;
   concept: Concept;
-  /** この概念を確かめる体験学習と教科書の節（stats2-course の issue 1085） */
+  /** この概念を確かめる体験ノートと教科書の節（stats2-course の issue 1085） */
   hands?: HandsAt[];
   onSection?: (chapter: string, section: string) => void;
   onCompare: () => void;
@@ -406,10 +406,10 @@ export default function Detail({
           <p className={st.askText}>{c.question}</p>
         </section>
       )}
-      {/* つまり（数学的な意味）を読む前に、動かして確かめる（体験学習）。あとで、使い方（教科書の節）へ（stats2-course の issue 1085） */}
+      {/* つまり（数学的な意味）を読む前に、動かして確かめる（体験ノート）。あとで、使い方（教科書の節）へ（stats2-course の issue 1085） */}
       {hands.length > 0 && (
         <section className={st.hands} data-testid="concept-hands">
-          <span className={st.lab}>体験学習</span>
+          <span className={st.lab}>体験ノート</span>
           {hands.map((h) => (
             <div key={h.data.id} className={st.handsRow}>
               <b>{h.data.title}</b>

@@ -1,4 +1,4 @@
-// 体験学習（ハンズオン）の型（stats2-course の issue 1085）。文（問い・手順・つまり）は教材のデータが持ち、
+// 体験ノート（ハンズオン）の型（stats2-course の issue 1085）。文（問い・手順・つまり）は教材のデータが持ち、
 // 図・つまみ・数は場面の部品（Scene）が持つ。枠（Hands.tsx）は、どの場面でも同じ。
 import type { ComponentType } from "react";
 
@@ -58,5 +58,5 @@ export type Scene<S = never> = {
 };
 
 /** この画面が描ける場面（scenes.ts と同じ名前。部品を読まずに判定する。test/hands.test.ts が2つを照らす） */
-export const HANDS_SCENES = ["line", "flag", "order", "repeat"];
+export const HANDS_SCENES = ["line", "flag", "order", "repeat", "bins", "cross", "window"];
 export const handsSupported = (d: Pick<HandsData, "scene">) => HANDS_SCENES.includes(d.scene);

@@ -896,7 +896,7 @@
   height: auto;
 }
 
-/* 体験学習への入口（つまりの前）と、使い方（教科書の節）への道（つまりのあと）。stats2-course の issue 1085 */
+/* 体験ノートへの入口（つまりの前）と、使い方（教科書の節）への道（つまりのあと）。stats2-course の issue 1085 */
 .hands {
   display: grid;
   gap: var(--sp-2);

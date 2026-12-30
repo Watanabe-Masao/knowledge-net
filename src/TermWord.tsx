@@ -258,7 +258,7 @@ export const BookNav = createContext<{
   /** from：押した参照が書いてある節 */
   onChapter: (id: string, section?: string, from?: string | null) => void;
   onUnit: (id: string) => void;
-  /** 概念のページへ（体験学習の欄の「数学的な意味」から） */
+  /** 概念のページへ（体験ノートの欄の「数学的な意味」から） */
   onConcept: (id: string) => void;
 } | null>(null);
 

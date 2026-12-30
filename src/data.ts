@@ -792,7 +792,7 @@ export type BookBlock =
   | { t: "box"; kind: string; title?: string; id?: string; blocks: BookBlock[] }
   | { t: "fig"; id: string; src: string; dark?: string; caption?: string; alt?: string; w?: number; h?: number }
   | { t: "lab"; id: string; name?: string; url: string; task?: string; play?: ScenePlay } // play：動く図で描く形（kn-book 改訂6。stats2-course の issue 792）
-  | ({ t: "hands" } & HandsData) // 体験学習（kn-book 改訂11。stats2-course の issue 1085）
+  | ({ t: "hands" } & HandsData) // 体験ノート（kn-book 改訂11。stats2-course の issue 1085）
   | { t: "problem"; id: string }
   | { t: "code"; lang: "excel" | "r" | "python"; code: string };
 export type BookSection = { id: string; title: string; no?: string; lead?: string; from?: string; blocks: BookBlock[] };
@@ -841,7 +841,7 @@ export const chapterOfUnit = (book: Book | null, unit: string): BookChapter | un
     (c) => c.status !== "planned" && (c.practice === unit || c.sections?.some((s) => s.from?.split("/")[0] === unit)),
   );
 
-/** この概念を確かめる体験学習と、それがある教科書の節（元は教科書の体験学習の concept だけ。概念の側には書かない。stats2-course の issue 1085）。
+/** この概念を確かめる体験ノートと、それがある教科書の節（元は教科書の体験ノートの concept だけ。概念の側には書かない。stats2-course の issue 1085）。
  *  この画面が描けない場面のものは出さない */
 export type HandsAt = { data: HandsData; chapter: string; section: BookSection };
 export const handsOf = (book: Book | null, concept: string): HandsAt[] =>

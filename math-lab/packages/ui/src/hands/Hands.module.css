@@ -1,4 +1,4 @@
-/* 体験学習（ハンズオン）。上から 場面 → 図 → 数 → 今の手順 → つまみ が1画面に入り、値を変えても、つまみの位置が動かない */
+/* 体験ノート（ハンズオン）。上から 場面 → 図 → 数 → 今の手順 → つまみ が1画面に入り、値を変えても、つまみの位置が動かない */
 .hands {
   display: grid;
   gap: var(--sp-2);
@@ -72,6 +72,30 @@
 }
 .second {
   fill: var(--data-2);
+}
+.mainMid {
+  fill: var(--data-1);
+  fill-opacity: 0.3;
+}
+.bar {
+  stroke: var(--bg);
+  stroke-width: 1;
+}
+.rug {
+  stroke: var(--data-1);
+  stroke-width: 2;
+}
+.rawLine,
+.nowLine {
+  fill: none;
+  stroke: var(--data-1);
+  stroke-width: 1.5;
+  stroke-opacity: 0.6;
+}
+.nowLine {
+  stroke: var(--data-hi);
+  stroke-width: 3;
+  stroke-opacity: 1;
 }
 .hiSoft {
   fill: var(--data-hi);

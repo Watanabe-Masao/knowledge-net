@@ -1,4 +1,4 @@
-// 体験学習の部品：試した所が点で残る図（横＝つまみの値、縦＝割合％）。目盛りは固定で、動かしても変わらない（stats2-course の issue 1085）
+// 体験ノートの部品：試した所が点で残る図（横＝つまみの値、縦＝割合％）。目盛りは固定で、動かしても変わらない（stats2-course の issue 1085）
 import s from "./Hands.module.css";
 
 export const pct = (v: number, d = 0) => `${Number((100 * v).toFixed(d))}%`;
@@ -20,21 +20,26 @@ export function TriedPlot(p: {
   seen: [number, number][];
   now: [number, number];
   h?: number;
+  /** 縦の上の端（割合でない量のとき）と、その書き方 */
+  top?: number;
+  say?: (v: number) => string;
 }) {
-  const H = p.h ?? 84;
+  const H = p.h ?? 84,
+    top = p.top ?? 1,
+    say = p.say ?? ((v: number) => pct(v, 1));
   const x = (v: number) => L + ((v - p.min) / (p.max - p.min)) * (W - L - R);
-  const y = (v: number) => H - B - v * (H - T - B);
+  const y = (v: number) => H - B - (v / top) * (H - T - B);
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       className={s.svg}
       role="img"
-      aria-label={`${p.title}。今は、${p.now[0]}${p.unit}で${pct(p.now[1], 1)}`}
+      aria-label={`${p.title}。今は、${p.now[0]}${p.unit}で${say(p.now[1])}`}
     >
       <text x={2} y={10}>
         {p.title}
       </text>
-      {[0, 1].map((v) => (
+      {[0, top].map((v) => (
         <line key={v} x1={L} x2={W - R} y1={y(v)} y2={y(v)} className={s.grid} />
       ))}
       {p.goal !== undefined && (
@@ -46,7 +51,7 @@ export function TriedPlot(p: {
         </>
       )}
       <text x={L - 4} y={y(0) + 2} textAnchor="end">
-        0%
+        {p.top ? 0 : "0%"}
       </text>
       <text x={L} y={H - 3}>
         {p.min}

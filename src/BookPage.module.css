@@ -565,7 +565,7 @@
   font-size: var(--fs-small);
 }
 
-/* 体験学習の欄から、数学的な意味（概念のページ）への道。stats2-course の issue 1085 */
+/* 体験ノートの欄から、数学的な意味（概念のページ）への道。stats2-course の issue 1085 */
 .labMeaning {
   all: unset;
   box-sizing: border-box;

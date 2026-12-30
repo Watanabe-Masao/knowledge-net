@@ -1,4 +1,4 @@
-// 体験学習の場面と進み（stats2-course の issue 1085）
+// 体験ノートの場面と進み（stats2-course の issue 1085）
 import { describe, expect, it } from "vitest";
 import { turnedLine } from "@math-lab/engine";
 import { settle, start, nowAt } from "../src/hands/logic";
@@ -13,7 +13,7 @@ const steps = [
   { do: "戻す", when: [["side", "=", "ちょうど"]] as never, rec: "{m}で{sum}" },
 ];
 
-describe("体験学習", () => {
+describe("体験ノート", () => {
   // 確かめる対象：画面が「描ける」と答える場面の名前と、部品の一覧。想定する故障：場面を足して片方だけに書き、欄が出ない・開くと落ちる
   it("描ける場面の名前は、部品の一覧とちょうど同じ", () => {
     expect([...HANDS_SCENES].sort()).toEqual(Object.keys(SCENES).sort());

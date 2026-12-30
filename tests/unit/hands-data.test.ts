@@ -1,4 +1,4 @@
-// 教材の体験学習（kn-book の hands）を、画面の場面の部品で最後まで進められるか（stats2-course の issue 1085）。
+// 教材の体験ノート（kn-book の hands）を、画面の場面の部品で最後まで進められるか（stats2-course の issue 1085）。
 // 確かめる対象：場面の名前・場面の数の名前（when・rec・read）・手順の順に条件を満たす値がつまみの範囲にあること。
 // 想定する故障：教材の側で名前を書き違える・データを替えて手順の値がつまみの刻みに乗らなくなる（開いた人だけが、進めないことに気づく）。
 // 見つけ方：つまみの値の全部の組を順に当て、どの手順も済む値があるかを見る。教材の CI（build/screen_tests.sh）は、公開前の教科書を BOOK_JSON で渡す。
@@ -18,7 +18,7 @@ const all = book.chapters
   .flatMap((s) => flat(s.blocks))
   .filter((b) => b.t === "hands") as unknown as HandsData[];
 
-it("教材の体験学習は、どれも最後まで進める", () => {
+it("教材の体験ノートは、どれも最後まで進める", () => {
   for (const d of all) {
     const sc = SCENES[d.scene];
     expect(sc, `${d.id}：場面 ${d.scene} がない`).toBeDefined();

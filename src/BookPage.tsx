@@ -1076,7 +1076,7 @@ function Lab({ name, url, task, play }: { name?: string; url: string; task?: str
   );
 }
 
-/** 体験学習の欄（予想する → 動かす → つまり。stats2-course の issue 1085）。押すと全画面のページで開き、← でこの節へ戻る。
+/** 体験ノートの欄（予想する → 動かす → つまり。stats2-course の issue 1085）。押すと全画面のページで開き、← でこの節へ戻る。
  *  「数学的な意味」は、中心の概念のページへ */
 function HandsCard({ data }: { data: HandsData }) {
   const [open, setOpen] = useState(false);
@@ -1087,7 +1087,7 @@ function HandsCard({ data }: { data: HandsData }) {
     <div className={st.labCard} data-testid="book-hands" data-hands={data.id}>
       <p className={st.labHead}>
         <Icon name="lab" size={16} />
-        体験学習（なくても読める）
+        体験ノート（なくても読める）
       </p>
       <p className={st.labTask}>
         {HANDS_LEAD}

@@ -1,4 +1,4 @@
-// 体験学習の進み（予想 → 手順 → つまり）。画面を持たない純粋関数（stats2-course の issue 1085）
+// 体験ノートの進み（予想 → 手順 → つまり）。画面を持たない純粋関数（stats2-course の issue 1085）
 import type { HandsData, State, Values, When } from "./types";
 
 export type Progress = {
@@ -22,7 +22,7 @@ export const start = (d: Pick<HandsData, "steps" | "ask">, first: State): Progre
 export function meets(when: When, vals: Values): boolean {
   return when.every(([k, op, want]) => {
     const got = vals[k]?.v;
-    if (got === undefined) throw new Error(`体験学習：場面にない数の名前 ${k}`);
+    if (got === undefined) throw new Error(`体験ノート：場面にない数の名前 ${k}`);
     if (op === "=") return typeof want === "number" ? Math.abs(Number(got) - want) < 1e-9 : got === want;
     const a = Number(got),
       b = Number(want);
@@ -40,7 +40,7 @@ export const veiled = (vals: Values): Values =>
 export const fill = (text: string, vals: Values): string =>
   text.replace(/\{([^{}]+)\}/g, (_, k: string) => {
     const v = vals[k];
-    if (!v) throw new Error(`体験学習：場面にない数の名前 ${k}`);
+    if (!v) throw new Error(`体験ノート：場面にない数の名前 ${k}`);
     return v.s;
   });
 

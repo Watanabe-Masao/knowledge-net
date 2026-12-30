@@ -101,12 +101,12 @@ const HANDS = written.flatMap((c) =>
   c.sections!.flatMap((s) => handsOf(s.blocks as Hands[]).map((h) => ({ ...h, at: c.id, sec: s.id }))),
 );
 
-// 体験学習（stats2-course の issue 1085）。確かめる対象：つまみをどの値にしても、つまみの位置が変わらず、横にはみ出さず、図の字が実寸11px以上。
+// 体験ノート（stats2-course の issue 1085）。確かめる対象：つまみをどの値にしても、つまみの位置が変わらず、横にはみ出さず、図の字が実寸11px以上。
 // 想定する故障：数のけたが変わって文が折れ、つまみが指の下から逃げる（独立の確かめ 2026-12-30：仮の長い文で31px動いた）。
-// 既存との違い：book.spec.ts の体験学習は1本目の文だけ。ここは教材の全部の文を当てる
+// 既存との違い：book.spec.ts の体験ノートは1本目の文だけ。ここは教材の全部の文を当てる
 for (const h of HANDS)
   for (const width of [320, 360, 390])
-    test(`候補の体験学習：${h.id} は、幅${width}でつまみが動かない`, async ({ page }) => {
+    test(`候補の体験ノート：${h.id} は、幅${width}でつまみが動かない`, async ({ page }) => {
       await page.route("**/stats2-labs/book/stats2.json", (r) => r.fulfill({ json: BOOK }));
       await page.setViewportSize({ width, height: 664 });
       await page.goto(`./?${SRC}&b=${h.at}&bs=${h.sec}`);
