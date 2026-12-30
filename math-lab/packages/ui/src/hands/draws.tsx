@@ -118,7 +118,7 @@ export const draws: Scene<Set> = {
         <p className={s.legend}>
           <span>
             <i className={s.keyMainSoft} />
-            {two[0].length}回分の結果
+            1回ごとの結果
           </span>
           <span>▲＝その平均</span>
           <span>縦の線＝{set.name}</span>
