@@ -101,6 +101,28 @@
   stroke-width: 3;
   stroke-opacity: 1;
 }
+.line2 {
+  fill: none;
+  stroke: var(--data-1);
+  stroke-width: 2;
+}
+.ghost2 {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.5;
+}
+.ink {
+  fill: var(--ink);
+}
+.slot {
+  fill: none;
+  stroke: var(--line-strong);
+}
+.svg .name {
+  font-weight: 700;
+  fill: var(--ink);
+}
 .hiSoft {
   fill: var(--data-hi);
   fill-opacity: 0.25;

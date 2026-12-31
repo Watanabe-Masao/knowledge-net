@@ -23,12 +23,17 @@ export function TriedPlot(p: {
   /** 縦の上の端（割合でない量のとき）と、その書き方 */
   top?: number;
   say?: (v: number) => string;
+  /** 縦の下の端（負になる量のとき。0の線も引く） */
+  bottom?: number;
+  /** 目標の線の字（割合でない量のとき） */
+  goalText?: string;
 }) {
   const H = p.h ?? 84,
     top = p.top ?? 1,
+    bot = p.bottom ?? 0,
     say = p.say ?? ((v: number) => pct(v, 1));
   const x = (v: number) => L + ((v - p.min) / (p.max - p.min)) * (W - L - R);
-  const y = (v: number) => H - B - (v / top) * (H - T - B);
+  const y = (v: number) => H - B - ((v - bot) / (top - bot)) * (H - T - B);
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
@@ -46,7 +51,7 @@ export function TriedPlot(p: {
         <>
           <line x1={L} x2={W - R} y1={y(p.goal)} y2={y(p.goal)} className={s.ghost} />
           <text x={L - 4} y={y(p.goal) + 4} textAnchor="end">
-            {pct(p.goal)}
+            {p.goalText ?? pct(p.goal)}
           </text>
         </>
       )}

@@ -6,10 +6,10 @@ import type { Scene } from "./types";
 
 type Set = { y: number[]; m: number; max: number; ylab: string };
 const W = 360,
-  H = 132,
+  H = 140,
   L = 30,
   R = 8,
-  T = 16,
+  T = 24,
   B = 28;
 const f = (v: number) => v.toFixed(1);
 

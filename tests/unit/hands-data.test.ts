@@ -35,10 +35,18 @@ it("教材の体験ノートは、どれも最後まで進める", () => {
             );
       states = states.flatMap((s) => vs.map((v) => ({ ...s, [k.key]: v })));
     }
-    const vals = states.map((s) => sc!.values(set, s, first, [first, s]));
+    // 通った所を数える場面（作った並びの数など）のために、全部の値を通ったあとの数も見る
+    const vals = states.flatMap((s) => [sc!.values(set, s, first, [first, s]), sc!.values(set, s, first, states)]);
     fill(d.read, vals[0]!);
     const start = sc!.values(set, first, first, [first]);
     expect(meets(d.steps[0]!.when, start), `${d.id}：1つ目の手順が、動かす前から済んでいる`).toBe(false);
+    // 想定する故障：前の手順を済ませた所のまま、次の手順も済む（いきなり端まで動かすと、比べないまま「つまり」が開く。独立レビュー R1）
+    // 作った物の数（履歴）を見る場面は、先に全部を作ってあっても、今の操作なしには済まないことまで見る（R2 の再審査。15.4）
+    const here = states.flatMap((s) => [sc!.values(set, s, first, [first, s]), sc!.values(set, s, first, states)]);
+    d.steps.slice(1).forEach((s, i) => {
+      const both = here.some((v) => meets(d.steps[i]!.when, v) && meets(s.when, v));
+      expect(!s.decide && both, `${d.id}：「${s.do}」が、前の手順を済ませた所のままで済む`).toBe(false);
+    });
     for (const s of d.steps) {
       const hit = vals.filter((v) => meets(s.when, v));
       expect(hit.length, `${d.id}：「${s.do}」を満たす値がない`).toBeGreaterThan(0);

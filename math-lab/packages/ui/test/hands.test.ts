@@ -1,6 +1,6 @@
 // 体験ノートの場面と進み（stats2-course の issue 1085）
 import { describe, expect, it } from "vitest";
-import { turnedLine } from "@math-lab/engine";
+import { drawnVars, misses, mixed, selfCorr, topZ, turnedLine, twoGroups } from "@math-lab/engine";
 import { settle, start, nowAt } from "../src/hands/logic";
 import { SCENES } from "../src/hands/scenes";
 import { HANDS_SCENES } from "../src/hands/types";
@@ -46,10 +46,82 @@ describe("体験ノート", () => {
     expect(nowAt(p)).toBe(3);
   });
 
+  // 確かめる対象：学ぶ人が決める手順（decide）。想定する故障：つまみを離しただけで決めたことになり、何も決めずに「つまり」へ進む
+  it("決める手順は、決めるを押すまで済まない", () => {
+    const d = {
+      steps: [{ do: "決める", when: [["m", ">=", 0]] as never, rec: "{m}に決めた", decide: "この数に決める" }],
+    };
+    const sc = SCENES.line!;
+    const v = sc.values(set as never, { m: 1.2 }, { m: 1 }, [{ m: 1 }, { m: 1.2 }]);
+    const p = settle(d, start(d, { m: 1 }), { m: 1.2 }, v);
+    expect(p.recs).toEqual([null]);
+    expect(settle(d, p, { m: 1.2 }, v, true).recs).toEqual(["1.2に決めた"]);
+  });
+
   // 確かめる対象：今の線と、試した中の最小の線を別の数で出す。想定する故障：最小を通り越したあと、今の傾き1.5を最小と読む（渡辺さん 2026-12-30）
   it("今の線と、試した中でいちばん小さい線は別", () => {
     const sc = SCENES.line!;
     const v = sc.values(set as never, { m: 1.5 }, { m: 1 }, [{ m: 1 }, { m: 1.4 }]);
     expect([v.m!.s, v.sum!.s, v.lowM!.s, v.low!.s]).toEqual(["1.5", "4", "1.4", "3.6"]);
+  });
+
+  // 確かめる対象：新しい場面の計算。期待値は手計算（式の取り違え：割る数・足す組・層の人数の向き を見つける）
+  it("場面の計算は、手で出した数と合う", () => {
+    // 熱心な40店2.4%・ほかの60店3.4%の全体は3.0%
+    const all = twoGroups(
+      [
+        { n: 40, mean: 2.4 },
+        { n: 60, mean: 3.4 },
+      ],
+      0.7,
+    ).flat();
+    expect(all.reduce((a, b) => a + b, 0) / 100).toBeCloseTo(3, 12);
+    // A店 9/10・80/100、B店 20/100・1/10 を合わせると 29/110 と 81/110
+    const m = mixed(
+      [
+        { a: 0.9, b: 0.8 },
+        { a: 0.2, b: 0.1 },
+      ],
+      110,
+      110,
+      10,
+      100,
+    );
+    expect([m.a * 110, m.b * 110].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([29, 81]);
+    // 0,1,−1 のくり返し：偏差の2乗の和4、3つずらした積の和2
+    expect(selfCorr([0, 1, -1, 0, 1, -1], 3)).toBeCloseTo(0.5, 12);
+    expect([misses([1, 2, 9], 2), misses([1, 2, 9], 4)]).toEqual([
+      { abs: 8, sq: 50 },
+      { abs: 10, sq: 38 },
+    ]);
+    // 9人が0、1人が10：平均1、分散9、z＝3（10人の上限）。柵は0
+    expect(topZ([0, 0, 0, 0, 0, 0, 0, 0, 0, 10])).toMatchObject({ mean: 1, sd: 3, z: 3, fence: 0 });
+    // 同じ種なら同じ標本で、割る数だけが違う（5で割る：4で割る＝4：5）
+    const [a, b] = [drawnVars([3, 5, 7, 9, 11], 5, 5, 20, 1), drawnVars([3, 5, 7, 9, 11], 5, 4, 20, 1)];
+    a.forEach((v, i) => expect(v * 5).toBeCloseTo(b[i]! * 4, 9));
+  });
+
+  // 確かめる対象：作って理解する場面。想定する故障：同じ人が2回入った並びができる・同じ並びを2回数える
+  it("もう選んである人を押すと入れ替わり、並びは同じ物を2回数えない", () => {
+    const sc = SCENES.groups!,
+      g = { names: ["A", "B", "C", "D"], r: 3 } as never;
+    const first = sc.init(g),
+      next = sc.fix!(g, first, "p1", "C");
+    expect(next).toEqual({ p0: "A", p1: "C", p2: "B" });
+    expect(sc.values(g, next, first, [first, next, { ...first }]).same!.v).toBe(2);
+  });
+
+  // 確かめる対象：山の決め方（正で、両隣より高い）。想定する故障：両隣より高いだけで、重なっていない（負の）所を山と呼ぶ。
+  // 2日ずらした自己相関は −1.39÷8.83 で負だが、1日（−2.36）と3日（−2.08）よりは高い（手計算）
+  it("自己相関が負なら、両隣より高くても山と言わない", () => {
+    const g = { y: [0, 2, 0, 0, 0, 3], lag: 1, max: 4, ylab: "" } as never;
+    const at = (lag: number) => SCENES.shift!.values(g, { lag }, { lag: 1 }, []);
+    expect(Number(at(2).r!.v)).toBeLessThan(0);
+    expect(Number(at(2).r!.v)).toBeGreaterThan(Number(at(2).prev!.v));
+    expect(Number(at(2).r!.v)).toBeGreaterThan(Number(at(2).next!.v));
+    expect(at(2).peak!.v).toBe("山でない");
+    // 正で、両隣より高い所は山（3日ごとに同じ値が戻る）
+    const h = { y: [1, 2, 9, 1, 2, 9, 1, 2, 9], lag: 1, max: 6, ylab: "" } as never;
+    expect(SCENES.shift!.values(h, { lag: 3 }, { lag: 1 }, []).peak!.v).toBe("山");
   });
 });

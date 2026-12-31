@@ -1131,7 +1131,7 @@ function HandsCard({ data }: { data: HandsData }) {
         体験ノート（なくても読める）
       </p>
       <p className={st.labTask}>
-        <b>{data.goal}</b>
+        <b>{data.title}</b>
         <br />
         {HANDS_LEAD}
         <br />

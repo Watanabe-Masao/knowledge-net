@@ -1,4 +1,4 @@
-// 場面 stock：回帰直線の見込みどおりに用意し、売り切れと余りを数えながら上乗せを決める（最小二乗法。教科書 第13章 13.2。stats2-course の issue 1085）
+// 場面 stock：回帰直線の見込みどおりに用意し、足りない日と余りを数えながら上乗せを決める（最小二乗法。教科書 第13章 13.2。stats2-course の issue 1085）
 import { stockByLine } from "@math-lab/engine";
 import s from "./Hands.module.css";
 import type { Scene, State } from "./types";
@@ -8,8 +8,8 @@ const at = (set: Set, st: State) => stockByLine(set.x, set.y, Number(st.add));
 const W = 360,
   L = 30,
   T = 8,
-  B = 20,
-  H = 170;
+  B = 34,
+  H = 180;
 
 export const stock: Scene<Set> = {
   init: (set) => ({ add: set.add }),
@@ -75,9 +75,11 @@ export const stock: Scene<Set> = {
                 />
                 <line x1={cx - 22} x2={cx + 22} y1={y(q)} y2={y(q)} className={s.shelf} />
                 <circle cx={cx} cy={y(v)} r={5} className={s.dot} />
-                <text x={cx} y={H - 4} textAnchor="middle">
+                <text x={cx} y={H - 19} textAnchor="middle">
                   {d}
-                  {v > q ? "：売り切れ" : v < q ? "：余り" : ""}
+                </text>
+                <text x={cx} y={H - 4} textAnchor="middle">
+                  {v > q ? "足りない" : v < q ? "余り" : "ちょうど"}
                 </text>
               </g>
             );

@@ -128,12 +128,43 @@ for (const h of HANDS)
           r.selectNodeContents(e);
           return Math.max(...[...r.getClientRects()].map((x) => x.right)) > e.getBoundingClientRect().right + 0.5;
         });
+      // 図の字どうしが重ならず、図の外へ出ない（中間レビュー 2026-12-31：目盛りと軸の名前の重なり・題の右のはみ出し）。値で字が動くので、値ごとに見る
+      const clash = () =>
+        p.evaluate((e) =>
+          [...e.querySelectorAll("svg[role=img]")].flatMap((g) => {
+            const box = g.getBoundingClientRect();
+            const ts = [...g.querySelectorAll("text")].map((t) => ({
+              s: t.textContent!.trim(),
+              r: t.getBoundingClientRect(),
+            }));
+            return ts.flatMap((a, i) => [
+              ...(a.r.right > box.right + 1 || a.r.left < box.left - 1 ? [`${a.s}（外）`] : []),
+              ...ts
+                .slice(i + 1)
+                .filter(
+                  (b) =>
+                    Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 &&
+                    Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 4,
+                )
+                .map((b) => `${a.s}×${b.s}`),
+            ]);
+          }),
+        );
+      expect(await clash()).toEqual([]);
+      const look = async (at: string) => {
+        expect(await top(), at).toBe(y0);
+        expect(await wide(), `${at} で、数の欄が右にはみ出す`).toBe(false);
+        expect(await clash(), at).toEqual([]);
+      };
+      for (const b of await knobs.getByRole("group").getByRole("button").all()) {
+        await b.click();
+        await look(await b.innerText());
+      }
       for (const s of await p.getByRole("slider").all()) {
         const [min, max, step] = await s.evaluate((e: HTMLInputElement) => [+e.min, +e.max, +e.step] as const);
         for (let v = min; v <= max + 1e-9; v += step) {
           await s.fill(String(+v.toFixed(6)));
-          expect(await top(), `値${v}`).toBe(y0);
-          expect(await wide(), `値${v} で、数の欄が右にはみ出す`).toBe(false);
+          await look(`値${v}`);
         }
       }
       const px = await p.evaluate((e) =>

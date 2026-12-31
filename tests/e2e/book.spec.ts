@@ -2012,6 +2012,7 @@ test("体験ノート：教科書からも概念からも同じものを開き�
   await page.setViewportSize({ width: 390, height: 664 }); // iPhone の Safari で、上下の帯が出ているときの高さ
   await page.goto(`./?${SRC}&b=CH-08&bs=s-median`);
   const card = page.getByTestId("book-s-median").getByTestId("book-hands");
+  await expect(card.locator("b").first()).toHaveText("いちばん合う線を探す"); // 離れた「つまり」の題を出すと、別の話に見える（15.4）
   await expect(card.getByTestId("book-hands-concept")).toHaveText("数学的な意味：最小二乗法");
   await card.getByRole("button", { name: "動かして確かめる" }).click();
   const h = page.getByTestId("hands-page");
