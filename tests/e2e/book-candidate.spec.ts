@@ -148,21 +148,33 @@ for (const h of HANDS)
                 );
               })(),
             }));
-            return ts.flatMap((a, i) => [
-              // 頭が図の上で切れない（取り込んだ版の確かめ 2026-12-31：6.6 のいちばん上の数）。枠で切らない図でも、3px を超えて上の物に寄らない
-              ...(a.head < box.top - (getComputedStyle(g).overflowY === "visible" ? 3 : 0.5)
-                ? [`${a.s}（上へ${(box.top - a.head).toFixed(1)}）`]
-                : []),
-              ...(a.r.right > box.right + 1 || a.r.left < box.left - 1 ? [`${a.s}（外）`] : []),
-              ...ts
-                .slice(i + 1)
-                .filter(
-                  (b) =>
-                    Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 &&
-                    Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 4,
-                )
-                .map((b) => `${a.s}×${b.s}`),
-            ]);
+            // 柱・点・線も、図の外へ出ない（同じ日の見直し：7.4 のいちばん右の柱が、画面の端まで届いた）
+            const out = [...g.querySelectorAll("rect, circle, path, line")]
+              // 図の中で切り抜く物（clipPath。13.2 の□）は外へ見えない
+              .filter((m) => !m.closest("[clip-path], clipPath"))
+              .flatMap((m) => {
+                const r = m.getBoundingClientRect();
+                const by = Math.max(r.right - box.right, box.left - r.left, r.bottom - box.bottom, box.top - r.top);
+                return by > 1.5 ? [`${m.tagName}（外へ${by.toFixed(1)}）`] : [];
+              });
+            return [
+              ...out,
+              ...ts.flatMap((a, i) => [
+                // 頭が図の上で切れない（取り込んだ版の確かめ 2026-12-31：6.6 のいちばん上の数）。枠で切らない図でも、3px を超えて上の物に寄らない
+                ...(a.head < box.top - (getComputedStyle(g).overflowY === "visible" ? 3 : 0.5)
+                  ? [`${a.s}（上へ${(box.top - a.head).toFixed(1)}）`]
+                  : []),
+                ...(a.r.right > box.right + 1 || a.r.left < box.left - 1 ? [`${a.s}（外）`] : []),
+                ...ts
+                  .slice(i + 1)
+                  .filter(
+                    (b) =>
+                      Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 &&
+                      Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 4,
+                  )
+                  .map((b) => `${a.s}×${b.s}`),
+              ]),
+            ];
           }),
         );
       expect(await clash()).toEqual([]);
