@@ -110,4 +110,18 @@ describe("体験ノート", () => {
     expect(next).toEqual({ p0: "A", p1: "C", p2: "B" });
     expect(sc.values(g, next, first, [first, next, { ...first }]).same!.v).toBe(2);
   });
+
+  // 確かめる対象：山の決め方（正で、両隣より高い）。想定する故障：両隣より高いだけで、重なっていない（負の）所を山と呼ぶ。
+  // 2日ずらした自己相関は −1.39÷8.83 で負だが、1日（−2.36）と3日（−2.08）よりは高い（手計算）
+  it("自己相関が負なら、両隣より高くても山と言わない", () => {
+    const g = { y: [0, 2, 0, 0, 0, 3], lag: 1, max: 4, ylab: "" } as never;
+    const at = (lag: number) => SCENES.shift!.values(g, { lag }, { lag: 1 }, []);
+    expect(Number(at(2).r!.v)).toBeLessThan(0);
+    expect(Number(at(2).r!.v)).toBeGreaterThan(Number(at(2).prev!.v));
+    expect(Number(at(2).r!.v)).toBeGreaterThan(Number(at(2).next!.v));
+    expect(at(2).peak!.v).toBe("山でない");
+    // 正で、両隣より高い所は山（3日ごとに同じ値が戻る）
+    const h = { y: [1, 2, 9, 1, 2, 9, 1, 2, 9], lag: 1, max: 6, ylab: "" } as never;
+    expect(SCENES.shift!.values(h, { lag: 3 }, { lag: 1 }, []).peak!.v).toBe("山");
+  });
 });

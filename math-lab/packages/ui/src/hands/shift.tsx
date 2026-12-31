@@ -21,7 +21,8 @@ export const shift: Scene<Set> = {
   values(set, state) {
     const lag = Number(state.lag),
       r = selfCorr(set.y, lag);
-    const top = lag > 1 && r > selfCorr(set.y, lag - 1) && r > selfCorr(set.y, lag + 1);
+    // 山＝自己相関が正で、すぐ前とすぐ後より高い所（教科書 14.5 の決め方）
+    const top = lag > 1 && r > 0 && r > selfCorr(set.y, lag - 1) && r > selfCorr(set.y, lag + 1);
     return {
       peak: { v: top ? "山" : "山でない", s: top ? "すぐ前とすぐ後より高い" : "" },
       prev: { v: lag > 1 ? selfCorr(set.y, lag - 1) : 1, s: lag > 1 ? f(selfCorr(set.y, lag - 1)) : "1.00" },
