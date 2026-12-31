@@ -153,7 +153,8 @@ export const path: Scene<Set> = {
   View({ set, state }) {
     if (set.kind === "base") {
       const rows = index(set, String(state.v));
-      const top = Math.max(...set.names.flatMap((n) => index(set, n).flat()));
+      // いちばん上の点の字が、図の上で切れないように、少し余らせる
+      const top = Math.max(...set.names.flatMap((n) => index(set, n).flat())) * 1.1;
       return (
         <>
           <Lines

@@ -43,11 +43,14 @@ export const bins: Scene<Set> = {
   View({ set, state, first }) {
     const all = [at(set, first), at(set, state)] as const;
     // 縦の目盛りは、選べる区切り方の全部でいちばん高い柱に合わせて固定する
-    const high = Math.max(...set.widths.flatMap((w) => set.starts.map((from) => at(set, { w, from }).top)));
+    const every = set.widths.flatMap((w) => set.starts.map((from) => at(set, { w, from })));
+    const high = Math.max(...every.map((n) => n.top));
     const lo = Math.min(...set.starts);
-    const x = (v: number) => L + ((v - lo) / (set.end + 5 - lo)) * (W - 2 * L);
+    // 横の右の端も、選べる区切り方の全部で、いちばん右の柱の終わりに合わせる（幅20・始まり10なら70まで届く）
+    const right = Math.max(...every.map((n) => n.bins.at(-1)!.from + n.w));
+    const x = (v: number) => L + ((v - lo) / (right - lo)) * (W - 2 * L);
     const tick: number[] = [];
-    for (let t = Math.ceil(lo / 10) * 10; t <= set.end; t += 10) tick.push(t);
+    for (let t = Math.ceil(lo / 10) * 10; t <= right; t += 10) tick.push(t);
     const y0 = 16,
       gap = 34;
     const base = [y0 + h, y0 + h + gap + h] as const;
