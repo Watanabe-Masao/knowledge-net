@@ -1,6 +1,6 @@
 // 体験ノートの場面と進み（stats2-course の issue 1085）
 import { describe, expect, it } from "vitest";
-import { drawnVars, misses, mixed, selfCorr, topZ, turnedLine, twoGroups } from "@math-lab/engine";
+import { drawnVars, misses, mixed, selfCorr, sumVar, topZ, turnedLine, twoGroups } from "@math-lab/engine";
 import { settle, start, nowAt } from "../src/hands/logic";
 import { SCENES } from "../src/hands/scenes";
 import { HANDS_SCENES } from "../src/hands/types";
@@ -123,5 +123,26 @@ describe("体験ノート", () => {
     // 正で、両隣より高い所は山（3日ごとに同じ値が戻る）
     const h = { y: [1, 2, 9, 1, 2, 9, 1, 2, 9], lag: 1, max: 6, ylab: "" } as never;
     expect(SCENES.shift!.values(h, { lag: 3 }, { lag: 1 }, []).peak!.v).toBe("山");
+  });
+
+  // 確かめる対象：合計の分散への共分散の入り方（教科書 18.7）。想定する故障：組の数の取り違え（n²・n(n−1)/2 のまま）・共分散の2倍を落とす。
+  // 期待値は、別の作りで出す：1人の値＝全員に共通の分（分散 c）＋その人だけの分（分散 v−c）なら、合計の分散は n²c＋n(v−c)
+  it("合計の分散は、2人の組ごとに共分散の2倍が加わる", () => {
+    for (const [n, v, c] of [
+      [2, 0.49, 0.09],
+      [100, 0.49, 0.09],
+      [50, 1, 0.02],
+    ] as const)
+      expect(sumVar(n, v, c)).toBeCloseTo(n * n * c + n * (v - c), 9);
+    const g = { mean: 1.1, v: 0.49, ns: [2, 10, 100], c: 0, max: 0.1, step: 0.005, top: 5, unit: "個" } as never;
+    const at = (c: number) => SCENES.together!.values(g, { c }, { c: 0 }, []);
+    // 0 では独立と同じ（7個・1倍、「約」を付けない）。0.09 で √940
+    expect([at(0).sd100!.s, at(0).r100!.s]).toEqual(["7", "1倍"]);
+    expect([at(0.09).sd100!.s, at(0.09).r2!.s, at(0.09).r100!.s, at(0.09).e100!.s]).toEqual([
+      "約30.7",
+      "約1.09倍",
+      "約4.38倍",
+      "110",
+    ]);
   });
 });

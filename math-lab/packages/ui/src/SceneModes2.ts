@@ -76,7 +76,7 @@ const dist: ModeDef = {
   },
 };
 
-/** n 人の合計：期待値・分散は n 倍、標準偏差は √n 倍（n 倍は誤り） */
+/** n 人の合計：期待値は n 倍。n 人分が互いに独立なら、分散も n 倍、標準偏差は √n 倍（n 倍は誤り。1人か、分散0のときだけ同じ値になる） */
 const total: ModeDef = {
   name: "n 人の合計",
   defaults: { n: 300, mu: 1.1, var: 0.49, unit: "" },
@@ -91,23 +91,31 @@ const total: ModeDef = {
       mu = num(st, "mu"),
       v = num(st, "var"),
       sd = Math.sqrt(v),
-      unit = str(st, "unit");
+      unit = str(st, "unit"),
+      same = n === 1 || v === 0;
     return {
       view: {
         kind: "lengths",
-        label: `合計の標準偏差は √n 倍の ${fmt(Math.sqrt(n) * sd, dec)}、n 倍の ${fmt(n * sd, dec)} は誤り`,
+        label: same
+          ? `合計の標準偏差は ${fmt(Math.sqrt(n) * sd, dec)}。このときは √n 倍と n 倍が同じ`
+          : `互いに独立なら、合計の標準偏差は √n 倍の ${fmt(Math.sqrt(n) * sd, dec)}、n 倍の ${fmt(n * sd, dec)} は誤り`,
         rows: [
-          { label: "合計の標準偏差 √n·σ", value: Math.sqrt(n) * sd, text: `${fmt(Math.sqrt(n) * sd, dec)}${unit}` },
-          { label: "誤り：n·σ", value: n * sd, text: `${fmt(n * sd, dec)}${unit}`, wrong: true },
+          { label: "互いに独立なら √n·σ", value: Math.sqrt(n) * sd, text: `${fmt(Math.sqrt(n) * sd, dec)}${unit}` },
+          {
+            label: same ? "n·σ（このときは同じ）" : "誤り：n·σ",
+            value: n * sd,
+            text: `${fmt(n * sd, dec)}${unit}`,
+            wrong: !same,
+          },
         ],
       },
       stats: [
         { key: "etot", label: "合計の期待値 nμ", value: `${fmt(n * mu, dec)}${unit}` },
-        { key: "vtot", label: "合計の分散 nσ²", value: fmt(n * v, dec) },
-        { key: "sdtot", label: "合計の標準偏差 √n·σ", value: fmt(Math.sqrt(n) * sd, dec) },
-        { key: "sdmean", label: "1人あたりの平均の標準偏差 σ/√n", value: fmt(sd / Math.sqrt(n), dec) },
+        { key: "vtot", label: "合計の分散（独立なら）nσ²", value: fmt(n * v, dec) },
+        { key: "sdtot", label: "合計の標準偏差（独立なら）√n·σ", value: fmt(Math.sqrt(n) * sd, dec) },
+        { key: "sdmean", label: "1人あたりの平均の標準偏差（独立なら）σ/√n", value: fmt(sd / Math.sqrt(n), dec) },
       ],
-      label: `${n} 人の合計の期待値・分散・標準偏差`,
+      label: `${n} 人の合計の期待値と、互いに独立なときの分散・標準偏差`,
     };
   },
 };

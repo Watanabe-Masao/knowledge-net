@@ -139,3 +139,6 @@ export function topZ(x: number[]): { mean: number; sd: number; z: number; fence:
     q3 = dataMedian(v.slice(v.length - h));
   return { mean, sd, z: (v.at(-1)! - mean) / sd, fence: q3 + 1.5 * (q3 - q1) };
 }
+
+/** n 個の量の合計の分散。どの量の分散も v、どの2つの共分散も c（組は n(n−1)/2、1組ごとに共分散の2倍） */
+export const sumVar = (n: number, v: number, c: number) => n * v + n * (n - 1) * c;

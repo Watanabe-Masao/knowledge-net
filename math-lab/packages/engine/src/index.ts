@@ -172,6 +172,7 @@ export {
   fitErrors,
   misses,
   mixed,
+  sumVar,
   selfCorr,
   stockByLine,
   topZ,

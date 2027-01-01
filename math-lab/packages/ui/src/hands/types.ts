@@ -84,5 +84,6 @@ export const HANDS_SCENES = [
   "path",
   "shift",
   "loss",
+  "together",
 ];
 export const handsSupported = (d: Pick<HandsData, "scene">) => HANDS_SCENES.includes(d.scene);

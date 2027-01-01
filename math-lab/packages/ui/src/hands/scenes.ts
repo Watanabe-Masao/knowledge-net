@@ -16,6 +16,7 @@ import { mix } from "./mix";
 import { part } from "./part";
 import { path } from "./path";
 import { shift } from "./shift";
+import { together } from "./together";
 import { units } from "./units";
 import type { Scene } from "./types";
 
@@ -36,6 +37,7 @@ export const SCENES: Record<string, Scene<never>> = {
   part: part as unknown as Scene<never>,
   path: path as unknown as Scene<never>,
   shift: shift as unknown as Scene<never>,
+  together: together as unknown as Scene<never>,
   units: units as unknown as Scene<never>,
   window: win as unknown as Scene<never>,
 };
