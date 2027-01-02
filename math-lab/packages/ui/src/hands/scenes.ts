@@ -14,6 +14,7 @@ import { loss } from "./loss";
 import { marks } from "./marks";
 import { mix } from "./mix";
 import { part } from "./part";
+import { party } from "./party";
 import { path } from "./path";
 import { shift } from "./shift";
 import { together } from "./together";
@@ -35,6 +36,7 @@ export const SCENES: Record<string, Scene<never>> = {
   marks: marks as unknown as Scene<never>,
   mix: mix as unknown as Scene<never>,
   part: part as unknown as Scene<never>,
+  party: party as unknown as Scene<never>,
   path: path as unknown as Scene<never>,
   shift: shift as unknown as Scene<never>,
   together: together as unknown as Scene<never>,

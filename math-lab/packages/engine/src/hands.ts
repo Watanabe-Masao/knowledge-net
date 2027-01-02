@@ -1,6 +1,7 @@
 // 体験ノート（ハンズオン）の計算（stats2-course の issue 1085）。画面を持たない純粋関数。
 import { dataMean, dataMedian } from "./describe";
 import { createRandom, sampleWithout } from "./random";
+import { modelPmf } from "./lab";
 import { fitLine } from "./scatter";
 
 export type TurnedLine = {
@@ -142,3 +143,10 @@ export function topZ(x: number[]): { mean: number; sd: number; z: number; fence:
 
 /** n 個の量の合計の分散。どの量の分散も v、どの2つの共分散も c（組は n(n−1)/2、1組ごとに共分散の2倍） */
 export const sumVar = (n: number, v: number, c: number) => n * v + n * (n - 1) * c;
+
+/** n 人が g 人ずつの組で来て、組の中は全員同じに決め、組どうしは互いに独立で、1人1人が買う確率は p。買う人数が 0〜n になる確率（組の数が二項分布。人数は g の倍数だけ） */
+export function groupPmf(n: number, p: number, g: number): number[] {
+  if (!(Number.isInteger(g) && g >= 1 && n % g === 0)) throw new Error(`組の人数 ${g} で ${n} 人を割り切れない`);
+  const teams = modelPmf({ kind: "binom", n: n / g, p });
+  return Array.from({ length: n + 1 }, (_, k) => (k % g === 0 ? teams[k / g]! : 0));
+}
