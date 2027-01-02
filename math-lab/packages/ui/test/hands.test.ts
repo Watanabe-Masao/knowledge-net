@@ -1,6 +1,6 @@
 // 体験ノートの場面と進み（stats2-course の issue 1085）
 import { describe, expect, it } from "vitest";
-import { drawnVars, misses, mixed, selfCorr, sumVar, topZ, turnedLine, twoGroups } from "@math-lab/engine";
+import { drawnVars, groupPmf, misses, mixed, selfCorr, sumVar, topZ, turnedLine, twoGroups } from "@math-lab/engine";
 import { settle, start, nowAt } from "../src/hands/logic";
 import { SCENES } from "../src/hands/scenes";
 import { HANDS_SCENES } from "../src/hands/types";
@@ -143,6 +143,34 @@ describe("体験ノート", () => {
       "約1.09倍",
       "約4.38倍",
       "110",
+    ]);
+  });
+
+  // 確かめる対象：組でそろって決めるときの、買う人数の分布（教科書 19.4）。想定する故障：組の数と人数の取り違え（人数を n/g で数える・期待値が動く）。
+  // 期待値は、別の作りで出す：組を1つずつ足していく（買えば g 人、買わなければ 0 人）
+  it("組で決めても期待値は同じで、だれも買わない確率は組の数で決まる", () => {
+    for (const g of [1, 2, 4, 5]) {
+      let want = new Map([[0, 1]]);
+      for (let i = 0; i < 20 / g; i++) {
+        const next = new Map<number, number>();
+        for (const [k, q] of want)
+          for (const [d, r] of [
+            [0, 0.8],
+            [g, 0.2],
+          ] as const)
+            next.set(k + d, (next.get(k + d) ?? 0) + q * r);
+        want = next;
+      }
+      groupPmf(20, 0.2, g).forEach((q, k) => expect(q).toBeCloseTo(want.get(k) ?? 0, 9));
+    }
+    expect(() => groupPmf(20, 0.2, 3)).toThrow();
+    const set = { n: 20, p: 0.2, sizes: [1, 2, 4, 5], unit: "人" } as never;
+    const at = (g: string) => SCENES.party!.values(set, { g }, { g: "1人ずつ" }, []);
+    expect(["1人ずつ", "2人ずつ", "4人ずつ", "5人ずつ"].map((g) => [at(g).zero!.s, at(g).e!.s])).toEqual([
+      ["約0.012", "4"],
+      ["約0.107", "4"],
+      ["約0.328", "4"],
+      ["約0.410", "4"],
     ]);
   });
 });

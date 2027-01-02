@@ -170,6 +170,7 @@ export {
   drawnMeans,
   drawnVars,
   fitErrors,
+  groupPmf,
   misses,
   mixed,
   sumVar,
